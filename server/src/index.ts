@@ -400,9 +400,10 @@ export function createVesperServer(options?: { maxConnections?: number; adminTok
         return;
       }
 
-      const authHeader = req.headers.authorization ?? "";
-      const match = /^Bearer\s+(.+)$/i.exec(authHeader);
-      const candidate = match?.[1]?.trim() ?? "";
+      const authHeader = (req.headers.authorization ?? "").trim();
+      const candidate = authHeader.toLowerCase().startsWith("bearer ")
+        ? authHeader.slice(7).trim()
+        : "";
       const valid =
         candidate.length > 0 && crypto.timingSafeEqual(sha256(candidate), adminTokenDigest);
 

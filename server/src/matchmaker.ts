@@ -75,6 +75,15 @@ export class Matchmaker {
     this.breakPair(peer, true);
   }
 
+  /**
+   * Silently releases the signaling pair once both peers have established a direct
+   * WebRTC DataChannel, so dropping the WebSocket does not trigger a false peer_left.
+   */
+  handoff(peer: PeerTransport): void {
+    this.removeFromQueue(peer);
+    this.breakPair(peer, false);
+  }
+
   relaySignal(peer: PeerTransport, payload: unknown): void {
     const partner = this.pairs.get(peer);
     if (!partner || !partner.isOpen()) return;

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Flame, KeyRound, Network, ShieldCheck, X } from "lucide-react";
+import { Flame, GlobeLock, KeyRound, Network, ShieldCheck, X } from "lucide-react";
 
 interface SecurityModalProps {
   open: boolean;
@@ -30,20 +30,20 @@ export function SecurityModal({ open, onClose }: SecurityModalProps) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-2xl bg-[#12141A] border border-white/[0.09] p-6 sm:p-8 flex flex-col gap-6 animate-panel-in"
+        className="w-full max-w-lg max-h-[90dvh] overflow-y-auto vesper-scroll rounded-2xl bg-[#12141A] border border-white/[0.09] p-6 sm:p-8 flex flex-col gap-5 animate-panel-in"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-[#34D399] mb-2">
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Zero-Knowledge Architecture</span>
+              <span>Privacy-First Architecture</span>
             </div>
             <h2
               id="security-modal-title"
               className="font-serif text-[26px] leading-[1.2] text-[#F3F2EE]"
             >
-              How Vesper keeps your words private
+              How Vesper protects your privacy
             </h2>
           </div>
 
@@ -57,17 +57,18 @@ export function SecurityModal({ open, onClose }: SecurityModalProps) {
           </button>
         </div>
 
-        <div className="flex flex-col gap-4 text-[14px] leading-[1.6] text-[#8A8F9B]">
+        <div className="flex flex-col gap-3.5 text-[14px] leading-[1.6] text-[#8A8F9B]">
           <div className="flex gap-3.5 p-3.5 rounded-xl bg-[#0D0E12] border border-white/[0.06]">
             <Network className="w-4 h-4 text-[#E6A960] shrink-0 mt-1" />
             <div>
               <h3 className="text-[#F3F2EE] font-medium text-[14px] mb-0.5">
-                Direct WebRTC Peer-to-Peer
+                Direct WebRTC P2P + Signaling Drop-Off
               </h3>
               <p className="text-[13px]">
-                A minimal, zero-log signaling server only pairs two sockets and relays initial WebRTC
-                connection offers. Once connected, every message and typing indicator flows directly
-                browser-to-browser.
+                A stateless, zero-log signaling server only pairs two sockets and relays initial
+                WebRTC offers. The instant the encrypted P2P channel opens, both browsers{" "}
+                <span className="text-[#F3F2EE]/90">disconnect from signaling</span> — the server
+                cannot observe messages, typing, or even how long you chatted.
               </p>
             </div>
           </div>
@@ -76,16 +77,15 @@ export function SecurityModal({ open, onClose }: SecurityModalProps) {
             <KeyRound className="w-4 h-4 text-[#34D399] shrink-0 mt-1" />
             <div>
               <h3 className="text-[#F3F2EE] font-medium text-[14px] mb-0.5">
-                Double End-to-End Encryption &amp; Visual SAS
+                Double E2E Crypto, 256B Padding &amp; Visual SAS
               </h3>
               <p className="text-[13px]">
-                On top of WebRTC&apos;s DTLS transport encryption, both browsers generate fresh,
-                non-extractable <span className="font-mono text-[#F3F2EE]/90">ECDH P-256</span> keys
-                directly over the DataChannel, deriving an{" "}
+                Inside WebRTC DTLS, both browsers generate non-extractable{" "}
+                <span className="font-mono text-[#F3F2EE]/90">ECDH P-256</span> keys, derive an{" "}
                 <span className="font-mono text-[#F3F2EE]/90">AES-256-GCM</span> key via{" "}
-                <span className="font-mono text-[#F3F2EE]/90">HKDF-SHA256</span> with per-message
-                random nonces and replay protection. Compare the 4-symbol safety code with your
-                stranger to guarantee zero interception.
+                <span className="font-mono text-[#F3F2EE]/90">HKDF-SHA256</span>, pad every frame
+                to fixed 256-byte buckets to mask message length, and enforce replay protection.
+                Compare the 4-symbol safety code with your stranger to rule out interception.
               </p>
             </div>
           </div>
@@ -94,12 +94,27 @@ export function SecurityModal({ open, onClose }: SecurityModalProps) {
             <Flame className="w-4 h-4 text-[#F87171] shrink-0 mt-1" />
             <div>
               <h3 className="text-[#F3F2EE] font-medium text-[14px] mb-0.5">
-                RAM-Only &amp; Zero Permissions
+                Zero Persistence &amp; Zero Third-Party Requests
               </h3>
               <p className="text-[13px]">
-                No accounts, cookies, localStorage, IndexedDB, analytics, camera, or microphone.
-                Messages and keys live exclusively in volatile memory and are destroyed the instant
-                you move on or close the tab.
+                All fonts and assets are self-hosted under a strict Content-Security-Policy. No
+                accounts, cookies, localStorage, analytics, camera, or microphone. Keys and messages
+                exist only in volatile RAM and are destroyed on exit.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex gap-3.5 p-3.5 rounded-xl bg-[#0D0E12] border border-[#E6A960]/20">
+            <GlobeLock className="w-4 h-4 text-[#E6A960] shrink-0 mt-1" />
+            <div>
+              <h3 className="text-[#F3F2EE] font-medium text-[14px] mb-0.5">
+                Honest Note on P2P IP Addresses
+              </h3>
+              <p className="text-[13px]">
+                Direct browser-to-browser WebRTC requires peers to exchange ICE network addresses,
+                which exposes your public IP to the matched stranger&apos;s browser. Use a VPN (or
+                enable TURN relay mode when configured) if you need IP-level anonymity from your
+                peer.
               </p>
             </div>
           </div>
@@ -107,7 +122,7 @@ export function SecurityModal({ open, onClose }: SecurityModalProps) {
 
         <div className="flex items-center justify-between pt-2 border-t border-white/[0.07]">
           <span className="font-mono text-[11px] text-[#666B77]">
-            Web Crypto API · Pure Text · 0 Bytes Stored
+            Self-Hosted · Strict CSP · 0 Bytes Stored
           </span>
           <button
             type="button"

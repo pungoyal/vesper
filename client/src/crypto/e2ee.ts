@@ -39,8 +39,39 @@ export interface EncryptedFrame {
 }
 
 const INFO_LABEL = new TextEncoder().encode("vesper-e2e-v1");
+const PADDING_BUCKET_BYTES = 256;
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
+
+/**
+ * Pads plaintext into fixed 256-byte buckets with cryptographically random fill
+ * (`[uint32_be length][payload][random pad]`) so ciphertext size never leaks
+ * exact message length or distinguishes typing/ack frames from short texts.
+ */
+function padPlaintext(payload: Uint8Array): Uint8Array {
+  const minSize = 4 + payload.length;
+  const paddedLength = Math.ceil(minSize / PADDING_BUCKET_BYTES) * PADDING_BUCKET_BYTES;
+  const out = new Uint8Array(paddedLength);
+  const view = new DataView(out.buffer);
+  view.setUint32(0, payload.length, false);
+  out.set(payload, 4);
+  if (paddedLength > minSize) {
+    globalThis.crypto.getRandomValues(out.subarray(minSize));
+  }
+  return out;
+}
+
+function unpadPlaintext(padded: Uint8Array): Uint8Array {
+  if (padded.length < 4 || padded.length % PADDING_BUCKET_BYTES !== 0) {
+    throw new Error("Invalid padded frame length");
+  }
+  const view = new DataView(padded.buffer, padded.byteOffset, padded.byteLength);
+  const payloadLength = view.getUint32(0, false);
+  if (4 + payloadLength > padded.length) {
+    throw new Error("Corrupted plaintext length prefix");
+  }
+  return padded.subarray(4, 4 + payloadLength);
+}
 
 export function bytesToBase64(bytes: Uint8Array): string {
   let binary = "";
@@ -223,7 +254,9 @@ export class E2ESession {
 
     const seq = ++this.sendSeq;
     const iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
-    const plaintext = textEncoder.encode(JSON.stringify(payload));
+    const rawPlaintext = textEncoder.encode(JSON.stringify(payload));
+    const paddedPlaintext = padPlaintext(rawPlaintext);
+    rawPlaintext.fill(0);
     const aad = textEncoder.encode(`vesper-v1:${seq}`);
 
     const ciphertext = await globalThis.crypto.subtle.encrypt(
@@ -233,10 +266,10 @@ export class E2ESession {
         additionalData: toArrayBuffer(aad),
       },
       this.aesKey,
-      toArrayBuffer(plaintext),
+      toArrayBuffer(paddedPlaintext),
     );
 
-    plaintext.fill(0);
+    paddedPlaintext.fill(0);
 
     return {
       seq,
@@ -273,9 +306,10 @@ export class E2ESession {
     // Advance replay watermark only after GCM tag verification succeeds
     this.lastRecvSeq = frame.seq;
 
-    const bytes = new Uint8Array(plaintextBuf);
-    const decoded = textDecoder.decode(bytes);
-    bytes.fill(0);
+    const paddedBytes = new Uint8Array(plaintextBuf);
+    const unpadded = unpadPlaintext(paddedBytes);
+    const decoded = textDecoder.decode(unpadded);
+    paddedBytes.fill(0);
 
     return JSON.parse(decoded) as T;
   }

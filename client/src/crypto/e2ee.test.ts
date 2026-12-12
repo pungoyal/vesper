@@ -70,4 +70,45 @@ describe("E2ESession", () => {
     bob.destroy();
     mallory.destroy();
   });
+
+  it("pads encrypted frames into fixed 256-byte buckets to hide message length", async () => {
+    const alice = new E2ESession();
+    const bob = new E2ESession();
+    const ak = await alice.init();
+    const bk = await bob.init();
+    await alice.deriveSharedSession(bk);
+    await bob.deriveSharedSession(ak);
+
+    const shortFrame = await alice.encryptJSON({ kind: "typing", active: true });
+    const mediumFrame = await alice.encryptJSON({
+      kind: "msg",
+      id: "1",
+      text: "A much longer sentence that still fits comfortably inside the 256-byte padding bucket.",
+    });
+    const longFrame = await alice.encryptJSON({
+      kind: "msg",
+      id: "2",
+      text: "x".repeat(320),
+    });
+
+    // Both short & medium frames encrypt to 256B + 16B GCM tag = 272 bytes -> identical base64 length
+    expect(shortFrame.ct.length).toBe(mediumFrame.ct.length);
+    // 320B+ payload rounds up to 512B + 16B GCM tag = 528 bytes
+    expect(longFrame.ct.length).toBeGreaterThan(mediumFrame.ct.length);
+
+    expect(await bob.decryptJSON(shortFrame)).toEqual({ kind: "typing", active: true });
+    expect(await bob.decryptJSON(mediumFrame)).toEqual({
+      kind: "msg",
+      id: "1",
+      text: "A much longer sentence that still fits comfortably inside the 256-byte padding bucket.",
+    });
+    expect(await bob.decryptJSON(longFrame)).toEqual({
+      kind: "msg",
+      id: "2",
+      text: "x".repeat(320),
+    });
+
+    alice.destroy();
+    bob.destroy();
+  });
 });

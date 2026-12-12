@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { E2ESession, type KeyExchangePayload } from "../crypto/e2ee";
 import { chimes } from "../audio/chimes";
+import {
+  buildLocalAtmosphere,
+  sanitizeAtmosphere,
+  type StrangerAtmosphere,
+} from "./atmosphere";
 import type {
   ChatMessage,
   ConnectionTelemetry,
@@ -11,14 +16,16 @@ import type {
   WebRTCSignalPayload,
 } from "./protocol";
 
-const ICE_SERVERS: RTCIceServer[] = [
+const FALLBACK_ICE_SERVERS: RTCIceServer[] = [
   { urls: "stun:stun.l.google.com:19302" },
   { urls: "stun:stun1.l.google.com:19302" },
   { urls: "stun:stun.cloudflare.com:3478" },
 ];
 
-const CIPHER_SUITE = "ECDH P-256 · HKDF-SHA256 · AES-256-GCM over DTLS";
+const CIPHER_SUITE = "ECDH P-256 · HKDF-SHA256 · AES-256-GCM (256B pad) over DTLS";
 const NEGOTIATION_TIMEOUT_MS = 18_000;
+const MAX_DC_FRAME_BYTES = 16 * 1024;
+const MAX_DC_FRAMES_PER_SEC = 30;
 
 function getSignalingUrl(): string {
   const custom = import.meta.env.VITE_SIGNALING_URL as string | undefined;
@@ -27,12 +34,20 @@ function getSignalingUrl(): string {
   return `${proto}//${window.location.host}/ws`;
 }
 
+export interface VesperSessionOptions {
+  soundEnabled: boolean;
+  shareAtmosphere: boolean;
+  relayOnly: boolean;
+}
+
 export interface UseVesperSessionResult {
   phase: SessionPhase;
   onlineCount: number;
   signalingReady: boolean;
+  turnAvailable: boolean;
   messages: ChatMessage[];
   strangerTyping: boolean;
+  strangerAtmosphere: StrangerAtmosphere | null;
   telemetry: ConnectionTelemetry;
   statusNote: string | null;
   verifiedByUser: boolean;
@@ -45,12 +60,16 @@ export interface UseVesperSessionResult {
   burnAndDisconnect: () => void;
 }
 
-export function useVesperSession(soundEnabled: boolean): UseVesperSessionResult {
+export function useVesperSession(options: VesperSessionOptions): UseVesperSessionResult {
+  const { soundEnabled, shareAtmosphere, relayOnly } = options;
+
   const [phase, setPhase] = useState<SessionPhase>("idle");
   const [onlineCount, setOnlineCount] = useState<number>(1);
   const [signalingReady, setSignalingReady] = useState<boolean>(false);
+  const [turnAvailable, setTurnAvailable] = useState<boolean>(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [strangerTyping, setStrangerTyping] = useState<boolean>(false);
+  const [strangerAtmosphere, setStrangerAtmosphere] = useState<StrangerAtmosphere | null>(null);
   const [statusNote, setStatusNote] = useState<string | null>(null);
   const [verifiedByUser, setVerifiedByUser] = useState<boolean>(false);
   const [telemetry, setTelemetry] = useState<ConnectionTelemetry>({
@@ -60,17 +79,31 @@ export function useVesperSession(soundEnabled: boolean): UseVesperSessionResult 
     fingerprint: null,
     connectedAt: null,
     encryptedFrames: 0,
+    signalingClosed: false,
   });
 
   const soundRef = useRef(soundEnabled);
   soundRef.current = soundEnabled;
+
+  const shareAtmosphereRef = useRef(shareAtmosphere);
+  shareAtmosphereRef.current = shareAtmosphere;
+
+  const relayOnlyRef = useRef(relayOnly);
+  relayOnlyRef.current = relayOnly;
+  const turnAvailableRef = useRef(turnAvailable);
+  turnAvailableRef.current = turnAvailable;
+
+  const iceServersRef = useRef<RTCIceServer[]>(FALLBACK_ICE_SERVERS);
 
   const phaseRef = useRef<SessionPhase>(phase);
   phaseRef.current = phase;
 
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimerRef = useRef<number | null>(null);
+  const reconnectAttemptRef = useRef<number>(0);
+  const suppressReconnectRef = useRef<boolean>(false);
   const pendingJoinRef = useRef<boolean>(false);
+  const unmountedRef = useRef<boolean>(false);
 
   // Per-session WebRTC & Crypto mutable refs (kept strictly in RAM)
   const sessionIdRef = useRef<number>(0);
@@ -85,17 +118,68 @@ export function useVesperSession(soundEnabled: boolean): UseVesperSessionResult 
   const localDerivedRef = useRef<boolean>(false);
   const queuedPeerKeyRef = useRef<KeyExchangePayload | null>(null);
   const queuedEncFramesRef = useRef<Array<Extract<DataChannelWireFrame, { t: "enc" }>["frame"]>>([]);
+  const dcRateWindowRef = useRef<{ windowStart: number; count: number }>({ windowStart: 0, count: 0 });
   const watchdogRef = useRef<number | null>(null);
   const statsTimerRef = useRef<number | null>(null);
   const remoteTypingTimeoutRef = useRef<number | null>(null);
   const lastTypingSentRef = useRef<{ active: boolean; at: number }>({ active: false, at: 0 });
   const localTypingStopRef = useRef<number | null>(null);
 
+  // Fetch ICE configuration once on mount (enables optional TURN relay when configured on server)
+  useEffect(() => {
+    let active = true;
+    fetch("/ice", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { iceServers?: RTCIceServer[] } | null) => {
+        if (!active || !data || !Array.isArray(data.iceServers) || data.iceServers.length === 0) {
+          return;
+        }
+        iceServersRef.current = data.iceServers;
+        const hasTurn = data.iceServers.some((s) => {
+          const urls = Array.isArray(s.urls) ? s.urls : [s.urls];
+          return urls.some((u) => /^turns?:/i.test(u));
+        });
+        setTurnAvailable(hasTurn);
+      })
+      .catch(() => {
+        // Keep built-in STUN fallback
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const sendSignalWs = useCallback((data: unknown) => {
     const ws = wsRef.current;
     if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify(data));
     }
+  }, []);
+
+  /**
+   * Drops the signaling WebSocket after direct P2P is established so the server
+   * cannot observe conversation duration or disconnect time.
+   */
+  const dropSignalingSocket = useCallback(() => {
+    suppressReconnectRef.current = true;
+    if (reconnectTimerRef.current !== null) {
+      window.clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = null;
+    }
+    const ws = wsRef.current;
+    if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+      if (ws.readyState === WebSocket.OPEN) {
+        try {
+          ws.send(JSON.stringify({ type: "handoff" }));
+        } catch {
+          // ignore
+        }
+      }
+      ws.close(1000, "p2p-live");
+    }
+    wsRef.current = null;
+    setSignalingReady(false);
+    setTelemetry((prev) => ({ ...prev, signalingClosed: true }));
   }, []);
 
   const clearTimers = useCallback(() => {
@@ -160,6 +244,7 @@ export function useVesperSession(soundEnabled: boolean): UseVesperSessionResult 
     localDerivedRef.current = false;
     queuedPeerKeyRef.current = null;
     queuedEncFramesRef.current = [];
+    dcRateWindowRef.current = { windowStart: 0, count: 0 };
     lastTypingSentRef.current = { active: false, at: 0 };
     setStrangerTyping(false);
   }, [clearTimers]);
@@ -181,6 +266,9 @@ export function useVesperSession(soundEnabled: boolean): UseVesperSessionResult 
     }
   }, []);
 
+  // Forward ref to connectSignaling so callbacks can re-establish signaling on demand
+  const ensureSignalingRef = useRef<() => void>(() => {});
+
   const handlePeerDisconnected = useCallback(
     (reason?: string) => {
       const current = phaseRef.current;
@@ -193,9 +281,11 @@ export function useVesperSession(soundEnabled: boolean): UseVesperSessionResult 
         setStatusNote(reason ?? "Stranger disconnected · Ephemeral keys destroyed");
         setPhase("disconnected");
       } else {
-        // Peer left during handshake/negotiation — smoothly re-queue for another stranger!
+        // Peer left during handshake/negotiation — smoothly re-queue for another stranger
         setStatusNote("Connection interrupted — finding another stranger…");
         setPhase("waiting");
+        pendingJoinRef.current = true;
+        ensureSignalingRef.current();
         sendSignalWs({ type: "join" });
       }
     },
@@ -272,9 +362,14 @@ export function useVesperSession(soundEnabled: boolean): UseVesperSessionResult 
           fingerprint: fp,
           connectedAt: Date.now(),
           encryptedFrames: 1,
+          signalingClosed: true,
         });
         setStatusNote(null);
         setPhase("connected");
+
+        // Privacy-first: sever the signaling socket now that the E2E P2P tunnel is verified.
+        dropSignalingSocket();
+
         if (soundRef.current) chimes.playMatched();
         pollStats(pc, sid);
       };
@@ -291,25 +386,28 @@ export function useVesperSession(soundEnabled: boolean): UseVesperSessionResult 
 
           switch (payload.kind) {
             case "hello":
+              setStrangerAtmosphere(sanitizeAtmosphere(payload.atmosphere));
               remoteHelloReceivedRef.current = true;
               completeIfReady();
               break;
 
             case "msg": {
+              if (typeof payload.text !== "string" || typeof payload.id !== "string") return;
+              const boundedText = payload.text.slice(0, 2000);
               setStrangerTyping(false);
               if (remoteTypingTimeoutRef.current !== null) {
                 window.clearTimeout(remoteTypingTimeoutRef.current);
                 remoteTypingTimeoutRef.current = null;
               }
               const incoming: ChatMessage = {
-                id: payload.id,
+                id: payload.id.slice(0, 64),
                 sender: "stranger",
-                text: payload.text,
+                text: boundedText,
                 timestamp: Date.now(),
               };
               setMessages((prev) => [...prev, incoming]);
               if (soundRef.current) chimes.playIncoming();
-              void sendEncrypted({ kind: "ack", id: payload.id });
+              void sendEncrypted({ kind: "ack", id: incoming.id });
               break;
             }
 
@@ -320,7 +418,7 @@ export function useVesperSession(soundEnabled: boolean): UseVesperSessionResult 
               break;
 
             case "typing":
-              setStrangerTyping(payload.active);
+              setStrangerTyping(Boolean(payload.active));
               if (remoteTypingTimeoutRef.current !== null) {
                 window.clearTimeout(remoteTypingTimeoutRef.current);
                 remoteTypingTimeoutRef.current = null;
@@ -337,7 +435,7 @@ export function useVesperSession(soundEnabled: boolean): UseVesperSessionResult 
               break;
           }
         } catch {
-          // Drop any frame that fails GCM auth or replay checks
+          // Drop any frame that fails GCM auth, padding, or replay checks
         }
       };
 
@@ -349,9 +447,12 @@ export function useVesperSession(soundEnabled: boolean): UseVesperSessionResult 
           if (sessionIdRef.current !== sid) return;
           localDerivedRef.current = true;
           setTelemetry((prev) => ({ ...prev, fingerprint: fp }));
-          await sendEncrypted({ kind: "hello" });
 
-          // Flush any encrypted frames that arrived while ECDH derivation was in flight
+          const helloPayload: DecryptedPayload = shareAtmosphereRef.current
+            ? { kind: "hello", atmosphere: buildLocalAtmosphere() }
+            : { kind: "hello" };
+          await sendEncrypted(helloPayload);
+
           const bufferedEnc = queuedEncFramesRef.current.splice(0);
           for (const frame of bufferedEnc) {
             await processEncryptedFrame(frame);
@@ -373,13 +474,11 @@ export function useVesperSession(soundEnabled: boolean): UseVesperSessionResult 
             e2e.destroy();
             return;
           }
-          // Assign ref only after init() succeeds so onmessage buffers early keys safely
           e2eRef.current = e2e;
 
           const keyFrame: DataChannelWireFrame = { t: "key", payload: localKey };
           dc.send(JSON.stringify(keyFrame));
 
-          // If peer's key frame arrived before our keypair finished initializing, process it now.
           if (queuedPeerKeyRef.current) {
             const buffered = queuedPeerKeyRef.current;
             queuedPeerKeyRef.current = null;
@@ -393,6 +492,16 @@ export function useVesperSession(soundEnabled: boolean): UseVesperSessionResult 
       dc.onmessage = async (event) => {
         if (sessionIdRef.current !== sid) return;
         if (typeof event.data !== "string") return;
+
+        // Guard against oversized or flooding DataChannel frames from a hostile peer.
+        if (event.data.length > MAX_DC_FRAME_BYTES) return;
+        const now = Date.now();
+        if (now - dcRateWindowRef.current.windowStart > 1000) {
+          dcRateWindowRef.current = { windowStart: now, count: 1 };
+        } else {
+          dcRateWindowRef.current.count += 1;
+          if (dcRateWindowRef.current.count > MAX_DC_FRAMES_PER_SEC) return;
+        }
 
         let wire: DataChannelWireFrame;
         try {
@@ -430,7 +539,7 @@ export function useVesperSession(soundEnabled: boolean): UseVesperSessionResult 
         handlePeerDisconnected();
       };
     },
-    [handlePeerDisconnected, pollStats, sendEncrypted],
+    [dropSignalingSocket, handlePeerDisconnected, pollStats, sendEncrypted],
   );
 
   const startPeerConnection = useCallback(
@@ -439,11 +548,16 @@ export function useVesperSession(soundEnabled: boolean): UseVesperSessionResult 
       const sid = sessionIdRef.current;
       politeRef.current = polite;
       setMessages([]);
+      setStrangerAtmosphere(null);
       setVerifiedByUser(false);
       setStatusNote(null);
       setPhase("connecting");
 
-      const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+      const config: RTCConfiguration = {
+        iceServers: iceServersRef.current,
+        ...(relayOnlyRef.current && turnAvailableRef.current ? { iceTransportPolicy: "relay" } : {}),
+      };
+      const pc = new RTCPeerConnection(config);
       pcRef.current = pc;
 
       watchdogRef.current = window.setTimeout(() => {
@@ -524,7 +638,6 @@ export function useVesperSession(soundEnabled: boolean): UseVesperSessionResult 
           await pc.setRemoteDescription(description);
           if (sessionIdRef.current !== sid) return;
 
-          // Flush any ICE candidates that arrived before remote description was set.
           const buffered = pendingCandidatesRef.current.splice(0);
           for (const candidate of buffered) {
             try {
@@ -563,67 +676,78 @@ export function useVesperSession(soundEnabled: boolean): UseVesperSessionResult 
     [sendSignalWs],
   );
 
-  // Persistent, auto-reconnecting signaling socket
-  useEffect(() => {
-    let closedByEffect = false;
-    let attempt = 0;
+  const ensureSignalingConnected = useCallback(() => {
+    if (unmountedRef.current) return;
+    suppressReconnectRef.current = false;
+    const existing = wsRef.current;
+    if (existing && (existing.readyState === WebSocket.OPEN || existing.readyState === WebSocket.CONNECTING)) {
+      return;
+    }
 
-    const connect = () => {
-      if (closedByEffect) return;
-      const ws = new WebSocket(getSignalingUrl());
-      wsRef.current = ws;
+    const ws = new WebSocket(getSignalingUrl());
+    wsRef.current = ws;
 
-      ws.onopen = () => {
-        attempt = 0;
-        setSignalingReady(true);
-        if (pendingJoinRef.current) {
-          pendingJoinRef.current = false;
-          ws.send(JSON.stringify({ type: "join" }));
-        }
-      };
-
-      ws.onmessage = (event) => {
-        if (typeof event.data !== "string") return;
-        let msg: SignalingInbound;
-        try {
-          msg = JSON.parse(event.data) as SignalingInbound;
-        } catch {
-          return;
-        }
-
-        switch (msg.type) {
-          case "stats":
-            setOnlineCount(Math.max(1, msg.online));
-            break;
-          case "waiting":
-            setPhase("waiting");
-            break;
-          case "matched":
-            startPeerConnection(msg.polite);
-            break;
-          case "signal":
-            void handleIncomingSignal(msg.payload);
-            break;
-          case "peer_left":
-            // Only act on signaling peer_left if P2P hasn't fully closed yet
-            handlePeerDisconnected();
-            break;
-        }
-      };
-
-      ws.onclose = () => {
-        setSignalingReady(false);
-        if (closedByEffect) return;
-        const delay = Math.min(8000, 600 * Math.pow(1.6, attempt++));
-        reconnectTimerRef.current = window.setTimeout(connect, delay);
-      };
-
-      ws.onerror = () => {
-        ws.close();
-      };
+    ws.onopen = () => {
+      reconnectAttemptRef.current = 0;
+      setSignalingReady(true);
+      setTelemetry((prev) => ({ ...prev, signalingClosed: false }));
+      if (pendingJoinRef.current) {
+        pendingJoinRef.current = false;
+        ws.send(JSON.stringify({ type: "join" }));
+      }
     };
 
-    connect();
+    ws.onmessage = (event) => {
+      if (typeof event.data !== "string") return;
+      let msg: SignalingInbound;
+      try {
+        msg = JSON.parse(event.data) as SignalingInbound;
+      } catch {
+        return;
+      }
+
+      switch (msg.type) {
+        case "stats":
+          setOnlineCount(Math.max(1, msg.online));
+          break;
+        case "waiting":
+          setPhase("waiting");
+          break;
+        case "matched":
+          startPeerConnection(msg.polite);
+          break;
+        case "signal":
+          void handleIncomingSignal(msg.payload);
+          break;
+        case "peer_left":
+          handlePeerDisconnected();
+          break;
+      }
+    };
+
+    ws.onclose = () => {
+      if (wsRef.current === ws) {
+        wsRef.current = null;
+      }
+      setSignalingReady(false);
+      if (unmountedRef.current || suppressReconnectRef.current) return;
+      const delay = Math.min(8000, 600 * Math.pow(1.6, reconnectAttemptRef.current++));
+      reconnectTimerRef.current = window.setTimeout(() => {
+        ensureSignalingConnected();
+      }, delay);
+    };
+
+    ws.onerror = () => {
+      ws.close();
+    };
+  }, [handleIncomingSignal, handlePeerDisconnected, startPeerConnection]);
+
+  ensureSignalingRef.current = ensureSignalingConnected;
+
+  // Connect signaling on mount, clean up on unmount/beforeunload
+  useEffect(() => {
+    unmountedRef.current = false;
+    ensureSignalingConnected();
 
     const handleBeforeUnload = () => {
       try {
@@ -638,7 +762,7 @@ export function useVesperSession(soundEnabled: boolean): UseVesperSessionResult 
     window.addEventListener("beforeunload", handleBeforeUnload);
 
     return () => {
-      closedByEffect = true;
+      unmountedRef.current = true;
       window.removeEventListener("beforeunload", handleBeforeUnload);
       if (reconnectTimerRef.current !== null) {
         window.clearTimeout(reconnectTimerRef.current);
@@ -646,11 +770,12 @@ export function useVesperSession(soundEnabled: boolean): UseVesperSessionResult 
       teardownPeerOnly();
       wsRef.current?.close();
     };
-  }, [handleIncomingSignal, handlePeerDisconnected, startPeerConnection, teardownPeerOnly]);
+  }, [ensureSignalingConnected, teardownPeerOnly]);
 
   const findStranger = useCallback(() => {
     teardownPeerOnly();
     setMessages([]);
+    setStrangerAtmosphere(null);
     setVerifiedByUser(false);
     setStatusNote(null);
     setPhase("waiting");
@@ -660,14 +785,16 @@ export function useVesperSession(soundEnabled: boolean): UseVesperSessionResult 
       ws.send(JSON.stringify({ type: "join" }));
     } else {
       pendingJoinRef.current = true;
+      ensureSignalingConnected();
     }
-  }, [teardownPeerOnly]);
+  }, [ensureSignalingConnected, teardownPeerOnly]);
 
   const cancelSearch = useCallback(() => {
     pendingJoinRef.current = false;
     teardownPeerOnly();
     sendSignalWs({ type: "leave" });
     setMessages([]);
+    setStrangerAtmosphere(null);
     setStatusNote(null);
     setPhase("idle");
   }, [sendSignalWs, teardownPeerOnly]);
@@ -677,11 +804,11 @@ export function useVesperSession(soundEnabled: boolean): UseVesperSessionResult 
     if (phaseRef.current === "connected") {
       void sendEncrypted({ kind: "bye" });
     }
-    // Give the bye frame a brief tick to flush before closing DataChannel
     window.setTimeout(() => {
       teardownPeerOnly();
       sendSignalWs({ type: "leave" });
       setMessages([]);
+      setStrangerAtmosphere(null);
       setVerifiedByUser(false);
       setStatusNote(null);
       setTelemetry({
@@ -691,10 +818,13 @@ export function useVesperSession(soundEnabled: boolean): UseVesperSessionResult 
         fingerprint: null,
         connectedAt: null,
         encryptedFrames: 0,
+        signalingClosed: false,
       });
       setPhase("idle");
+      // Reconnect signaling only so the landing screen shows live pool status again
+      ensureSignalingConnected();
     }, 40);
-  }, [sendEncrypted, sendSignalWs, teardownPeerOnly]);
+  }, [ensureSignalingConnected, sendEncrypted, sendSignalWs, teardownPeerOnly]);
 
   const nextStranger = useCallback(() => {
     if (phaseRef.current === "connected") {
@@ -703,12 +833,20 @@ export function useVesperSession(soundEnabled: boolean): UseVesperSessionResult 
     window.setTimeout(() => {
       teardownPeerOnly();
       setMessages([]);
+      setStrangerAtmosphere(null);
       setVerifiedByUser(false);
       setStatusNote(null);
       setPhase("waiting");
-      sendSignalWs({ type: "join" });
+
+      const ws = wsRef.current;
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: "join" }));
+      } else {
+        pendingJoinRef.current = true;
+        ensureSignalingConnected();
+      }
     }, 40);
-  }, [sendEncrypted, sendSignalWs, teardownPeerOnly]);
+  }, [ensureSignalingConnected, sendEncrypted, teardownPeerOnly]);
 
   const notifyTyping = useCallback(
     (active: boolean) => {
@@ -772,8 +910,10 @@ export function useVesperSession(soundEnabled: boolean): UseVesperSessionResult 
     phase,
     onlineCount,
     signalingReady,
+    turnAvailable,
     messages,
     strangerTyping,
+    strangerAtmosphere,
     telemetry,
     statusNote,
     verifiedByUser,

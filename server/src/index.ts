@@ -8,6 +8,7 @@ import { Matchmaker, type PeerTransport, type ServerMessage } from "./matchmaker
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT ?? 8787);
 const HOST = process.env.HOST ?? "0.0.0.0";
+const MAX_CONNECTIONS = Number(process.env.MAX_CONNECTIONS ?? 2000);
 const CLIENT_DIST = path.resolve(__dirname, "../../client/dist");
 
 const MIME_TYPES: Record<string, string> = {
@@ -18,10 +19,26 @@ const MIME_TYPES: Record<string, string> = {
   ".png": "image/png",
   ".ico": "image/x-icon",
   ".json": "application/json; charset=utf-8",
+  ".woff": "font/woff",
   ".woff2": "font/woff2",
 };
 
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  "connect-src 'self' wss: ws:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-ancestors 'none'",
+  "form-action 'self'",
+].join("; ");
+
 const SECURITY_HEADERS: Record<string, string> = {
+  "Content-Security-Policy": CSP,
+  "Cross-Origin-Opener-Policy": "same-origin",
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
   "Referrer-Policy": "no-referrer",
@@ -29,12 +46,51 @@ const SECURITY_HEADERS: Record<string, string> = {
   "Cache-Control": "no-store",
 };
 
+const DEFAULT_STUN_SERVERS = [
+  { urls: "stun:stun.l.google.com:19302" },
+  { urls: "stun:stun1.l.google.com:19302" },
+  { urls: "stun:stun.cloudflare.com:3478" },
+];
+
 interface ClientMessage {
   type?: unknown;
   payload?: unknown;
 }
 
-export function createVesperServer() {
+interface TokenBucket {
+  tokens: number;
+  lastRefill: number;
+}
+
+const RATE_BURST = 45;
+const RATE_REFILL_PER_SEC = 18;
+
+function consumeToken(bucket: TokenBucket): boolean {
+  const now = Date.now();
+  const elapsed = (now - bucket.lastRefill) / 1000;
+  bucket.tokens = Math.min(RATE_BURST, bucket.tokens + elapsed * RATE_REFILL_PER_SEC);
+  bucket.lastRefill = now;
+  if (bucket.tokens < 1) return false;
+  bucket.tokens -= 1;
+  return true;
+}
+
+function getIceServers() {
+  const servers: Array<{ urls: string; username?: string; credential?: string }> = [
+    ...DEFAULT_STUN_SERVERS,
+  ];
+  const turnUrl = process.env.TURN_URL?.trim();
+  if (turnUrl) {
+    const entry: { urls: string; username?: string; credential?: string } = { urls: turnUrl };
+    if (process.env.TURN_USERNAME) entry.username = process.env.TURN_USERNAME;
+    if (process.env.TURN_CREDENTIAL) entry.credential = process.env.TURN_CREDENTIAL;
+    servers.push(entry);
+  }
+  return servers;
+}
+
+export function createVesperServer(options?: { maxConnections?: number }) {
+  const maxConnections = options?.maxConnections ?? MAX_CONNECTIONS;
   const matchmaker = new Matchmaker();
 
   const server = http.createServer((req, res) => {
@@ -43,6 +99,12 @@ export function createVesperServer() {
     if (urlPath === "/health") {
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...SECURITY_HEADERS });
       res.end(JSON.stringify({ ok: true, revision: process.env.BUILD_SHA ?? "dev" }));
+      return;
+    }
+
+    if (urlPath === "/ice") {
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...SECURITY_HEADERS });
+      res.end(JSON.stringify({ iceServers: getIceServers() }));
       return;
     }
 
@@ -76,7 +138,13 @@ export function createVesperServer() {
   const aliveMap = new WeakMap<WebSocket, boolean>();
 
   wss.on("connection", (ws) => {
+    if (wss.clients.size > maxConnections) {
+      ws.close(1013, "Server at capacity");
+      return;
+    }
+
     aliveMap.set(ws, true);
+    const bucket: TokenBucket = { tokens: RATE_BURST, lastRefill: Date.now() };
 
     const peer: PeerTransport = {
       send(message: ServerMessage) {
@@ -96,6 +164,11 @@ export function createVesperServer() {
     });
 
     ws.on("message", (raw) => {
+      if (!consumeToken(bucket)) {
+        ws.close(1008, "Rate limit exceeded");
+        return;
+      }
+
       let parsed: ClientMessage;
       try {
         parsed = JSON.parse(raw.toString("utf8")) as ClientMessage;
@@ -111,6 +184,9 @@ export function createVesperServer() {
           break;
         case "leave":
           matchmaker.leave(peer);
+          break;
+        case "handoff":
+          matchmaker.handoff(peer);
           break;
         case "signal":
           if (parsed.payload !== undefined) {

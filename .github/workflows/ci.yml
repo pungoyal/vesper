@@ -32,6 +32,24 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Install Chromium for real 2-tab WebRTC E2E
+        run: pnpm exec playwright install chromium --with-deps
+      - run: pnpm test:e2e
+
   image:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -64,6 +82,7 @@ jobs:
           docker compose up -d --no-build --wait --wait-timeout 45 vesper || { docker compose logs; exit 1; }
           curl -fs http://127.0.0.1:8787/health | grep -qF "\"revision\":\"$GITHUB_SHA\""
           curl -fsI http://127.0.0.1:8787/ | grep -qiE '^cache-control:.*no-store'
+          curl -fsI http://127.0.0.1:8787/ | grep -qiE '^content-security-policy:.*default-src'
           curl -fs http://127.0.0.1:8787/ | grep -qF "vesper"
           docker compose stop vesper
           test "$(docker compose ps -a --format '{{.ExitCode}}' vesper)" = 0
@@ -86,7 +105,7 @@ jobs:
           cache-from: type=gha
 
   deploy:
-    needs: [verify, image]
+    needs: [verify, browser, image]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -157,6 +176,9 @@ jobs:
         name: Write .env
         env:
           DOCKER_NETWORK: ${{ vars.DOCKER_NETWORK }}
+          TURN_URL: ${{ vars.TURN_URL }}
+          TURN_USERNAME: ${{ secrets.TURN_USERNAME }}
+          TURN_CREDENTIAL: ${{ secrets.TURN_CREDENTIAL }}
         run: |
           umask 077
           for k in $(grep -oE '^[A-Z][A-Z0-9_]*' .env.example); do

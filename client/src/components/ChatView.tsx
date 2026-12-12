@@ -12,6 +12,7 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
+import { formatAtmosphere, type StrangerAtmosphere } from "../p2p/atmosphere";
 import type { ChatMessage, ConnectionTelemetry, SessionPhase } from "../p2p/protocol";
 import { CryptoInspector } from "./CryptoInspector";
 
@@ -19,6 +20,7 @@ interface ChatViewProps {
   phase: SessionPhase;
   messages: ChatMessage[];
   strangerTyping: boolean;
+  strangerAtmosphere: StrangerAtmosphere | null;
   telemetry: ConnectionTelemetry;
   statusNote: string | null;
   soundEnabled: boolean;
@@ -32,6 +34,7 @@ interface ChatViewProps {
 }
 
 const MAX_MESSAGE_LENGTH = 2000;
+const BASE_TITLE = "vesper — private p2p stranger chat";
 
 function formatElapsed(startedAt: number | null, now: number): string {
   if (!startedAt) return "00:00";
@@ -52,6 +55,7 @@ export function ChatView({
   phase,
   messages,
   strangerTyping,
+  strangerAtmosphere,
   telemetry,
   statusNote,
   soundEnabled,
@@ -69,14 +73,50 @@ export function ChatView({
   const [confirmNext, setConfirmNext] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [showJumpDown, setShowJumpDown] = useState(false);
+  const [viewportHeight, setViewportHeight] = useState<number | null>(null);
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const confirmTimerRef = useRef<number | null>(null);
   const isNearBottomRef = useRef(true);
+  const lastStrangerCountRef = useRef(0);
 
   const isConnected = phase === "connected";
   const fp = telemetry.fingerprint;
+
+  // iOS Safari & mobile soft keyboard viewport tracking
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const sync = () => setViewportHeight(Math.round(vv.height));
+    sync();
+    vv.addEventListener("resize", sync);
+    return () => vv.removeEventListener("resize", sync);
+  }, []);
+
+  // Background-tab unread title pulse
+  useEffect(() => {
+    const strangerCount = messages.filter((m) => m.sender === "stranger").length;
+    if (strangerCount > lastStrangerCountRef.current && document.hidden) {
+      document.title = "• New message — vesper";
+    }
+    lastStrangerCountRef.current = strangerCount;
+  }, [messages]);
+
+  useEffect(() => {
+    const clearTitle = () => {
+      if (!document.hidden) {
+        document.title = BASE_TITLE;
+      }
+    };
+    document.addEventListener("visibilitychange", clearTitle);
+    window.addEventListener("focus", clearTitle);
+    return () => {
+      document.title = BASE_TITLE;
+      document.removeEventListener("visibilitychange", clearTitle);
+      window.removeEventListener("focus", clearTitle);
+    };
+  }, []);
 
   // Live session timer
   useEffect(() => {
@@ -184,7 +224,6 @@ export function ChatView({
         return;
       }
 
-      // Focus composer automatically when typing printable keys while connected
       if (
         isConnected &&
         !inspectorOpen &&
@@ -238,9 +277,13 @@ export function ChatView({
   };
 
   const elapsed = formatElapsed(telemetry.connectedAt, now);
+  const atmoLabel = strangerAtmosphere ? formatAtmosphere(strangerAtmosphere) : null;
 
   return (
-    <div className="h-dvh flex flex-col bg-[#090A0D] text-[#F3F2EE] overflow-hidden animate-fade-in">
+    <div
+      style={viewportHeight ? { height: `${viewportHeight}px` } : undefined}
+      className="h-dvh flex flex-col bg-[#090A0D] text-[#F3F2EE] overflow-hidden animate-fade-in"
+    >
       {/* Responsive Floating Header Bar */}
       <header className="w-full shrink-0 z-20 px-3 sm:px-6 pt-3 sm:pt-4 pb-1">
         <div className="max-w-5xl mx-auto flex items-center justify-between gap-2 bg-[#12141A]/85 backdrop-blur-md border border-white/[0.07] rounded-full px-3.5 sm:px-5 py-2 sm:py-2.5">
@@ -266,7 +309,7 @@ export function ChatView({
                 }`}
               />
               <span className="hidden md:inline font-mono text-[11px] text-[#8A8F9B] tabular-nums truncate">
-                {isConnected ? `Connected to a stranger · ${elapsed}` : "Session ended"}
+                {isConnected ? `Connected · ${elapsed}` : "Session ended"}
               </span>
             </div>
           </div>
@@ -339,7 +382,14 @@ export function ChatView({
               }`}
             >
               <span className="text-[13px] font-medium whitespace-nowrap">
-                {confirmNext ? "Confirm Next?" : <><span className="hidden sm:inline">Next Stranger</span><span className="sm:hidden">Next</span></>}
+                {confirmNext ? (
+                  "Confirm Next?"
+                ) : (
+                  <>
+                    <span className="hidden sm:inline">Next Stranger</span>
+                    <span className="sm:hidden">Next</span>
+                  </>
+                )}
               </span>
               {!confirmNext && (
                 <kbd className="hidden md:inline-flex font-mono text-[10px] text-[#8A8F9B] px-1.5 py-0.5 rounded bg-[#1A1D26] border border-white/[0.06]">
@@ -362,13 +412,19 @@ export function ChatView({
         >
           <div className="max-w-[680px] mx-auto flex flex-col">
             {/* Ephemeral Session Banner */}
-            <div className="flex justify-center mb-7">
+            <div className="flex flex-col items-center gap-2 mb-7">
               <div className="px-4 py-1.5 rounded-full bg-[#12141A] border border-white/[0.07] font-mono text-[11px] text-[#8A8F9B] text-center">
                 <span className="hidden sm:inline">
-                  Direct P2P tunnel established · Ephemeral keys exchanged · Nothing is stored
+                  Direct P2P established · Signaling closed · Nothing is stored
                 </span>
-                <span className="sm:hidden">Direct P2P · Nothing stored</span>
+                <span className="sm:hidden">Direct P2P · Signaling closed</span>
               </div>
+
+              {atmoLabel && (
+                <div className="px-3 py-1 rounded-full bg-[#E6A960]/[0.07] border border-[#E6A960]/20 font-mono text-[11px] text-[#E6A960]/90">
+                  Stranger · {atmoLabel}
+                </div>
+              )}
             </div>
 
             {/* Quiet Empty State */}
@@ -489,6 +545,7 @@ export function ChatView({
       <CryptoInspector
         open={inspectorOpen}
         telemetry={telemetry}
+        strangerAtmosphere={strangerAtmosphere}
         verifiedByUser={verifiedByUser}
         onToggleVerified={onToggleVerified}
         onBurn={onBurn}

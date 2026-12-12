@@ -46,9 +46,18 @@ describe("Vesper HTTP & WebSocket Server", () => {
     const healthRes = await fetch(`${baseUrl}/health`);
     expect(healthRes.status).toBe(200);
     expect(healthRes.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(healthRes.headers.get("cross-origin-opener-policy")).toBe("same-origin");
+    expect(healthRes.headers.get("content-security-policy")).toContain("default-src 'self'");
+    expect(healthRes.headers.get("content-security-policy")).toContain("font-src 'self'");
     expect(healthRes.headers.get("permissions-policy")).toContain("camera=()");
     expect(healthRes.headers.get("permissions-policy")).toContain("microphone=()");
     expect(await healthRes.json()).toEqual({ ok: true, revision: process.env.BUILD_SHA ?? "dev" });
+
+    // Verify /ice returns STUN servers
+    const iceRes = await fetch(`${baseUrl}/ice`);
+    expect(iceRes.status).toBe(200);
+    const iceJson = (await iceRes.json()) as { iceServers: Array<{ urls: string }> };
+    expect(iceJson.iceServers.length).toBeGreaterThanOrEqual(1);
 
     // Verify built client HTML is served with no-store
     const pageRes = await fetch(`${baseUrl}/`);

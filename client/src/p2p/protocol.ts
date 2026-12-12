@@ -1,4 +1,5 @@
 import type { EncryptedFrame, KeyExchangePayload, SafetyFingerprint } from "../crypto/e2ee";
+import type { StrangerAtmosphere } from "./atmosphere";
 
 export type SessionPhase =
   | "idle"
@@ -24,7 +25,7 @@ export type DataChannelWireFrame =
   | { t: "enc"; frame: EncryptedFrame };
 
 export type DecryptedPayload =
-  | { kind: "hello" }
+  | { kind: "hello"; atmosphere?: StrangerAtmosphere }
   | { kind: "msg"; id: string; text: string }
   | { kind: "ack"; id: string }
   | { kind: "typing"; active: boolean }
@@ -45,4 +46,5 @@ export interface ConnectionTelemetry {
   fingerprint: SafetyFingerprint | null;
   connectedAt: number | null;
   encryptedFrames: number;
+  signalingClosed: boolean;
 }

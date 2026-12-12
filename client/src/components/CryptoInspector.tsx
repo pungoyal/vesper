@@ -1,9 +1,11 @@
 import { Check, CheckCircle2, Flame, Lock, X } from "lucide-react";
+import { formatAtmosphere, type StrangerAtmosphere } from "../p2p/atmosphere";
 import type { ConnectionTelemetry } from "../p2p/protocol";
 
 interface CryptoInspectorProps {
   open: boolean;
   telemetry: ConnectionTelemetry;
+  strangerAtmosphere: StrangerAtmosphere | null;
   verifiedByUser: boolean;
   onToggleVerified: () => void;
   onBurn: () => void;
@@ -13,6 +15,7 @@ interface CryptoInspectorProps {
 export function CryptoInspector({
   open,
   telemetry,
+  strangerAtmosphere,
   verifiedByUser,
   onToggleVerified,
   onBurn,
@@ -24,7 +27,6 @@ export function CryptoInspector({
 
   return (
     <>
-      {/* Invisible click-away backdrop (subtle dim on mobile) */}
       <div
         className="fixed inset-0 z-30 bg-black/50 md:bg-transparent backdrop-blur-[2px] md:backdrop-blur-none animate-fade-in"
         onClick={onClose}
@@ -34,7 +36,7 @@ export function CryptoInspector({
       <aside
         role="dialog"
         aria-label="Cryptographic Inspector"
-        className="fixed z-40 inset-x-4 bottom-6 md:inset-x-auto md:bottom-auto md:right-6 md:top-[76px] md:w-[332px] bg-[#16181F]/95 backdrop-blur-xl border border-white/[0.1] rounded-2xl p-6 flex flex-col gap-5 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.75)] animate-panel-in"
+        className="fixed z-40 inset-x-4 bottom-6 md:inset-x-auto md:bottom-auto md:right-6 md:top-[76px] md:w-[340px] bg-[#16181F]/95 backdrop-blur-xl border border-white/[0.1] rounded-2xl p-6 flex flex-col gap-4 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.75)] animate-panel-in"
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -66,8 +68,20 @@ export function CryptoInspector({
           </div>
         </div>
 
+        {/* Signaling Socket State */}
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-mono text-[11px] text-[#666B77]">Signaling Server</span>
+          <span
+            className={`font-mono text-[11px] ${
+              telemetry.signalingClosed ? "text-[#34D399]" : "text-[#8A8F9B]"
+            }`}
+          >
+            {telemetry.signalingClosed ? "Disconnected (Pure P2P)" : "Active"}
+          </span>
+        </div>
+
         {/* Cipher Suite */}
-        <div className="flex flex-col gap-1.5 pt-3.5 border-t border-white/[0.07]">
+        <div className="flex flex-col gap-1.5 pt-3 border-t border-white/[0.07]">
           <span className="font-mono text-[11px] text-[#666B77]">Cipher Suite</span>
           <p className="font-mono text-[11px] text-[#C5C8D0] leading-relaxed">
             {telemetry.cipherSuite}
@@ -115,6 +129,14 @@ export function CryptoInspector({
 
         {/* Volatile Memory & Encrypted Frame Telemetry */}
         <div className="flex flex-col gap-2 pt-1">
+          {strangerAtmosphere && (
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-[11px] text-[#666B77]">Stranger (opt-in)</span>
+              <span className="font-mono text-[11px] text-[#E6A960] truncate">
+                {formatAtmosphere(strangerAtmosphere)}
+              </span>
+            </div>
+          )}
           <div className="flex items-center justify-between">
             <span className="font-mono text-[11px] text-[#666B77]">Encrypted Frames</span>
             <span className="font-mono text-[11px] text-[#C5C8D0] tabular-nums">

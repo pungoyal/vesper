@@ -120,4 +120,20 @@ describe("Matchmaker", () => {
     mm2.join(p1);
     expect(p1.messages.at(-1)).toEqual({ type: "matched", polite: false });
   });
+
+  it("silently releases pair on handoff so closing signaling socket does not notify partner", () => {
+    const mm = new Matchmaker();
+    const alice = createMockPeer();
+    const bob = createMockPeer();
+
+    mm.register(alice);
+    mm.register(bob);
+    mm.join(alice);
+    mm.join(bob);
+
+    mm.handoff(alice);
+    mm.unregister(alice);
+
+    expect(bob.messages.some((m) => m.type === "peer_left")).toBe(false);
+  });
 });

@@ -4,10 +4,11 @@ A completely private, end-to-end encrypted, peer-to-peer text chat application t
 
 ## Privacy & Cryptographic Architecture
 
-- **Direct WebRTC P2P**: A minimal, stateless, zero-log WebSocket signaling server only pairs two sockets in RAM and relays opaque SDP/ICE offers. Once the `RTCDataChannel` opens, all messages, typing indicators, and delivery receipts travel directly browser-to-browser.
-- **Double End-to-End Encryption**: On top of WebRTC DTLS transport encryption, both peers generate fresh, non-extractable **ECDH P-256** keypairs directly inside the DataChannel, derive a 256-bit **AES-256-GCM** session key via **HKDF-SHA256**, and bind each message to a random 96-bit IV + monotonic sequence number AAD (replay & tamper protection).
+- **Direct WebRTC P2P + Signaling Drop-Off**: A minimal, stateless, zero-log WebSocket signaling server only pairs two sockets in RAM and relays opaque SDP/ICE offers. The instant the encrypted `RTCDataChannel` opens, both browsers disconnect from `/ws` — the server cannot observe messages, typing, or conversation duration.
+- **Double End-to-End Encryption & 256-Byte Padding**: On top of WebRTC DTLS transport encryption, both peers generate fresh, non-extractable **ECDH P-256** keypairs directly inside the DataChannel, derive a 256-bit **AES-256-GCM** session key via **HKDF-SHA256**, pad every frame into fixed 256-byte buckets to mask message lengths, and bind each packet to a random 96-bit IV + monotonic sequence number AAD (replay & tamper protection).
 - **Short Authentication String (SAS)**: Both browsers derive an identical 4-emoji + 8-hex safety code from the canonical handshake transcript so strangers can visually verify zero interception.
-- **Zero Persistence & Zero Media Permissions**: Pure text-only. No accounts, cookies, localStorage, IndexedDB, analytics, camera, or microphone. Keys and messages exist exclusively in volatile RAM and are wiped on exit or Next Stranger.
+- **Zero Persistence & Zero Third-Party Requests**: All fonts are self-hosted under a strict `Content-Security-Policy`. Pure text-only — no accounts, cookies, localStorage, IndexedDB, analytics, camera, or microphone. Optional coarse region & 15m-rounded local time sharing is off by default and derived strictly in-browser without IP lookup.
+- **Honest P2P IP Note & Optional TURN Relay**: Direct WebRTC ICE exposes your public IP to the matched peer. Set optional `TURN_URL`, `TURN_USERNAME`, and `TURN_CREDENTIAL` to enable relay fallback and an opt-in "Hide IP via TURN relay" mode.
 
 ## Development
 
@@ -51,7 +52,7 @@ docker compose up -d --wait
    gh variable set DOCKER_NETWORK --env oracle-cloud --body edge
    gh secret set SSH_PRIVATE_KEY --env oracle-cloud < deploy_key
    ```
-3. Route a hostname to `vesper:8787` in `pungoyal/edge` (`sites/vesper.caddy`). Caddy proxies WebSockets (`/ws`) automatically.
+3. Route a hostname to `vesper:8787` in `pungoyal/edge` (`sites/vesper.caddy`) using `import hardened-app-policy 1MB` (Vesper ships its own strict CSP, COOP, Referrer-Policy, and Permissions-Policy). Caddy proxies WebSockets (`/ws`) automatically.
 
 ## Tests
 
@@ -59,4 +60,5 @@ docker compose up -d --wait
 pnpm typecheck
 pnpm test
 pnpm build
+pnpm test:e2e
 ```

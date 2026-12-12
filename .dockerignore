@@ -8,5 +8,6 @@
 .DS_Store
 README.md
 coverage
+e2e
 **/*.test.ts
 **/*.test.tsx

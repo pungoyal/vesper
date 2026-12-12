@@ -6,11 +6,18 @@ import { ChatView } from "./components/ChatView";
 import { SecurityModal } from "./components/SecurityModal";
 
 export function App() {
-  // Strictly in-memory UI preferences — zero localStorage/cookies
+  // Strictly in-memory UI preferences — zero localStorage/cookies.
+  // Privacy first: coarse atmosphere sharing is OFF by default.
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [shareAtmosphere, setShareAtmosphere] = useState(false);
+  const [relayOnly, setRelayOnly] = useState(false);
   const [securityOpen, setSecurityOpen] = useState(false);
 
-  const session = useVesperSession(soundEnabled);
+  const session = useVesperSession({
+    soundEnabled,
+    shareAtmosphere,
+    relayOnly,
+  });
 
   const isSearching =
     session.phase === "waiting" ||
@@ -26,8 +33,13 @@ export function App() {
           onlineCount={session.onlineCount}
           signalingReady={session.signalingReady}
           soundEnabled={soundEnabled}
+          shareAtmosphere={shareAtmosphere}
+          turnAvailable={session.turnAvailable}
+          relayOnly={relayOnly}
           modalOpen={securityOpen}
           onToggleSound={() => setSoundEnabled((s) => !s)}
+          onToggleShareAtmosphere={() => setShareAtmosphere((v) => !v)}
+          onToggleRelayOnly={() => setRelayOnly((v) => !v)}
           onOpenSecurity={() => setSecurityOpen(true)}
           onStartMatch={session.findStranger}
         />
@@ -52,6 +64,7 @@ export function App() {
           phase={session.phase}
           messages={session.messages}
           strangerTyping={session.strangerTyping}
+          strangerAtmosphere={session.strangerAtmosphere}
           telemetry={session.telemetry}
           statusNote={session.statusNote}
           soundEnabled={soundEnabled}

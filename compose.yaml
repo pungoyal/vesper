@@ -12,6 +12,10 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+    environment:
+      TURN_URL: ${TURN_URL:-}
+      TURN_USERNAME: ${TURN_USERNAME:-}
+      TURN_CREDENTIAL: ${TURN_CREDENTIAL:-}
     stop_grace_period: 15s
     deploy:
       resources:

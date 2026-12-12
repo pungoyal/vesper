@@ -1,13 +1,18 @@
 import { useEffect } from "react";
-import { ShieldCheck } from "lucide-react";
+import { Check, ShieldCheck } from "lucide-react";
 import { TopBar } from "./TopBar";
 
 interface LandingViewProps {
   onlineCount: number;
   signalingReady: boolean;
   soundEnabled: boolean;
+  shareAtmosphere: boolean;
+  turnAvailable: boolean;
+  relayOnly: boolean;
   modalOpen: boolean;
   onToggleSound: () => void;
+  onToggleShareAtmosphere: () => void;
+  onToggleRelayOnly: () => void;
   onOpenSecurity: () => void;
   onStartMatch: () => void;
 }
@@ -16,8 +21,13 @@ export function LandingView({
   onlineCount,
   signalingReady,
   soundEnabled,
+  shareAtmosphere,
+  turnAvailable,
+  relayOnly,
   modalOpen,
   onToggleSound,
+  onToggleShareAtmosphere,
+  onToggleRelayOnly,
   onOpenSecurity,
   onStartMatch,
 }: LandingViewProps) {
@@ -76,6 +86,59 @@ export function LandingView({
               Enter
             </kbd>
           </button>
+
+          {/* Opt-in privacy-first preferences (off by default, RAM only) */}
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={shareAtmosphere}
+              onClick={onToggleShareAtmosphere}
+              title="Optional: share coarse region & 15m-rounded local time over E2E P2P (derived from browser timezone — never reads IP or city)"
+              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-[12px] transition-colors duration-150 cursor-pointer ${
+                shareAtmosphere
+                  ? "bg-[#E6A960]/[0.09] border-[#E6A960]/35 text-[#F3F2EE]"
+                  : "bg-transparent border-white/[0.08] text-[#8A8F9B] hover:border-white/[0.16] hover:text-[#C5C8D0]"
+              }`}
+            >
+              <span
+                className={`w-3.5 h-3.5 rounded-[4px] border flex items-center justify-center transition-colors ${
+                  shareAtmosphere
+                    ? "bg-[#E6A960] border-[#E6A960] text-[#090A0D]"
+                    : "border-white/25"
+                }`}
+              >
+                {shareAtmosphere && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+              </span>
+              <span>Share coarse region &amp; local time</span>
+            </button>
+
+            {turnAvailable && (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={relayOnly}
+                onClick={onToggleRelayOnly}
+                title="Route WebRTC via TURN relay so your IP is never exposed to the stranger"
+                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-[12px] transition-colors duration-150 cursor-pointer ${
+                  relayOnly
+                    ? "bg-[#34D399]/[0.1] border-[#34D399]/35 text-[#34D399]"
+                    : "bg-transparent border-white/[0.08] text-[#8A8F9B] hover:border-white/[0.16] hover:text-[#C5C8D0]"
+                }`}
+              >
+                <span
+                  className={`w-3.5 h-3.5 rounded-[4px] border flex items-center justify-center transition-colors ${
+                    relayOnly
+                      ? "bg-[#34D399] border-[#34D399] text-[#090A0D]"
+                      : "border-white/25"
+                  }`}
+                >
+                  {relayOnly && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                </span>
+                <span>Hide IP via TURN relay</span>
+              </button>
+            )}
+          </div>
         </div>
       </main>
 
@@ -83,15 +146,15 @@ export function LandingView({
         <div className="max-w-5xl mx-auto px-6 py-5 grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-6">
           <div className="flex flex-col gap-0.5">
             <span className="text-[14px] font-medium text-[#F3F2EE]">Direct P2P Tunnel</span>
-            <span className="text-[13px] text-[#8A8F9B]">Messages never touch a server</span>
+            <span className="text-[13px] text-[#8A8F9B]">Signaling drops once connected</span>
           </div>
           <div className="flex flex-col gap-0.5 md:items-center md:text-center">
             <span className="text-[14px] font-medium text-[#F3F2EE]">Verified E2E Crypto</span>
-            <span className="text-[13px] text-[#8A8F9B]">Ephemeral keys &amp; visual safety code</span>
+            <span className="text-[13px] text-[#8A8F9B]">Ephemeral keys &amp; 256B padding</span>
           </div>
           <div className="flex flex-col gap-0.5 md:items-end md:text-right">
             <span className="text-[14px] font-medium text-[#F3F2EE]">Zero Footprint</span>
-            <span className="text-[13px] text-[#8A8F9B]">Lives only in memory, wiped on exit</span>
+            <span className="text-[13px] text-[#8A8F9B]">No third-party requests, RAM only</span>
           </div>
         </div>
       </footer>

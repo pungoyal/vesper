@@ -67,16 +67,20 @@ jobs:
           mkdir -p release-dist
           git archive --format=tar.gz --prefix="vesper-${TAG}/" HEAD -o "release-dist/vesper-${TAG}.tar.gz"
           (cd release-dist && sha256sum "vesper-${TAG}.tar.gz" > SHA256SUMS.txt)
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+      - id: attest_archive
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: "release-dist/vesper-${{ env.TAG }}.tar.gz"
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DIGEST: ${{ steps.push.outputs.digest }}
+          BUNDLE_PATH: ${{ steps.attest_archive.outputs.bundle-path }}
         run: |
+          cp "$BUNDLE_PATH" "release-dist/vesper-${TAG}.tar.gz.intoto.jsonl"
           gh release create "$TAG" \
             "release-dist/vesper-${TAG}.tar.gz" \
+            "release-dist/vesper-${TAG}.tar.gz.intoto.jsonl" \
             "release-dist/SHA256SUMS.txt" \
             --title "Vesper ${TAG}" \
             --generate-notes \

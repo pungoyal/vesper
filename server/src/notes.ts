@@ -1,0 +1,224 @@
+import crypto from "node:crypto";
+
+/**
+ * Privacy-first, RAM-only, burn-after-reading dead-drop vault for asynchronous stranger notes.
+ *
+ * Security & privacy invariants:
+ * - Zero disk writes, zero database, zero IPs, zero user identifiers.
+ * - Encrypted at rest in RAM with an ephemeral per-boot AES-256-GCM key (lost on restart).
+ * - Atomic exchange pops a random existing note BEFORE inserting the caller's note so a
+ *   stranger can never receive their own note without any server-side session/cookie tracking.
+ * - Burn-after-reading: every note is delivered at most once, then deleted and zeroized.
+ * - Exact timestamps are never exposed — only coarse age buckets (`just now` / `within the hour` /
+ *   `a few hours ago` / `earlier today`) to prevent timing correlation.
+ * - Salted-hash deduplication blocks identical spam floods without keeping plaintext.
+ */
+
+export interface NoteAtmosphere {
+  region: string | null;
+  localTime: string;
+  vibe: string;
+}
+
+export interface StoredNotePayload {
+  text: string;
+  atmosphere: NoteAtmosphere | null;
+}
+
+export interface RevealedNote {
+  text: string;
+  atmosphere: NoteAtmosphere | null;
+  coarseAge: string;
+}
+
+interface EncryptedVaultEntry {
+  id: string;
+  iv: Buffer;
+  tag: Buffer;
+  ct: Buffer;
+  createdAt: number;
+  dedupHash: string;
+}
+
+const MAX_NOTE_CHARS = 600;
+const MAX_VAULT_SIZE = 2000;
+const NOTE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+const DEDUP_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
+const ALLOWED_VIBES = new Set([
+  "Late night",
+  "Dawn",
+  "Morning",
+  "Afternoon",
+  "Evening",
+  "Night",
+]);
+
+export function sanitizeNoteText(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  // Strip NUL and non-printable control chars except newline & tab, normalize line endings.
+  const cleaned = raw
+    .replace(/\r\n?/g, "\n")
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "")
+    .trim();
+  if (cleaned.length === 0 || cleaned.length > MAX_NOTE_CHARS) return null;
+  return cleaned;
+}
+
+export function sanitizeNoteAtmosphere(raw: unknown): NoteAtmosphere | null {
+  if (!raw || typeof raw !== "object") return null;
+  const obj = raw as Record<string, unknown>;
+  if (typeof obj.localTime !== "string" || !/^~\d{2}:\d{2}$/.test(obj.localTime)) return null;
+  if (typeof obj.vibe !== "string" || !ALLOWED_VIBES.has(obj.vibe)) return null;
+
+  let region: string | null = null;
+  if (typeof obj.region === "string") {
+    const trimmed = obj.region.trim();
+    if (trimmed.length > 0 && trimmed.length <= 32 && /^[A-Za-z ]+$/.test(trimmed)) {
+      region = trimmed;
+    }
+  }
+  return { region, localTime: obj.localTime, vibe: obj.vibe };
+}
+
+function formatCoarseAge(ageMs: number): string {
+  if (ageMs < 5 * 60_000) return "left moments ago";
+  if (ageMs < 60 * 60_000) return "left within the hour";
+  if (ageMs < 6 * 60 * 60_000) return "left a few hours ago";
+  return "left earlier";
+}
+
+export class DeadDropVault {
+  private readonly vaultKey: Buffer;
+  private readonly dedupSalt: Buffer;
+  private readonly entries: EncryptedVaultEntry[] = [];
+  private readonly recentHashes = new Map<string, number>();
+
+  constructor(private readonly nowFn: () => number = () => Date.now()) {
+    this.vaultKey = crypto.randomBytes(32);
+    this.dedupSalt = crypto.randomBytes(16);
+  }
+
+  get size(): number {
+    this.purgeExpired();
+    return this.entries.length;
+  }
+
+  private encryptPayload(payload: StoredNotePayload, id: string, dedupHash: string): EncryptedVaultEntry {
+    const iv = crypto.randomBytes(12);
+    const cipher = crypto.createCipheriv("aes-256-gcm", this.vaultKey, iv);
+    const plain = Buffer.from(JSON.stringify(payload), "utf8");
+    const ct = Buffer.concat([cipher.update(plain), cipher.final()]);
+    const tag = cipher.getAuthTag();
+    plain.fill(0);
+    return { id, iv, tag, ct, createdAt: this.nowFn(), dedupHash };
+  }
+
+  private decryptAndZeroize(entry: EncryptedVaultEntry): RevealedNote {
+    const decipher = crypto.createDecipheriv("aes-256-gcm", this.vaultKey, entry.iv);
+    decipher.setAuthTag(entry.tag);
+    const plain = Buffer.concat([decipher.update(entry.ct), decipher.final()]);
+    const parsed = JSON.parse(plain.toString("utf8")) as StoredNotePayload;
+    plain.fill(0);
+    entry.ct.fill(0);
+    entry.iv.fill(0);
+    entry.tag.fill(0);
+
+    return {
+      text: parsed.text,
+      atmosphere: parsed.atmosphere,
+      coarseAge: formatCoarseAge(Math.max(0, this.nowFn() - entry.createdAt)),
+    };
+  }
+
+  private zeroizeEntry(entry: EncryptedVaultEntry): void {
+    entry.ct.fill(0);
+    entry.iv.fill(0);
+    entry.tag.fill(0);
+  }
+
+  private purgeExpired(): void {
+    const now = this.nowFn();
+    for (let i = this.entries.length - 1; i >= 0; i--) {
+      const entry = this.entries[i]!;
+      if (now - entry.createdAt > NOTE_TTL_MS) {
+        this.zeroizeEntry(entry);
+        this.entries.splice(i, 1);
+      }
+    }
+    for (const [hash, ts] of this.recentHashes) {
+      if (now - ts > DEDUP_WINDOW_MS) {
+        this.recentHashes.delete(hash);
+      }
+    }
+  }
+
+  private hashForDedup(text: string): string {
+    return crypto
+      .createHmac("sha256", this.dedupSalt)
+      .update(text.trim().toLowerCase().replace(/\s+/g, " "))
+      .digest("hex");
+  }
+
+  /**
+   * Draws and atomically burns one random unread note from the vault.
+   * Optional `excludeIds` (client's own ephemeral dropped note IDs held in RAM) prevents
+   * self-delivery without storing any user identity on the server.
+   */
+  draw(excludeIds?: ReadonlySet<string>): RevealedNote | null {
+    this.purgeExpired();
+    const candidates: number[] = [];
+    for (let i = 0; i < this.entries.length; i++) {
+      const entry = this.entries[i]!;
+      if (!excludeIds || !excludeIds.has(entry.id)) {
+        candidates.push(i);
+      }
+    }
+    if (candidates.length === 0) return null;
+
+    const pick = candidates[crypto.randomInt(candidates.length)]!;
+    const [entry] = this.entries.splice(pick, 1);
+    if (!entry) return null;
+    return this.decryptAndZeroize(entry);
+  }
+
+  /**
+   * Atomically pops one random existing stranger note BEFORE sealing the caller's note,
+   * guaranteeing zero self-delivery with zero cookies/IPs/user IDs.
+   */
+  exchange(
+    payload: StoredNotePayload,
+    excludeIds?: ReadonlySet<string>,
+  ): { receiptId: string; received: RevealedNote | null; duplicate: boolean } {
+    this.purgeExpired();
+
+    const dedupHash = this.hashForDedup(payload.text);
+    if (this.recentHashes.has(dedupHash)) {
+      return { receiptId: "", received: null, duplicate: true };
+    }
+
+    // Pop an existing stranger's note FIRST so the caller can never draw their own.
+    const received = this.draw(excludeIds);
+
+    const receiptId = crypto.randomBytes(12).toString("hex");
+    const encrypted = this.encryptPayload(payload, receiptId, dedupHash);
+
+    if (this.entries.length >= MAX_VAULT_SIZE) {
+      const evicted = this.entries.shift();
+      if (evicted) this.zeroizeEntry(evicted);
+    }
+    this.entries.push(encrypted);
+    this.recentHashes.set(dedupHash, this.nowFn());
+
+    return { receiptId, received, duplicate: false };
+  }
+
+  destroy(): void {
+    for (const entry of this.entries) {
+      this.zeroizeEntry(entry);
+    }
+    this.entries.length = 0;
+    this.recentHashes.clear();
+    this.vaultKey.fill(0);
+    this.dedupSalt.fill(0);
+  }
+}

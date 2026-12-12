@@ -59,11 +59,15 @@ describe("Vesper HTTP & WebSocket Server", () => {
     const iceJson = (await iceRes.json()) as { iceServers: Array<{ urls: string }> };
     expect(iceJson.iceServers.length).toBeGreaterThanOrEqual(1);
 
-    // Verify /stats returns short-cached pool count
+    // Verify /stats returns short-cached pool count + notesWaiting flag
     const statsRes = await fetch(`${baseUrl}/stats`);
     expect(statsRes.status).toBe(200);
     expect(statsRes.headers.get("cache-control")).toBe("public, max-age=5");
-    expect(await statsRes.json()).toEqual({ matching: 0 });
+    expect(await statsRes.json()).toEqual({ matching: 0, notesWaiting: false });
+
+    // Verify invalid HTTP methods return 405
+    const badMethod = await fetch(`${baseUrl}/health`, { method: "POST" });
+    expect(badMethod.status).toBe(405);
 
     // Verify built client HTML is served with no-store and hashed assets are immutable
     const pageRes = await fetch(`${baseUrl}/`);
@@ -191,5 +195,91 @@ describe("Vesper HTTP & WebSocket Server", () => {
       headers: { Authorization: `Bearer ${token}` },
     });
     expect(locked.status).toBe(429);
+  });
+
+  it("supports atomic burn-after-reading notes and rejects cross-origin CSRF/CSWSH", async () => {
+    const { server, wss } = createVesperServer();
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const port = (server.address() as AddressInfo).port;
+    const baseUrl = `http://127.0.0.1:${port}`;
+    const wsUrl = `ws://127.0.0.1:${port}/ws`;
+
+    cleanup = async () => {
+      await new Promise<void>((resolve) => wss.close(() => resolve()));
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    };
+
+    // Cross-origin POST to /api/notes/exchange -> 403
+    const csrf = await fetch(`${baseUrl}/api/notes/exchange`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: "https://evil.example" },
+      body: JSON.stringify({ text: "hello" }),
+    });
+    expect(csrf.status).toBe(403);
+
+    // Cross-origin WebSocket upgrade -> rejected before open
+    const evilWsFailed = await new Promise<boolean>((resolve) => {
+      const ws = new WebSocket(wsUrl, { headers: { Origin: "https://evil.example" } });
+      ws.on("open", () => {
+        ws.close();
+        resolve(false);
+      });
+      ws.on("error", () => resolve(true));
+      ws.on("unexpected-response", () => resolve(true));
+    });
+    expect(evilWsFailed).toBe(true);
+
+    // First stranger drops a note
+    const drop1 = await fetch(`${baseUrl}/api/notes/exchange`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: "First note in the dark." }),
+    });
+    expect(drop1.status).toBe(200);
+    const d1 = (await drop1.json()) as { receiptId: string; received: null };
+    expect(d1.received).toBeNull();
+    expect(d1.receiptId).toMatch(/^[0-9a-f]{24}$/);
+
+    // Duplicate note blocked -> 409
+    const dup = await fetch(`${baseUrl}/api/notes/exchange`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: "first note in the dark." }),
+    });
+    expect(dup.status).toBe(409);
+
+    // /stats reports notesWaiting: true
+    const statsRes = await fetch(`${baseUrl}/stats`);
+    expect(await statsRes.json()).toEqual({ matching: 0, notesWaiting: true });
+
+    // Second stranger exchanges -> receives first note (burned) and drops second
+    const drop2 = await fetch(`${baseUrl}/api/notes/exchange`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: "Second note back." }),
+    });
+    expect(drop2.status).toBe(200);
+    const d2 = (await drop2.json()) as {
+      receiptId: string;
+      received: { text: string; coarseAge: string } | null;
+    };
+    expect(d2.received?.text).toBe("First note in the dark.");
+
+    // Drawing with second stranger's receiptId excluded returns null
+    const selfDraw = await fetch(`${baseUrl}/api/notes/draw`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ excludeIds: [d2.receiptId] }),
+    });
+    expect(await selfDraw.json()).toEqual({ note: null });
+
+    // First stranger draws second stranger's note
+    const draw2 = await fetch(`${baseUrl}/api/notes/draw`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ excludeIds: [d1.receiptId] }),
+    });
+    const drawn = (await draw2.json()) as { note: { text: string } | null };
+    expect(drawn.note?.text).toBe("Second note back.");
   });
 });

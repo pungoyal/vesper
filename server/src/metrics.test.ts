@@ -19,6 +19,7 @@ describe("MetricsStore", () => {
       activeWs: 8,
       waitingNow: 1,
       handshakingPairs: 2,
+      notesInVault: 0,
       maxConnections: 25_000,
       turnConfigured: false,
       revision: "test-sha",
@@ -39,6 +40,8 @@ describe("MetricsStore", () => {
       handshakeAborts: 1,
       rateLimited: 1,
       capacityRejected: 1,
+      notesDropped: 0,
+      notesRead: 0,
     });
 
     // Advance 65 minutes: old bucket must be pruned from rolling 60-minute series, totals retained
@@ -47,6 +50,7 @@ describe("MetricsStore", () => {
       activeWs: 0,
       waitingNow: 0,
       handshakingPairs: 0,
+      notesInVault: 0,
       maxConnections: 25_000,
       turnConfigured: true,
       revision: "test-sha",

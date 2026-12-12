@@ -28,6 +28,7 @@ export interface AdminMetricsSnapshot {
     activeWs: number;
     waitingNow: number;
     handshakingPairs: number;
+    notesInVault: number;
     rssMb: number;
     heapMb: number;
   };
@@ -37,6 +38,8 @@ export interface AdminMetricsSnapshot {
     handshakeAborts: number;
     rateLimited: number;
     capacityRejected: number;
+    notesDropped: number;
+    notesRead: number;
   };
   buckets: MinuteBucket[];
 }
@@ -61,6 +64,8 @@ export class MetricsStore {
     handshakeAborts: 0,
     rateLimited: 0,
     capacityRejected: 0,
+    notesDropped: 0,
+    notesRead: 0,
   };
 
   constructor(private readonly nowFn: () => number = () => Date.now()) {
@@ -126,6 +131,14 @@ export class MetricsStore {
     this.getCurrentBucket().capacityRejected += 1;
   }
 
+  recordNoteDropped(): void {
+    this.totals.notesDropped += 1;
+  }
+
+  recordNoteRead(): void {
+    this.totals.notesRead += 1;
+  }
+
   observeGauges(activeWs: number, waitingNow: number): void {
     const bucket = this.getCurrentBucket();
     if (activeWs > bucket.peakWs) bucket.peakWs = activeWs;
@@ -139,6 +152,7 @@ export class MetricsStore {
     activeWs: number;
     waitingNow: number;
     handshakingPairs: number;
+    notesInVault: number;
     maxConnections: number;
     turnConfigured: boolean;
     revision: string;
@@ -181,6 +195,7 @@ export class MetricsStore {
         activeWs: live.activeWs,
         waitingNow: live.waitingNow,
         handshakingPairs: live.handshakingPairs,
+        notesInVault: live.notesInVault,
         rssMb: mem.rssMb,
         heapMb: mem.heapMb,
       },

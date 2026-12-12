@@ -26,6 +26,8 @@ const CIPHER_SUITE = "ECDH P-256 · HKDF-SHA256 · AES-256-GCM (256B pad) over D
 const NEGOTIATION_TIMEOUT_MS = 18_000;
 const MAX_DC_FRAME_BYTES = 16 * 1024;
 const MAX_DC_FRAMES_PER_SEC = 30;
+const MAX_QUEUED_ENC_FRAMES = 16;
+const MAX_MESSAGES_IN_RAM = 500;
 
 function getSignalingUrl(): string {
   const custom = import.meta.env.VITE_SIGNALING_URL as string | undefined;
@@ -43,6 +45,7 @@ export interface VesperSessionOptions {
 export interface UseVesperSessionResult {
   phase: SessionPhase;
   matchingCount: number;
+  notesWaiting: boolean;
   poolReachable: boolean;
   turnAvailable: boolean;
   messages: ChatMessage[];
@@ -65,6 +68,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
 
   const [phase, setPhase] = useState<SessionPhase>("idle");
   const [matchingCount, setMatchingCount] = useState<number>(0);
+  const [notesWaiting, setNotesWaiting] = useState<boolean>(false);
   const [poolReachable, setPoolReachable] = useState<boolean>(true);
   const [turnAvailable, setTurnAvailable] = useState<boolean>(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -158,10 +162,11 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
       if (document.hidden) return;
       fetch("/stats")
         .then((res) => (res.ok ? res.json() : null))
-        .then((data: { matching?: number } | null) => {
+        .then((data: { matching?: number; notesWaiting?: boolean } | null) => {
           if (!active) return;
           if (data && typeof data.matching === "number") {
             setMatchingCount(Math.max(0, data.matching));
+            setNotesWaiting(Boolean(data.notesWaiting));
             setPoolReachable(true);
           } else {
             setPoolReachable(false);
@@ -320,9 +325,14 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
         // Peer left during handshake/negotiation — smoothly re-queue for another stranger
         setStatusNote("Connection interrupted — finding another stranger…");
         setPhase("waiting");
-        pendingJoinRef.current = true;
-        ensureSignalingRef.current();
-        sendSignalWs({ type: "join" });
+        const ws = wsRef.current;
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          pendingJoinRef.current = false;
+          ws.send(JSON.stringify({ type: "join" }));
+        } else {
+          pendingJoinRef.current = true;
+          ensureSignalingRef.current();
+        }
       }
     },
     [sendSignalWs, teardownPeerOnly],
@@ -391,15 +401,16 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
         }
 
         const fp = e2eRef.current?.fingerprint ?? null;
-        setTelemetry({
+        setTelemetry((prev) => ({
+          ...prev,
           transport: "Direct WebRTC P2P",
           rttMs: null,
           cipherSuite: CIPHER_SUITE,
           fingerprint: fp,
           connectedAt: Date.now(),
-          encryptedFrames: 1,
+          encryptedFrames: Math.max(1, prev.encryptedFrames),
           signalingClosed: true,
-        });
+        }));
         setStatusNote(null);
         setPhase("connected");
 
@@ -441,7 +452,10 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
                 text: boundedText,
                 timestamp: Date.now(),
               };
-              setMessages((prev) => [...prev, incoming]);
+              setMessages((prev) => {
+                const next = [...prev, incoming];
+                return next.length > MAX_MESSAGES_IN_RAM ? next.slice(-MAX_MESSAGES_IN_RAM) : next;
+              });
               if (soundRef.current) chimes.playIncoming();
               void sendEncrypted({ kind: "ack", id: incoming.id });
               break;
@@ -558,7 +572,9 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
         if (wire.t === "enc") {
           const e2e = e2eRef.current;
           if (!e2e || !e2e.isReady) {
-            queuedEncFramesRef.current.push(wire.frame);
+            if (queuedEncFramesRef.current.length < MAX_QUEUED_ENC_FRAMES) {
+              queuedEncFramesRef.current.push(wire.frame);
+            }
             return;
           }
           await processEncryptedFrame(wire.frame);
@@ -925,7 +941,10 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
         timestamp: Date.now(),
         delivered: false,
       };
-      setMessages((prev) => [...prev, message]);
+      setMessages((prev) => {
+        const next = [...prev, message];
+        return next.length > MAX_MESSAGES_IN_RAM ? next.slice(-MAX_MESSAGES_IN_RAM) : next;
+      });
       if (soundRef.current) chimes.playOutgoing();
 
       const ok = await sendEncrypted({ kind: "msg", id, text });
@@ -939,6 +958,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
   return {
     phase,
     matchingCount,
+    notesWaiting,
     poolReachable,
     turnAvailable,
     messages,

@@ -108,13 +108,14 @@ export function SecurityModal({ open, onClose }: SecurityModalProps) {
             <GlobeLock className="w-4 h-4 text-[#E6A960] shrink-0 mt-1" />
             <div>
               <h3 className="text-[#F3F2EE] font-medium text-[14px] mb-0.5">
-                Honest Note on P2P IP Addresses
+                Honest Notes on P2P IPs &amp; Async Notes
               </h3>
               <p className="text-[13px]">
-                Direct browser-to-browser WebRTC requires peers to exchange ICE network addresses,
-                which exposes your public IP to the matched stranger&apos;s browser. Use a VPN (or
-                enable TURN relay mode when configured) if you need IP-level anonymity from your
-                peer.
+                Direct WebRTC exposes your public IP to the matched stranger&apos;s browser — use a
+                VPN (or TURN relay mode when configured) for IP anonymity. Asynchronous{" "}
+                <span className="text-[#F3F2EE]/90">Leave a Message</span> notes cannot be P2P since
+                the reader isn&apos;t online yet; they are encrypted in server RAM with an ephemeral
+                per-boot AES-256-GCM key, burned on first read, and expire after 24 hours.
               </p>
             </div>
           </div>

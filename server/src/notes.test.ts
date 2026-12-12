@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import { DeadDropVault, sanitizeNoteAtmosphere, sanitizeNoteText } from "./notes.js";
+
+describe("DeadDropVault", () => {
+  it("exchanges notes atomically without self-delivery and burns after reading", () => {
+    let now = 1_700_000_000_000;
+    const vault = new DeadDropVault(() => now);
+
+    // First stranger drops into empty vault -> gets null back, note stored
+    const first = vault.exchange({ text: "To whoever reads this at 2 AM: breathe.", atmosphere: null });
+    expect(first.duplicate).toBe(false);
+    expect(first.received).toBeNull();
+    expect(first.receiptId).toMatch(/^[0-9a-f]{24}$/);
+    expect(vault.size).toBe(1);
+
+    // Second stranger exchanges 20 minutes later -> gets first stranger's note, burned from vault
+    now += 20 * 60_000;
+    const second = vault.exchange({
+      text: "Thank you, needed that tonight.",
+      atmosphere: { region: "Germany", localTime: "~02:15", vibe: "Late night" },
+    });
+    expect(second.duplicate).toBe(false);
+    expect(second.received).toEqual({
+      text: "To whoever reads this at 2 AM: breathe.",
+      atmosphere: null,
+      coarseAge: "left within the hour",
+    });
+    // Vault now holds only the second stranger's note (first was burned)
+    expect(vault.size).toBe(1);
+
+    // Second stranger drawing with their own receiptId excluded gets null (no self-delivery)
+    expect(vault.draw(new Set([second.receiptId]))).toBeNull();
+
+    // Third stranger draws and burns the second note
+    const third = vault.draw();
+    expect(third?.text).toBe("Thank you, needed that tonight.");
+    expect(third?.atmosphere?.region).toBe("Germany");
+    expect(vault.size).toBe(0);
+
+    // Drawing again yields null (already burned)
+    expect(vault.draw()).toBeNull();
+    vault.destroy();
+  });
+
+  it("blocks duplicate spam within dedup window and expires notes after 24h TTL", () => {
+    let now = 1_700_000_000_000;
+    const vault = new DeadDropVault(() => now);
+
+    const a = vault.exchange({ text: "Spam message here", atmosphere: null });
+    expect(a.duplicate).toBe(false);
+    const dup = vault.exchange({ text: "  spam   message HERE ", atmosphere: null });
+    expect(dup.duplicate).toBe(true);
+    expect(vault.size).toBe(1);
+
+    // Advance 25 hours -> unread note expires and is zeroized
+    now += 25 * 60 * 60_000;
+    expect(vault.size).toBe(0);
+    expect(vault.draw()).toBeNull();
+    vault.destroy();
+  });
+
+  it("sanitizes text and atmosphere strictly", () => {
+    expect(sanitizeNoteText("  hello\r\nworld\x00  ")).toBe("hello\nworld");
+    expect(sanitizeNoteText("   ")).toBeNull();
+    expect(sanitizeNoteText("x".repeat(601))).toBeNull();
+    expect(sanitizeNoteAtmosphere({ region: "India", localTime: "~03:00", vibe: "Late night" })).toEqual({
+      region: "India",
+      localTime: "~03:00",
+      vibe: "Late night",
+    });
+    expect(sanitizeNoteAtmosphere({ region: "<img/>", localTime: "~03:00", vibe: "Late night" })).toEqual({
+      region: null,
+      localTime: "~03:00",
+      vibe: "Late night",
+    });
+  });
+});

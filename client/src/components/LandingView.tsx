@@ -1,9 +1,10 @@
 import { useEffect } from "react";
-import { Check, ShieldCheck } from "lucide-react";
+import { Check, Feather, ShieldCheck } from "lucide-react";
 import { TopBar } from "./TopBar";
 
 interface LandingViewProps {
   matchingCount: number;
+  notesWaiting: boolean;
   poolReachable: boolean;
   soundEnabled: boolean;
   shareAtmosphere: boolean;
@@ -15,10 +16,12 @@ interface LandingViewProps {
   onToggleRelayOnly: () => void;
   onOpenSecurity: () => void;
   onStartMatch: () => void;
+  onOpenNotes: () => void;
 }
 
 export function LandingView({
   matchingCount,
+  notesWaiting,
   poolReachable,
   soundEnabled,
   shareAtmosphere,
@@ -30,6 +33,7 @@ export function LandingView({
   onToggleRelayOnly,
   onOpenSecurity,
   onStartMatch,
+  onOpenNotes,
 }: LandingViewProps) {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -73,19 +77,38 @@ export function LandingView({
           </h1>
 
           <p className="text-[15px] sm:text-[16px] leading-[1.6] text-[#8A8F9B] max-w-lg mb-10">
-            Direct browser-to-browser text. No accounts, no history, nothing saved.
+            Direct browser-to-browser text or burn-after-reading notes. No accounts, no history,
+            nothing saved.
           </p>
 
-          <button
-            type="button"
-            onClick={onStartMatch}
-            className="group inline-flex items-center gap-3.5 pl-7 pr-5 py-3.5 rounded-full bg-[#E6A960] text-[#090A0D] hover:bg-[#F4BE7C] transition-all duration-200 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E6A960]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#090A0D] cursor-pointer shadow-[0_0_32px_-8px_rgba(230,169,96,0.45)]"
-          >
-            <span className="text-[15px] font-medium tracking-[-0.01em]">Meet a Stranger</span>
-            <kbd className="hidden sm:inline-flex items-center justify-center px-2 py-0.5 rounded bg-[#090A0D]/15 font-mono text-[11px] text-[#090A0D]/80">
-              Enter
-            </kbd>
-          </button>
+          {/* Dual CTAs: Live P2P Chat + Asynchronous Dead-Drop Note */}
+          <div className="flex flex-wrap items-center justify-center gap-3.5">
+            <button
+              type="button"
+              onClick={onStartMatch}
+              className="group inline-flex items-center gap-3.5 pl-7 pr-5 py-3.5 rounded-full bg-[#E6A960] text-[#090A0D] hover:bg-[#F4BE7C] transition-all duration-200 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E6A960]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#090A0D] cursor-pointer shadow-[0_0_32px_-8px_rgba(230,169,96,0.45)]"
+            >
+              <span className="text-[15px] font-medium tracking-[-0.01em]">Meet a Stranger</span>
+              <kbd className="hidden sm:inline-flex items-center justify-center px-2 py-0.5 rounded bg-[#090A0D]/15 font-mono text-[11px] text-[#090A0D]/80">
+                Enter
+              </kbd>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenNotes}
+              className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-[#12141A]/90 border border-white/[0.11] hover:border-[#E6A960]/45 hover:bg-[#16181F] text-[#F3F2EE] transition-all duration-200 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E6A960]/40 cursor-pointer"
+            >
+              <Feather className="w-4 h-4 text-[#E6A960]" />
+              <span className="text-[15px] font-medium tracking-[-0.01em]">Leave a Message</span>
+              {notesWaiting && (
+                <span
+                  className="w-1.5 h-1.5 rounded-full bg-[#34D399] vesper-emerald-glow"
+                  title="Unread stranger notes are waiting in the vault"
+                />
+              )}
+            </button>
+          </div>
 
           {/* Opt-in privacy-first preferences (off by default, RAM only) */}
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
@@ -94,7 +117,7 @@ export function LandingView({
               role="switch"
               aria-checked={shareAtmosphere}
               onClick={onToggleShareAtmosphere}
-              title="Optional: share coarse region & 15m-rounded local time over E2E P2P (derived from browser timezone — never reads IP or city)"
+              title="Optional: share coarse region & 15m-rounded local time (derived from browser timezone — never reads IP or city)"
               className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-[12px] transition-colors duration-150 cursor-pointer ${
                 shareAtmosphere
                   ? "bg-[#E6A960]/[0.09] border-[#E6A960]/35 text-[#F3F2EE]"
@@ -153,8 +176,8 @@ export function LandingView({
             <span className="text-[13px] text-[#8A8F9B]">Ephemeral keys &amp; 256B padding</span>
           </div>
           <div className="flex flex-col gap-0.5 md:items-end md:text-right">
-            <span className="text-[14px] font-medium text-[#F3F2EE]">Zero Footprint</span>
-            <span className="text-[13px] text-[#8A8F9B]">No third-party requests, RAM only</span>
+            <span className="text-[14px] font-medium text-[#F3F2EE]">Burn-After-Reading</span>
+            <span className="text-[13px] text-[#8A8F9B]">Chats &amp; notes live only in RAM</span>
           </div>
         </div>
       </footer>

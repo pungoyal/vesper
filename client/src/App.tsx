@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from "react";
 import { useVesperSession } from "./p2p/useVesperSession";
 import { LandingView } from "./components/LandingView";
+import { NotesView } from "./components/NotesView";
 import { SearchingView } from "./components/SearchingView";
 import { ChatView } from "./components/ChatView";
 import { SecurityModal } from "./components/SecurityModal";
@@ -14,6 +15,7 @@ function VesperChatApp() {
   const [shareAtmosphere, setShareAtmosphere] = useState(false);
   const [relayOnly, setRelayOnly] = useState(false);
   const [securityOpen, setSecurityOpen] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
 
   const session = useVesperSession({
     soundEnabled,
@@ -30,9 +32,10 @@ function VesperChatApp() {
 
   return (
     <>
-      {session.phase === "idle" && (
+      {session.phase === "idle" && !notesOpen && (
         <LandingView
           matchingCount={session.matchingCount}
+          notesWaiting={session.notesWaiting}
           poolReachable={session.poolReachable}
           soundEnabled={soundEnabled}
           shareAtmosphere={shareAtmosphere}
@@ -44,6 +47,20 @@ function VesperChatApp() {
           onToggleRelayOnly={() => setRelayOnly((v) => !v)}
           onOpenSecurity={() => setSecurityOpen(true)}
           onStartMatch={session.findStranger}
+          onOpenNotes={() => setNotesOpen(true)}
+        />
+      )}
+
+      {session.phase === "idle" && notesOpen && (
+        <NotesView
+          soundEnabled={soundEnabled}
+          shareAtmosphere={shareAtmosphere}
+          onToggleShareAtmosphere={() => setShareAtmosphere((v) => !v)}
+          onBack={() => setNotesOpen(false)}
+          onStartChat={() => {
+            setNotesOpen(false);
+            session.findStranger();
+          }}
         />
       )}
 

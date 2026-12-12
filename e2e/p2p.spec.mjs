@@ -87,10 +87,31 @@ async function main() {
     await atmoSwitchA.click();
     assert.equal(await atmoSwitchA.getAttribute("aria-checked"), "true");
 
-    // Open Security modal briefly on Tab A and verify honest IP note
+    // Open Security modal briefly on Tab A and verify honest IP & async notes disclosure
     await pageA.getByRole("button", { name: "Security" }).click();
-    await pageA.getByText("Honest Note on P2P IP Addresses").waitFor({ state: "visible" });
+    await pageA.getByText("Honest Notes on P2P IPs & Async Notes").waitFor({ state: "visible" });
     await pageA.getByRole("button", { name: "Got it" }).click();
+
+    // Test asynchronous "Leave a Message" burn-after-reading dead-drop across Tab A & Tab B
+    await pageA.getByRole("button", { name: /Leave a Message/i }).click();
+    await pageA.getByLabel("Your anonymous note for a stranger").fill("Hope tomorrow treats you kindly.");
+    await pageA.getByRole("button", { name: "Seal & Exchange" }).click();
+    await pageA.getByText(/Your note is sealed in RAM/).waitFor({ state: "visible" });
+
+    await pageB.getByRole("button", { name: /Leave a Message/i }).click();
+    await pageB.getByLabel("Your anonymous note for a stranger").fill("Reading this at midnight, thank you.");
+    await pageB.getByRole("button", { name: "Seal & Exchange" }).click();
+    await pageB.getByText("Hope tomorrow treats you kindly.").waitFor({ state: "visible" });
+    await pageB.getByText(/Burned from vault/).waitFor({ state: "visible" });
+
+    // Tab A draws Tab B's note (and never its own)
+    await pageA.getByRole("button", { name: /Read a stranger's note/i }).click();
+    await pageA.getByText("Reading this at midnight, thank you.").waitFor({ state: "visible" });
+
+    // Return both tabs to Landing; still ZERO WebSockets opened!
+    await pageA.getByRole("button", { name: /Back/i }).click();
+    await pageB.getByRole("button", { name: /Back/i }).click();
+    assert.equal(landingWebSockets, 0, `Expected 0 WebSockets after Notes flow, saw ${landingWebSockets}`);
 
     // Start matching on both tabs
     await pageA.getByRole("button", { name: /Meet a Stranger/i }).click();
@@ -168,6 +189,7 @@ async function main() {
     await pageA.getByText("Handshake Success").waitFor({ state: "visible", timeout: 5000 });
     await pageA.getByText("100%").waitFor({ state: "visible" });
     await pageA.getByText("1 P2P handoffs / 1 matches").waitFor({ state: "visible" });
+    await pageA.getByText(/2 dropped · 2 read/).waitFor({ state: "visible" });
 
     const adminStorageCount = await pageA.evaluate(
       () => localStorage.length + sessionStorage.length + document.cookie.length,

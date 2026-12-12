@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { WebSocket, WebSocketServer } from "ws";
 import { Matchmaker, type PeerTransport, type ServerMessage } from "./matchmaker.js";
 import { MetricsStore } from "./metrics.js";
+import { DeadDropVault, sanitizeNoteAtmosphere, sanitizeNoteText } from "./notes.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT ?? 8787);
@@ -83,11 +84,14 @@ const RATE_BURST = 45;
 const RATE_REFILL_PER_SEC = 18;
 const ADMIN_FAIL_LIMIT = 10;
 const ADMIN_FAIL_WINDOW_MS = 60_000;
+const MAX_NOTE_BODY_BYTES = 4 * 1024;
+const NOTES_RATE_BURST = 30;
+const NOTES_RATE_REFILL_PER_SEC = 4;
 
-function consumeToken(bucket: TokenBucket): boolean {
+function consumeToken(bucket: TokenBucket, burst = RATE_BURST, refill = RATE_REFILL_PER_SEC): boolean {
   const now = Date.now();
   const elapsed = (now - bucket.lastRefill) / 1000;
-  bucket.tokens = Math.min(RATE_BURST, bucket.tokens + elapsed * RATE_REFILL_PER_SEC);
+  bucket.tokens = Math.min(burst, bucket.tokens + elapsed * refill);
   bucket.lastRefill = now;
   if (bucket.tokens < 1) return false;
   bucket.tokens -= 1;
@@ -96,6 +100,74 @@ function consumeToken(bucket: TokenBucket): boolean {
 
 function sha256(input: string): Buffer {
   return crypto.createHash("sha256").update(input, "utf8").digest();
+}
+
+/**
+ * Verifies same-origin requests when an Origin header is present, blocking
+ * Cross-Site WebSocket Hijacking (CSWSH) and cross-site CSRF note drops.
+ */
+function isAllowedOrigin(req: http.IncomingMessage): boolean {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  const host = req.headers.host;
+  if (!host) return false;
+  try {
+    const parsed = new URL(origin);
+    return parsed.host.toLowerCase() === host.toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
+function readJsonBody(req: http.IncomingMessage, maxBytes: number): Promise<Record<string, unknown> | null> {
+  return new Promise((resolve) => {
+    const chunks: Buffer[] = [];
+    let total = 0;
+    let settled = false;
+
+    const finish = (val: Record<string, unknown> | null) => {
+      if (!settled) {
+        settled = true;
+        resolve(val);
+      }
+    };
+
+    req.on("data", (chunk: Buffer) => {
+      total += chunk.length;
+      if (total > maxBytes) {
+        req.destroy();
+        finish(null);
+        return;
+      }
+      chunks.push(chunk);
+    });
+
+    req.on("end", () => {
+      try {
+        const parsed = JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          finish(parsed as Record<string, unknown>);
+        } else {
+          finish(null);
+        }
+      } catch {
+        finish(null);
+      }
+    });
+
+    req.on("error", () => finish(null));
+  });
+}
+
+function parseExcludeIds(raw: unknown): Set<string> | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out = new Set<string>();
+  for (const item of raw.slice(0, 16)) {
+    if (typeof item === "string" && /^[0-9a-f]{24}$/.test(item)) {
+      out.add(item);
+    }
+  }
+  return out.size > 0 ? out : undefined;
 }
 
 function getIceServers() {
@@ -147,9 +219,11 @@ export function createVesperServer(options?: { maxConnections?: number; adminTok
   const adminToken = (options?.adminToken ?? process.env.ADMIN_TOKEN ?? "").trim();
   const adminTokenDigest = adminToken.length > 0 ? sha256(adminToken) : null;
 
-  // Global sliding window for failed admin auth attempts (zero IP storage).
+  // Global sliding windows & buckets (zero IP storage).
   const adminAuthFailures: number[] = [];
+  const notesBucket: TokenBucket = { tokens: NOTES_RATE_BURST, lastRefill: Date.now() };
 
+  const vault = new DeadDropVault();
   const metrics = new MetricsStore();
   const matchmaker = new Matchmaker({
     onMatch: () => metrics.recordMatch(),
@@ -159,12 +233,77 @@ export function createVesperServer(options?: { maxConnections?: number; adminTok
   const staticAssets = loadStaticAssets(CLIENT_DIST);
   const indexAsset = staticAssets.get("/index.html");
 
-  const server = http.createServer((req, res) => {
+  const server = http.createServer(async (req, res) => {
+    const method = req.method ?? "GET";
     const urlPath = (req.url ?? "/").split("?")[0] ?? "/";
+
+    // Asynchronous Dead-Drop note exchange & draw (POST only, same-origin, zero-PII RAM vault)
+    if (urlPath === "/api/notes/exchange" || urlPath === "/api/notes/draw") {
+      if (method !== "POST") {
+        res.writeHead(405, { Allow: "POST", "Content-Type": "application/json; charset=utf-8", ...NO_STORE_HEADERS });
+        res.end(JSON.stringify({ error: "Method not allowed" }));
+        return;
+      }
+      if (!isAllowedOrigin(req)) {
+        res.writeHead(403, { "Content-Type": "application/json; charset=utf-8", ...NO_STORE_HEADERS });
+        res.end(JSON.stringify({ error: "Forbidden origin" }));
+        return;
+      }
+      if (!consumeToken(notesBucket, NOTES_RATE_BURST, NOTES_RATE_REFILL_PER_SEC)) {
+        metrics.recordRateLimited();
+        res.writeHead(429, { "Content-Type": "application/json; charset=utf-8", ...NO_STORE_HEADERS });
+        res.end(JSON.stringify({ error: "Vault is busy. Please wait a moment." }));
+        return;
+      }
+
+      const body = await readJsonBody(req, MAX_NOTE_BODY_BYTES);
+      if (!body) {
+        res.writeHead(400, { "Content-Type": "application/json; charset=utf-8", ...NO_STORE_HEADERS });
+        res.end(JSON.stringify({ error: "Invalid request payload" }));
+        return;
+      }
+
+      const excludeIds = parseExcludeIds(body.excludeIds);
+
+      if (urlPath === "/api/notes/draw") {
+        const note = vault.draw(excludeIds);
+        if (note) metrics.recordNoteRead();
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...NO_STORE_HEADERS });
+        res.end(JSON.stringify({ note }));
+        return;
+      }
+
+      const text = sanitizeNoteText(body.text);
+      if (!text) {
+        res.writeHead(400, { "Content-Type": "application/json; charset=utf-8", ...NO_STORE_HEADERS });
+        res.end(JSON.stringify({ error: "Note must be between 1 and 600 characters." }));
+        return;
+      }
+
+      const atmosphere = sanitizeNoteAtmosphere(body.atmosphere);
+      const result = vault.exchange({ text, atmosphere }, excludeIds);
+      if (result.duplicate) {
+        res.writeHead(409, { "Content-Type": "application/json; charset=utf-8", ...NO_STORE_HEADERS });
+        res.end(JSON.stringify({ error: "An identical note was just left. Try writing something unique." }));
+        return;
+      }
+
+      metrics.recordNoteDropped();
+      if (result.received) metrics.recordNoteRead();
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...NO_STORE_HEADERS });
+      res.end(JSON.stringify({ receiptId: result.receiptId, received: result.received }));
+      return;
+    }
+
+    if (method !== "GET" && method !== "HEAD") {
+      res.writeHead(405, { Allow: "GET, HEAD", "Content-Type": "text/plain; charset=utf-8", ...NO_STORE_HEADERS });
+      res.end("Method not allowed");
+      return;
+    }
 
     if (urlPath === "/health") {
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...NO_STORE_HEADERS });
-      res.end(JSON.stringify({ ok: true, revision: process.env.BUILD_SHA ?? "dev" }));
+      res.end(method === "HEAD" ? undefined : JSON.stringify({ ok: true, revision: process.env.BUILD_SHA ?? "dev" }));
       return;
     }
 
@@ -174,13 +313,17 @@ export function createVesperServer(options?: { maxConnections?: number; adminTok
         ...BASE_SECURITY_HEADERS,
         "Cache-Control": "public, max-age=5",
       });
-      res.end(JSON.stringify({ matching: matchmaker.onlineCount }));
+      res.end(
+        method === "HEAD"
+          ? undefined
+          : JSON.stringify({ matching: matchmaker.onlineCount, notesWaiting: vault.size > 0 }),
+      );
       return;
     }
 
     if (urlPath === "/ice") {
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...NO_STORE_HEADERS });
-      res.end(JSON.stringify({ iceServers: getIceServers() }));
+      res.end(method === "HEAD" ? undefined : JSON.stringify({ iceServers: getIceServers() }));
       return;
     }
 
@@ -228,13 +371,14 @@ export function createVesperServer(options?: { maxConnections?: number; adminTok
         activeWs: matchmaker.onlineCount,
         waitingNow: matchmaker.waitingCount,
         handshakingPairs: matchmaker.activePairCount,
+        notesInVault: vault.size,
         maxConnections,
         turnConfigured: Boolean(process.env.TURN_URL?.trim()),
         revision: process.env.BUILD_SHA ?? "dev",
       });
 
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...ADMIN_HEADERS });
-      res.end(JSON.stringify(snapshot));
+      res.end(method === "HEAD" ? undefined : JSON.stringify(snapshot));
       return;
     }
 
@@ -249,7 +393,7 @@ export function createVesperServer(options?: { maxConnections?: number; adminTok
         "Content-Length": String(indexAsset.body.length),
         ...ADMIN_HEADERS,
       });
-      res.end(indexAsset.body);
+      res.end(method === "HEAD" ? undefined : indexAsset.body);
       return;
     }
 
@@ -261,18 +405,24 @@ export function createVesperServer(options?: { maxConnections?: number; adminTok
         ...BASE_SECURITY_HEADERS,
         "Cache-Control": asset.cacheControl,
       });
-      res.end(asset.body);
+      res.end(method === "HEAD" ? undefined : asset.body);
       return;
     }
 
     res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", ...NO_STORE_HEADERS });
-    res.end("vesper zero-knowledge signaling server");
+    res.end(method === "HEAD" ? undefined : "vesper zero-knowledge signaling server");
   });
+
+  // Explicit HTTP timeouts defend against slowloris even if hit directly without Caddy
+  server.headersTimeout = 10_000;
+  server.requestTimeout = 15_000;
+  server.keepAliveTimeout = 65_000;
 
   const wss = new WebSocketServer({
     server,
     path: "/ws",
     maxPayload: 64 * 1024, // 64 KB max SDP/ICE frame
+    verifyClient: ({ req }: { req: http.IncomingMessage }) => isAllowedOrigin(req),
   });
 
   const aliveMap = new WeakMap<WebSocket, boolean>();
@@ -373,9 +523,10 @@ export function createVesperServer(options?: { maxConnections?: number; adminTok
   wss.on("close", () => {
     clearInterval(heartbeat);
     clearInterval(metricsTicker);
+    vault.destroy();
   });
 
-  return { server, wss, matchmaker, metrics };
+  return { server, wss, matchmaker, metrics, vault };
 }
 
 const isDirectRun =

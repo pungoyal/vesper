@@ -27,6 +27,9 @@ export default defineConfig({
       "/api/admin": {
         target: "http://127.0.0.1:8787",
       },
+      "/api/notes": {
+        target: "http://127.0.0.1:8787",
+      },
     },
   },
 });

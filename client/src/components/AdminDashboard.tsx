@@ -35,6 +35,7 @@ interface AdminMetricsSnapshot {
     activeWs: number;
     waitingNow: number;
     handshakingPairs: number;
+    notesInVault: number;
     rssMb: number;
     heapMb: number;
   };
@@ -44,6 +45,8 @@ interface AdminMetricsSnapshot {
     handshakeAborts: number;
     rateLimited: number;
     capacityRejected: number;
+    notesDropped: number;
+    notesRead: number;
   };
   buckets: MinuteBucket[];
 }
@@ -518,15 +521,17 @@ export default function AdminDashboard() {
           <div className="rounded-2xl bg-[#12141A] border border-white/[0.07] p-5 flex flex-col gap-2">
             <div className="flex items-center justify-between text-[#8A8F9B]">
               <span className="font-mono text-[11px] uppercase tracking-[0.04em]">
-                Abuse &amp; Drops
+                Notes Vault &amp; Guards
               </span>
               <ShieldAlert className="w-4 h-4 text-[#E6A960]" />
             </div>
             <div className="font-mono text-[28px] font-medium text-[#F3F2EE] tabular-nums">
-              {totalAbuseGuards}
+              {snapshot.live.notesInVault}
+              <span className="text-[13px] text-[#666B77] font-normal"> waiting</span>
             </div>
             <div className="font-mono text-[11px] text-[#8A8F9B] tabular-nums">
-              {snapshot.totals.rateLimited} rate-limited · {snapshot.totals.handshakeAborts} aborts
+              {snapshot.totals.notesDropped} dropped · {snapshot.totals.notesRead} read ·{" "}
+              {totalAbuseGuards} blocked
             </div>
           </div>
         </section>

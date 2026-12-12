@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#090A0D" />
+    <title>vesper — Private E2E P2P Stranger Chat &amp; Burn-After-Reading Notes</title>
+    <meta
+      name="description"
+      content="Open-source, privacy-first WebRTC P2P text chat with double E2E encryption, signaling drop-off, visual SAS verification, and RAM-only burn-after-reading stranger notes."
+    />
+    <meta property="og:title" content="vesper — Speak freely with a stranger." />
+    <meta
+      property="og:description"
+      content="Open-source, end-to-end encrypted P2P stranger text chat and RAM-only burn-after-reading notes. Zero accounts, zero storage, zero third-party requests."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://pungoyal.github.io/vesper/" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="nav-shell">
+      <nav class="nav-pill" aria-label="Primary navigation">
+        <a class="brand" href="#">
+          <span class="ember" aria-hidden="true"></span>
+          <span>vesper</span>
+        </a>
+        <div class="nav-links">
+          <a href="#modes">Modes</a>
+          <a href="#architecture">Architecture</a>
+          <a href="#threat-model">Threat Model</a>
+          <a href="#self-host">Self-Host</a>
+          <a class="nav-cta" href="https://github.com/pungoyal/vesper">GitHub &rarr;</a>
+        </div>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="wrap">
+          <div class="pill-badge">Open Source · MIT · WebRTC P2P · ECDH AES-256 · Zero Logs</div>
+          <h1>Speak freely with a <em>stranger.</em></h1>
+          <p class="hero-sub">
+            A privacy-first, text-only space for unhurried human conversation. Direct
+            browser-to-browser encrypted chat that drops signaling once connected, paired with
+            burn-after-reading anonymous notes in volatile RAM.
+          </p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#self-host">Self-Host in 60s</a>
+            <a class="btn btn-ghost" href="https://github.com/pungoyal/vesper">View Source on GitHub</a>
+          </div>
+
+          <div class="preview-grid" aria-label="Product interface preview">
+            <div class="preview-card">
+              <div class="preview-head">
+                <span>LIVE P2P CHAT · SIGNALING CLOSED</span>
+                <span class="sas-chip">E2E · 🌙 🔑 🌿 🔥 · 4F8A-9C2E</span>
+              </div>
+              <div class="bubble-stack">
+                <div class="bubble stranger">
+                  It&rsquo;s strange how quiet the internet feels at 2 AM when you strip away all
+                  the feeds and profiles.
+                </div>
+                <div class="bubble me">
+                  Agreed. Direct browser-to-browser, no accounts, nothing saved.
+                </div>
+                <div class="bubble stranger">
+                  Compare those four emojis &mdash; ours match. Nobody in between can read a word.
+                </div>
+              </div>
+            </div>
+
+            <div class="preview-card ember-top">
+              <div class="preview-head">
+                <span class="amber">✦ NOTE FROM A STRANGER</span>
+                <span>left within the hour</span>
+              </div>
+              <p class="quote-text">
+                &ldquo;If you&rsquo;re still awake at 2 AM wondering whether things will quiet
+                down&mdash;they will. Drink some water and let tonight be enough.&rdquo;
+              </p>
+              <div class="seal-box">
+                <span>Burned from RAM vault · Visible only here</span>
+                <span class="amber">Zero disk · Zero IPs · Self-delivery impossible</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="modes">
+        <div class="wrap">
+          <div class="eyebrow">Two Modes, One Design Language</div>
+          <h2>Real-time serendipity or quiet notes left in the dark.</h2>
+          <p class="band-lead">
+            No accounts, no algorithms, no tags, no media permissions. Open Vesper and choose whether
+            to talk live or exchange a single burn-after-reading note.
+          </p>
+          <div class="grid-2">
+            <article class="card">
+              <h3>1. Meet a Stranger &mdash; Direct E2E P2P Chat</h3>
+              <p>
+                One click opens a lazy WebSocket solely for WebRTC Perfect Negotiation. Both
+                browsers exchange non-extractable <code class="inline-code">ECDH P-256</code> keys
+                directly inside DTLS, derive an <code class="inline-code">AES-256-GCM</code> key
+                via <code class="inline-code">HKDF-SHA256</code>, pad every frame to fixed 256-byte
+                buckets, and <strong>close the signaling socket</strong>.
+              </p>
+            </article>
+            <article class="card">
+              <h3>2. Leave a Message &mdash; RAM Dead-Drop Notes</h3>
+              <p>
+                Write an anonymous note (1&ndash;600 chars) encrypted in server RAM under an
+                ephemeral per-boot <code class="inline-code">AES-256-GCM</code> key. Atomic
+                exchange pops and burns an earlier stranger&rsquo;s note <em>before</em> sealing
+                yours &mdash; mathematically preventing self-delivery with zero cookies or IPs.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="architecture">
+        <div class="wrap">
+          <div class="eyebrow">Cryptography &amp; Minimal Signaling</div>
+          <h2>Built to know nothing about you.</h2>
+          <p class="band-lead">
+            Idle visitors open zero WebSockets, third-party HTTP requests are blocked by a strict
+            <code class="inline-code">Content-Security-Policy</code> with self-hosted fonts, and
+            active chats leave the signaling server entirely.
+          </p>
+
+          <div class="arch-box">
+            <div class="arch-flow">
+              <div class="node">Your Browser</div>
+              <div class="wire">
+                <div class="wire-label">E2E P2P · DTLS + ECDH P-256 + AES-256-GCM (256B PAD)</div>
+                <div class="wire-line"></div>
+              </div>
+              <div class="node">Stranger&rsquo;s Browser</div>
+            </div>
+            <div class="signaling-drop">
+              <div class="dash-stem"></div>
+              <div class="signaling-pill">
+                Stateless Signaling Server (~30 MB RAM, 1 dep) · Opens on click, drops on P2P connect
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="card">
+              <h3>Visual MITM Verification (SAS)</h3>
+              <p>
+                Both peers independently derive the same 4-emoji + 8-hex Short Authentication String
+                from the canonical ECDH transcript. Any active signaling MITM changes the code.
+              </p>
+            </div>
+            <div class="card">
+              <h3>256-Byte Bucket Padding</h3>
+              <p>
+                Every message, typing event, and delivery receipt is padded with random bytes to
+                fixed 256-byte multiples before AES-GCM encryption, masking message lengths on the
+                wire.
+              </p>
+            </div>
+            <div class="card">
+              <h3>Opt-In Zero-IP Vibe</h3>
+              <p>
+                Coarse region and 15-minute rounded local time sharing is <strong>off by default</strong>,
+                derived purely from the browser clock &amp; timezone &mdash; never from an IP or city.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="threat-model">
+        <div class="wrap">
+          <div class="eyebrow">Transparent Threat Model</div>
+          <h2>Honest about every guarantee and trade-off.</h2>
+          <p class="band-lead">
+            Real privacy engineering never hides limitations behind marketing slogans. Here is
+            exactly how both modes behave under inspection.
+          </p>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Property</th>
+                  <th>Live P2P Chat</th>
+                  <th class="amber">Async Dead-Drop Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Transport</td>
+                  <td>Direct WebRTC DataChannel (P2P)</td>
+                  <td>HTTPS to RAM AES-256-GCM Vault</td>
+                </tr>
+                <tr>
+                  <td>Encryption</td>
+                  <td class="mono emerald">DTLS + ECDH P-256 + HKDF + AES-256-GCM (256B pad)</td>
+                  <td class="mono amber">Ephemeral per-boot AES-256-GCM key</td>
+                </tr>
+                <tr>
+                  <td>Server visibility</td>
+                  <td>0 messages, 0 typing, 0 chat duration</td>
+                  <td>RAM-only until 1st read, 24h TTL, or restart</td>
+                </tr>
+                <tr>
+                  <td>Persistence &amp; storage</td>
+                  <td class="mono emerald">0 bytes disk · 0 cookies · 0 localStorage</td>
+                  <td class="mono emerald">0 bytes disk · 0 cookies · 0 localStorage</td>
+                </tr>
+                <tr>
+                  <td>Third-party requests</td>
+                  <td class="mono emerald">0 (self-hosted fonts + strict CSP)</td>
+                  <td class="mono emerald">0 (self-hosted fonts + strict CSP)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="callout">
+            <strong>Honest IP disclosure:</strong> Direct browser-to-browser WebRTC requires ICE
+            network candidates, which exposes your public IP address to the matched stranger&rsquo;s
+            browser. Use a VPN &mdash; or configure <code class="inline-code">TURN_URL</code> to
+            enable Vesper&rsquo;s opt-in <em>Hide IP via TURN relay</em> mode &mdash; when you need
+            IP-level anonymity from your peer.
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="self-host">
+        <div class="wrap">
+          <div class="eyebrow">Self-Host &amp; Production</div>
+          <h2>One hardened, read-only container.</h2>
+          <p class="band-lead">
+            Runs non-root on <code class="inline-code">linux/arm64</code> with
+            <code class="inline-code">read_only: true</code>,
+            <code class="inline-code">cap_drop: [ALL]</code>, zero volumes, RAM-preloaded static
+            assets, and an optional token-gated <code class="inline-code">/admin</code> zero-PII
+            observability dashboard.
+          </p>
+
+          <div class="grid-2">
+            <div class="card">
+              <h3>Local Development</h3>
+              <pre><code>git clone https://github.com/pungoyal/vesper.git
+cd vesper
+pnpm install
+pnpm dev</code></pre>
+              <p>
+                Open two tabs at <code class="inline-code">http://localhost:5173</code> to test live
+                WebRTC P2P chat and Dead-Drop notes locally.
+              </p>
+            </div>
+
+            <div class="card">
+              <h3>Hardened Docker Compose</h3>
+              <pre><code>docker build -t vesper:dev .
+docker network create edge
+cp .env.example .env
+docker compose up -d --wait</code></pre>
+              <p>
+                Put Caddy or Nginx in front of <code class="inline-code">vesper:8787</code>.
+                Optional env vars: <code class="inline-code">TURN_URL</code> and
+                <code class="inline-code">ADMIN_TOKEN</code> (returns 404 when unset).
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="oss">
+        <div class="wrap">
+          <div class="eyebrow">Open-Source Craft &amp; Supply-Chain Security</div>
+          <h2>Auditable from first byte to container digest.</h2>
+          <div class="grid-3">
+            <div class="card">
+              <h3>SHA-Pinned CI &amp; SLSA</h3>
+              <p>
+                Every GitHub Action and Docker base image is pinned by commit SHA or digest, kept
+                fresh via Renovate with 7-day release-age cooling and SLSA build provenance.
+              </p>
+            </div>
+            <div class="card">
+              <h3>Continuous Security Scanning</h3>
+              <p>
+                Automated CodeQL (<code class="inline-code">security-extended</code>), OpenSSF
+                Scorecard, and a hardened Docker Compose smoke test run on every push and PR.
+              </p>
+            </div>
+            <div class="card">
+              <h3>Real 2-Tab WebRTC E2E CI</h3>
+              <p>
+                Playwright launches two isolated Chromium contexts on every build to prove real ICE,
+                matching SAS codes, signaling drop-off, Dead-Drop exchange, and zero 3rd-party calls.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap footer-inner">
+        <span>vesper · MIT License · Copyright &copy; 2026 Puneet Goyal</span>
+        <div class="footer-links">
+          <a href="https://github.com/pungoyal/vesper">Repository</a>
+          <a href="https://github.com/pungoyal/vesper/blob/main/SECURITY.md">Security</a>
+          <a href="https://github.com/pungoyal/vesper/blob/main/CONTRIBUTING.md">Contributing</a>
+          <a href="https://github.com/pungoyal/vesper/blob/main/LICENSE">MIT License</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

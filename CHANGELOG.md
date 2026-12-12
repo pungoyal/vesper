@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes to Vesper are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+- Open-source governance files (`LICENSE`, `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, issue & PR templates).
+- GitHub Pages documentation & showcase site (`docs/`) deployed via `.github/workflows/pages.yml`.
+- Supply-chain security workflows: CodeQL, OpenSSF Scorecard, and SLSA build provenance attestations.
+
+## [0.1.0] - 2026-12-12
+
+### Added
+- Direct WebRTC P2P text-only stranger chat with Perfect Negotiation and double E2E encryption (`DTLS` + in-channel `ECDH P-256` / `HKDF-SHA256` / `AES-256-GCM` with 256-byte bucket padding, replay protection, and 4-emoji + 8-hex SAS verification).
+- Lazy `/ws` connection on match start and automatic signaling drop-off (`handoff`) once P2P connects.
+- Asynchronous **Leave a Message** dead-drop vault encrypted in server RAM with a per-boot `AES-256-GCM` key, atomic burn-after-reading exchange preventing self-delivery, 24h TTL, and salted duplicate suppression.
+- Optional, opt-in (off by default) coarse browser-only region & 15-minute rounded local time sharing, plus optional `TURN_URL` IP-relay mode.
+- Self-hosted Fontsource typography under a strict `Content-Security-Policy` with zero third-party requests and zero browser storage.
+- Token-gated, read-only, zero-PII `/admin` observability dashboard backed by 60-minute rolling RAM aggregate counters.
+- Hardened read-only `linux/arm64` Docker image, Compose setup, Renovate config, and 2-tab Playwright WebRTC E2E suite.

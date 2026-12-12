@@ -1,30 +1,38 @@
 # Vesper
 
-A completely private, end-to-end encrypted, peer-to-peer text chat application that matches two strangers with a single click.
+[![CI](https://github.com/pungoyal/vesper/actions/workflows/ci.yml/badge.svg)](https://github.com/pungoyal/vesper/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/pungoyal/vesper/actions/workflows/codeql.yml/badge.svg)](https://github.com/pungoyal/vesper/actions/workflows/codeql.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/pungoyal/vesper/badge)](https://scorecard.dev/viewer/?uri=github.com/pungoyal/vesper)
+[![License: MIT](https://img.shields.io/badge/License-MIT-E6A960.svg)](LICENSE)
+
+Completely private, end-to-end encrypted, peer-to-peer text chat matching two strangers — paired with RAM-only, burn-after-reading anonymous notes.
+
+**Project site & documentation:** [pungoyal.github.io/vesper](https://pungoyal.github.io/vesper/)
 
 ## Privacy & Cryptographic Architecture
 
-- **Direct WebRTC P2P + Signaling Drop-Off**: A minimal, stateless, zero-log WebSocket signaling server only pairs two sockets in RAM and relays opaque SDP/ICE offers. The instant the encrypted `RTCDataChannel` opens, both browsers disconnect from `/ws` — the server cannot observe messages, typing, or conversation duration.
-- **Double End-to-End Encryption & 256-Byte Padding**: On top of WebRTC DTLS transport encryption, both peers generate fresh, non-extractable **ECDH P-256** keypairs directly inside the DataChannel, derive a 256-bit **AES-256-GCM** session key via **HKDF-SHA256**, pad every frame into fixed 256-byte buckets to mask message lengths, and bind each packet to a random 96-bit IV + monotonic sequence number AAD (replay & tamper protection).
-- **Short Authentication String (SAS)**: Both browsers derive an identical 4-emoji + 8-hex safety code from the canonical handshake transcript so strangers can visually verify zero interception.
-- **Zero Persistence & Zero Third-Party Requests**: All fonts are self-hosted under a strict `Content-Security-Policy`. Pure text-only — no accounts, cookies, localStorage, IndexedDB, analytics, camera, or microphone. Optional coarse region & 15m-rounded local time sharing is off by default and derived strictly in-browser without IP lookup.
-- **Honest P2P IP Note & Optional TURN Relay**: Direct WebRTC ICE exposes your public IP to the matched peer. Set optional `TURN_URL`, `TURN_USERNAME`, and `TURN_CREDENTIAL` to enable relay fallback and an opt-in "Hide IP via TURN relay" mode.
+- **Direct WebRTC P2P + Signaling Drop-Off**: Idle Landing tabs open **zero** WebSockets. On match start, a minimal stateless zero-log WebSocket server pairs two sockets in RAM and relays opaque SDP/ICE offers. The instant the encrypted `RTCDataChannel` opens, both browsers send `handoff` and disconnect from `/ws` — the server cannot observe messages, typing, or conversation duration.
+- **Double End-to-End Encryption & 256-Byte Padding**: Inside WebRTC DTLS, both peers generate non-extractable **ECDH P-256** keypairs directly over the DataChannel, derive a 256-bit **AES-256-GCM** key via **HKDF-SHA256**, pad every frame into fixed 256-byte buckets to mask message lengths, and bind every packet to a random 96-bit IV + monotonic sequence AAD (replay & tamper protection).
+- **Visual MITM Verification (SAS)**: Both browsers derive an identical 4-emoji + 8-hex Short Authentication String from the canonical handshake transcript so strangers can verify zero interception.
+- **Burn-After-Reading Anonymous Notes ("Leave a Message")**: Asynchronous stranger notes are encrypted in server RAM under an ephemeral per-boot **AES-256-GCM** key. Atomic `POST /api/notes/exchange` pops and burns an earlier stranger's note *before* sealing yours, making self-delivery impossible with zero cookies or IPs. Unread notes auto-expire after 24h or restart.
+- **Zero Persistence & Zero Third-Party Requests**: Self-hosted Fontsource typography under a strict `Content-Security-Policy` (`font-src 'self'`). Pure text-only — no accounts, cookies, `localStorage`, `sessionStorage`, `IndexedDB`, analytics, camera, or microphone. Optional coarse region & 15m-rounded local time sharing is off by default and derived strictly in-browser without IP lookup.
+- **Honest IP Note & Optional TURN Relay**: Direct WebRTC ICE exposes your public IP to the matched peer. Use a VPN or configure optional `TURN_URL`, `TURN_USERNAME`, and `TURN_CREDENTIAL` to enable relay fallback and an opt-in *"Hide IP via TURN relay"* mode.
 
-## Development
+## Local Development
 
 ```bash
 pnpm install
 pnpm dev
 ```
 
-- Client dev server: `http://localhost:5173` (proxies `/ws` to signaling server)
-- Signaling server: `ws://localhost:8787/ws`
+- Client dev server: `http://localhost:5173` (proxies `/ws`, `/stats`, `/ice`, `/api/*` to the server)
+- Signaling server: `http://localhost:8787`
 
-Open two browser tabs at `http://localhost:5173` and click **Meet a Stranger** in both to establish a live local E2E WebRTC P2P session.
+Open two browser tabs at `http://localhost:5173` to test a live E2E WebRTC P2P session and burn-after-reading Dead-Drop notes.
 
 ## Docker & OCI Deployment
 
-Vesper builds a hardened, read-only, non-root `linux/arm64` container serving both the static client and `/ws` signaling endpoint on port `8787`, joining the shared `edge` Docker network behind Caddy (`vesper:8787`).
+Vesper builds a hardened, read-only, non-root `linux/arm64` container serving RAM-cached static assets, `/ws`, and `/api/notes/*` on port `8787`, joining the shared `edge` Docker network behind Caddy (`vesper:8787`).
 
 ### Local Container Test
 
@@ -52,10 +60,10 @@ docker compose up -d --wait
    gh variable set DOCKER_NETWORK --env oracle-cloud --body edge
    gh secret set SSH_PRIVATE_KEY --env oracle-cloud < deploy_key
    ```
-3. Route a hostname to `vesper:8787` in `pungoyal/edge` (`sites/vesper.caddy`) using `import hardened-app-policy 1MB` (Vesper ships its own strict CSP, COOP, Referrer-Policy, and Permissions-Policy). Caddy proxies WebSockets (`/ws`) automatically.
+3. Route a hostname to `vesper:8787` in `pungoyal/edge` (`sites/vesper.caddy`) using `import hardened-app-policy 1MB`.
 4. *(Optional)* Set secret `ADMIN_TOKEN` (`openssl rand -hex 32`) in `oracle-cloud` to enable the read-only, RAM-only `/admin` observability dashboard (returns `404` when unset; tracks only 60-minute aggregate counters with zero PII).
 
-## Tests
+## Testing
 
 ```bash
 pnpm typecheck
@@ -63,3 +71,11 @@ pnpm test
 pnpm build
 pnpm test:e2e
 ```
+
+## Community & Security
+
+- **Contributing**: See [CONTRIBUTING.md](CONTRIBUTING.md)
+- **Security & Threat Model**: See [SECURITY.md](SECURITY.md) — please report vulnerabilities privately via [GitHub Security Advisories](https://github.com/pungoyal/vesper/security/advisories/new)
+- **Code of Conduct**: See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
+- **Changelog**: See [CHANGELOG.md](CHANGELOG.md)
+- **License**: [MIT](LICENSE)

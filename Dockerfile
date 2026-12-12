@@ -28,7 +28,8 @@ RUN --mount=type=cache,target=${PNPM_STORE} \
 
 FROM node:26.13.1-trixie-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc AS runtime
 LABEL org.opencontainers.image.source=https://github.com/pungoyal/vesper \
-      org.opencontainers.image.description="Vesper: private E2E P2P stranger text chat"
+      org.opencontainers.image.description="Vesper: private E2E P2P stranger text chat & burn-after-reading notes" \
+      org.opencontainers.image.licenses=MIT
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=8787

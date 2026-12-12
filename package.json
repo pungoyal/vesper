@@ -1,9 +1,28 @@
 {
   "name": "vesper",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "private": true,
+  "license": "MIT",
+  "author": "Puneet Goyal",
   "packageManager": "pnpm@12.29.0",
-  "description": "Completely private, end-to-end encrypted, peer-to-peer text chat matching two strangers.",
+  "description": "Completely private, end-to-end encrypted P2P stranger text chat and burn-after-reading anonymous notes.",
+  "homepage": "https://pungoyal.github.io/vesper/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pungoyal/vesper.git"
+  },
+  "bugs": {
+    "url": "https://github.com/pungoyal/vesper/issues"
+  },
+  "keywords": [
+    "webrtc",
+    "p2p",
+    "e2ee",
+    "privacy",
+    "end-to-end-encryption",
+    "anonymous-chat",
+    "zero-knowledge"
+  ],
   "scripts": {
     "dev": "pnpm --parallel --filter ./server --filter ./client dev",
     "build": "pnpm --filter ./client build && pnpm --filter ./server build",

@@ -1,0 +1,27 @@
+name: Bug report
+description: Report a bug in Vesper (do not report security vulnerabilities here)
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open two tabs at ...
+        2. Click ...
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser & deployment environment
+      placeholder: "e.g. Firefox 135 on macOS, self-hosted Docker ARM64 behind Caddy"
+    validations:
+      required: false

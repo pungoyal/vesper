@@ -1,0 +1,47 @@
+name: vesper
+
+services:
+  # Named `vesper` (not `web`) so Caddy on the shared edge network reaches it as vesper:8787.
+  vesper:
+    image: ${APP_IMAGE:?APP_IMAGE is not set}
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 15s
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "1.0"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    healthcheck:
+      # Slim Node image has no wget or curl; built-in fetch does the same.
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:8787/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
+      start_interval: 1s
+    networks:
+      - edge
+
+networks:
+  # Created by the edge stack (pungoyal/edge), never by this one.
+  edge:
+    name: ${DOCKER_NETWORK:?DOCKER_NETWORK is not set}
+    external: true

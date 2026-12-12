@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+.env
+.env.*
+.git
+.github
+*.log
+.DS_Store
+README.md
+coverage
+**/*.test.ts
+**/*.test.tsx

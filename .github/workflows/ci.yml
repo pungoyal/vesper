@@ -1,0 +1,210 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # Never cancel main: that could stop a deploy halfway.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build native image for Compose smoke test
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: vesper:smoke
+          build-args: BUILD_SHA=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke test with the server's Compose file
+        run: |
+          (umask 077 && cat > .env) <<EOF
+          APP_IMAGE=vesper:smoke
+          DOCKER_NETWORK=edge
+          EOF
+          docker network create edge
+          docker compose up -d --no-build --wait --wait-timeout 45 vesper || { docker compose logs; exit 1; }
+          curl -fs http://127.0.0.1:8787/health | grep -qF "\"revision\":\"$GITHUB_SHA\""
+          curl -fsI http://127.0.0.1:8787/ | grep -qiE '^cache-control:.*no-store'
+          curl -fs http://127.0.0.1:8787/ | grep -qF "vesper"
+          docker compose stop vesper
+          test "$(docker compose ps -a --format '{{.ExitCode}}' vesper)" = 0
+          docker compose down
+          rm -f .env
+      - if: github.ref == 'refs/heads/main'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build linux/arm64 OCI image (push from main)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/arm64
+          push: ${{ github.ref == 'refs/heads/main' }}
+          tags: ${{ env.IMAGE }}
+          build-args: BUILD_SHA=${{ github.sha }}
+          cache-from: type=gha
+
+  deploy:
+    needs: [verify, image]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: oracle-cloud
+    concurrency:
+      group: deploy-oracle-cloud
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+    env:
+      APP_IMAGE: ghcr.io/${{ github.repository }}:${{ github.sha }}
+      DEPLOY_DIR: ${{ vars.DEPLOY_DIR || '/opt/vesper' }}
+    steps:
+      - id: config
+        name: Check oracle-cloud environment configuration
+        env:
+          SSH_HOST: ${{ vars.SSH_HOST }}
+          SSH_USER: ${{ vars.SSH_USER }}
+          SSH_KNOWN_HOSTS: ${{ vars.SSH_KNOWN_HOSTS }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          DOCKER_NETWORK: ${{ vars.DOCKER_NETWORK }}
+        run: |
+          if [ -z "$SSH_HOST" ] && [ -z "$SSH_PRIVATE_KEY" ]; then
+            echo "::notice::Skipping OCI deploy: configure SSH_HOST, SSH_USER, SSH_KNOWN_HOSTS, DOCKER_NETWORK, and SSH_PRIVATE_KEY in the oracle-cloud environment."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          for var in SSH_HOST SSH_USER SSH_KNOWN_HOSTS SSH_PRIVATE_KEY DOCKER_NETWORK; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Missing required oracle-cloud variable/secret: $var" >&2
+              exit 1
+            fi
+          done
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - if: steps.config.outputs.ready == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - if: steps.config.outputs.ready == 'true'
+        name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ vars.SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ vars.SSH_HOST }}
+          SSH_USER: ${{ vars.SSH_USER }}
+        run: |
+          install -d -m 700 ~/.ssh
+          (umask 077 && printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key)
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<CONFIG
+          Host server
+            HostName $SSH_HOST
+            User $SSH_USER
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            UserKnownHostsFile ~/.ssh/known_hosts
+            ConnectTimeout 15
+            ServerAliveInterval 15
+            ServerAliveCountMax 4
+          CONFIG
+
+      # Single-quoted lines keyed from .env.example so compose takes every value literally.
+      - if: steps.config.outputs.ready == 'true'
+        name: Write .env
+        env:
+          DOCKER_NETWORK: ${{ vars.DOCKER_NETWORK }}
+        run: |
+          umask 077
+          for k in $(grep -oE '^[A-Z][A-Z0-9_]*' .env.example); do
+            v=${!k-}
+            if [[ $v == *"'"* || $v == *$'\n'* ]]; then
+              echo "::error::$k contains a quote or a newline" >&2
+              exit 1
+            fi
+            printf "%s='%s'\n" "$k" "$v"
+          done > .env
+          env -i PATH="$PATH" HOME="$HOME" docker compose -f compose.yaml config -q
+
+      - if: steps.config.outputs.ready == 'true'
+        name: Deploy to OCI server
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          dc='env -i HOME="$HOME" PATH="$PATH" DOCKER_CONFIG="$PWD/.docker" docker compose'
+          up="$dc up -d --no-build --wait --remove-orphans vesper || { $dc logs --tail=50 vesper >&2; exit 1; }"
+
+          printf '%s' "$GHCR_TOKEN" | ssh server "
+            set -e
+            mkdir -p '$DEPLOY_DIR/.docker'
+            DOCKER_CONFIG='$DEPLOY_DIR/.docker' docker login ghcr.io -u '$GITHUB_ACTOR' --password-stdin
+          "
+          trap 'ssh server "DOCKER_CONFIG=\"$DEPLOY_DIR/.docker\" docker logout ghcr.io" >/dev/null 2>&1 || true' EXIT
+
+          ssh server "cd '$DEPLOY_DIR' && [ -f compose.yaml ] && cp compose.yaml compose.yaml.previous || true; [ -f .env ] && cp .env .env.previous || true"
+          scp compose.yaml "server:$DEPLOY_DIR/compose.yaml.next"
+          scp .env "server:$DEPLOY_DIR/.env.next"
+
+          ssh server "
+            set -e
+            cd '$DEPLOY_DIR'
+            chmod 600 .env.next
+            $dc -f compose.yaml.next --env-file .env.next pull -q vesper
+            mv compose.yaml.next compose.yaml
+            mv .env.next .env
+            $up
+          " || {
+            code=$?
+            if (( code == 255 )); then
+              echo "::error::ssh failed; outcome is unknown so nothing was rolled back. Re-run this job." >&2
+              exit 1
+            fi
+            ssh server "cd '$DEPLOY_DIR' && [ -f compose.yaml.previous ] && [ -f .env.previous ] && mv compose.yaml.previous compose.yaml && mv .env.previous .env && $up"
+            exit 1
+          }
+
+          ssh server "docker image prune -af --filter 'label=org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY'"
+          echo "Deployed \`$APP_IMAGE\` to \`$DEPLOY_DIR\`" >> "$GITHUB_STEP_SUMMARY"

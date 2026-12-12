@@ -1,0 +1,46 @@
+ARG PNPM_STORE=/root/.local/share/pnpm/store
+
+FROM --platform=$BUILDPLATFORM node:26.13.1-trixie-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc AS deps
+ARG PNPM_STORE
+ENV CI=true
+WORKDIR /app
+# Manifests only, so source edits don't invalidate dependency install.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY server/package.json ./server/package.json
+COPY client/package.json ./client/package.json
+# Node 26 no longer bundles corepack.
+RUN --mount=type=cache,target=/root/.npm \
+    npm install -g --ignore-scripts "$(node -p "require('./package.json').packageManager")"
+RUN --mount=type=cache,target=${PNPM_STORE} \
+    pnpm install --frozen-lockfile
+
+FROM deps AS build
+COPY tsconfig.base.json ./
+COPY server ./server
+COPY client ./client
+RUN pnpm build
+
+# Isolate only @vesper/server's pure-JS runtime deps (`ws`), dropping React/Vite/devDeps.
+FROM deps AS prod-deps
+ARG PNPM_STORE
+RUN --mount=type=cache,target=${PNPM_STORE} \
+    pnpm --filter @vesper/server --prod --legacy deploy /prod
+
+FROM node:26.13.1-trixie-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc AS runtime
+LABEL org.opencontainers.image.source=https://github.com/pungoyal/vesper \
+      org.opencontainers.image.description="Vesper: private E2E P2P stranger text chat"
+ENV NODE_ENV=production \
+    HOST=0.0.0.0 \
+    PORT=8787
+WORKDIR /app
+COPY --from=prod-deps /prod/node_modules ./server/node_modules
+COPY --from=build /app/server/dist ./server/dist
+COPY --from=build /app/server/package.json ./server/package.json
+COPY --from=build /app/client/dist ./client/dist
+USER node
+EXPOSE 8787
+# Last, so a new commit rebuilds nothing above it.
+ARG BUILD_SHA=dev
+LABEL org.opencontainers.image.revision=$BUILD_SHA
+ENV BUILD_SHA=$BUILD_SHA
+CMD ["node", "server/dist/index.js"]

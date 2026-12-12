@@ -1,0 +1,158 @@
+import { useEffect } from "react";
+import { CheckCircle2, Circle, Loader2 } from "lucide-react";
+import type { SessionPhase } from "../p2p/protocol";
+import { TopBar } from "./TopBar";
+
+interface SearchingViewProps {
+  phase: SessionPhase;
+  onlineCount: number;
+  signalingReady: boolean;
+  soundEnabled: boolean;
+  statusNote: string | null;
+  modalOpen: boolean;
+  onToggleSound: () => void;
+  onOpenSecurity: () => void;
+  onCancel: () => void;
+}
+
+type StepState = "done" | "active" | "pending";
+
+function StepRow({ label, state }: { label: string; state: StepState }) {
+  return (
+    <div className="flex items-center gap-3 w-full">
+      {state === "done" && <CheckCircle2 className="w-[17px] h-[17px] text-[#34D399] shrink-0" />}
+      {state === "active" && (
+        <Loader2 className="w-[17px] h-[17px] text-[#E6A960] animate-spin shrink-0" />
+      )}
+      {state === "pending" && <Circle className="w-[17px] h-[17px] text-[#8A8F9B]/35 shrink-0" />}
+
+      <span
+        className={`font-mono text-[12px] tracking-[0.015em] transition-colors duration-300 ${
+          state === "done"
+            ? "text-[#34D399]"
+            : state === "active"
+              ? "text-[#F4BE7C]"
+              : "text-[#8A8F9B]/50"
+        }`}
+      >
+        {label}
+      </span>
+    </div>
+  );
+}
+
+export function SearchingView({
+  phase,
+  onlineCount,
+  signalingReady,
+  soundEnabled,
+  statusNote,
+  modalOpen,
+  onToggleSound,
+  onOpenSecurity,
+  onCancel,
+}: SearchingViewProps) {
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (modalOpen) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onCancel();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [modalOpen, onCancel]);
+
+  const step1: StepState = phase === "waiting" ? "active" : "done";
+  const step2: StepState =
+    phase === "waiting" ? "pending" : phase === "connecting" ? "active" : "done";
+  const step3: StepState = phase === "handshaking" ? "active" : "pending";
+
+  const headline =
+    phase === "handshaking"
+      ? "Verifying encryption…"
+      : phase === "connecting"
+        ? "Opening P2P tunnel…"
+        : "Finding a stranger…";
+
+  return (
+    <div className="min-h-dvh flex flex-col justify-between bg-[#090A0D] text-[#F3F2EE] animate-fade-in">
+      <TopBar
+        onlineCount={onlineCount}
+        signalingReady={signalingReady}
+        soundEnabled={soundEnabled}
+        onToggleSound={onToggleSound}
+        onOpenSecurity={onOpenSecurity}
+        onLogoClick={onCancel}
+      />
+
+      <main className="flex-1 flex flex-col items-center justify-center px-6 py-12 vesper-hero-halo">
+        <div className="w-full max-w-[680px] flex flex-col items-center text-center">
+          {/* Concentric Nocturnal Radar Graphic */}
+          <div aria-hidden="true" className="relative w-44 h-44 flex items-center justify-center mb-8">
+            <div className="absolute inset-0 rounded-full border border-white/[0.06]" />
+            <div className="absolute inset-6 rounded-full border border-white/[0.08]" />
+            <div className="absolute inset-12 rounded-full border border-white/[0.11]" />
+
+            <div className="absolute inset-4 rounded-full border border-[#E6A960]/30 animate-ripple-1" />
+            <div className="absolute inset-4 rounded-full border border-[#34D399]/25 animate-ripple-2" />
+            <div className="absolute inset-4 rounded-full border border-white/15 animate-ripple-3" />
+
+            <div className="relative flex items-center justify-center animate-ember">
+              <div className="absolute w-11 h-11 rounded-full bg-[#E6A960]/15 blur-md" />
+              <div className="absolute w-6 h-6 rounded-full bg-[#34D399]/15 blur-sm" />
+              <div className="w-3 h-3 rounded-full bg-[#E6A960] vesper-core-ember" />
+            </div>
+          </div>
+
+          <h1 className="font-serif text-[30px] sm:text-[34px] leading-[1.2] tracking-[-0.015em] font-normal text-[#F3F2EE] mb-7">
+            {headline}
+          </h1>
+
+          {/* Live 3-step cryptographic choreography */}
+          <div className="w-full max-w-[330px] flex flex-col items-start gap-3.5 mb-8 text-left">
+            <StepRow
+              label={
+                phase === "waiting"
+                  ? "Waiting in anonymous pool"
+                  : "Matched in anonymous pool"
+              }
+              state={step1}
+            />
+            <StepRow label="Negotiating direct WebRTC P2P tunnel" state={step2} />
+            <StepRow label="Exchanging ephemeral ECDH keys" state={step3} />
+          </div>
+
+          {statusNote && (
+            <p className="font-mono text-[11px] text-[#8A8F9B] mb-6 max-w-sm">{statusNote}</p>
+          )}
+
+          <button
+            type="button"
+            onClick={onCancel}
+            className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-transparent border border-white/[0.1] hover:border-white/[0.2] hover:bg-[#12141A] text-[#8A8F9B] hover:text-[#F3F2EE] transition-all duration-200 active:scale-95 cursor-pointer"
+          >
+            <span className="text-[14px]">Cancel</span>
+            <kbd className="px-1.5 py-0.5 rounded bg-[#16181F] text-[#8A8F9B]/80 font-mono text-[11px] border border-white/[0.08]">
+              Esc
+            </kbd>
+          </button>
+        </div>
+      </main>
+
+      <footer className="w-full shrink-0 border-t border-white/[0.05] bg-[#0B0C10]/60">
+        <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between text-[12px] text-[#666B77]">
+          <span>Vesper · End-to-end encrypted P2P</span>
+          <button
+            type="button"
+            onClick={onOpenSecurity}
+            className="font-mono text-[11px] text-[#8A8F9B] hover:text-[#F3F2EE] transition-colors cursor-pointer"
+          >
+            How it works
+          </button>
+        </div>
+      </footer>
+    </div>
+  );
+}

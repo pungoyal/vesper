@@ -1,0 +1,145 @@
+import { Check, CheckCircle2, Flame, Lock, X } from "lucide-react";
+import type { ConnectionTelemetry } from "../p2p/protocol";
+
+interface CryptoInspectorProps {
+  open: boolean;
+  telemetry: ConnectionTelemetry;
+  verifiedByUser: boolean;
+  onToggleVerified: () => void;
+  onBurn: () => void;
+  onClose: () => void;
+}
+
+export function CryptoInspector({
+  open,
+  telemetry,
+  verifiedByUser,
+  onToggleVerified,
+  onBurn,
+  onClose,
+}: CryptoInspectorProps) {
+  if (!open) return null;
+
+  const fp = telemetry.fingerprint;
+
+  return (
+    <>
+      {/* Invisible click-away backdrop (subtle dim on mobile) */}
+      <div
+        className="fixed inset-0 z-30 bg-black/50 md:bg-transparent backdrop-blur-[2px] md:backdrop-blur-none animate-fade-in"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+
+      <aside
+        role="dialog"
+        aria-label="Cryptographic Inspector"
+        className="fixed z-40 inset-x-4 bottom-6 md:inset-x-auto md:bottom-auto md:right-6 md:top-[76px] md:w-[332px] bg-[#16181F]/95 backdrop-blur-xl border border-white/[0.1] rounded-2xl p-6 flex flex-col gap-5 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.75)] animate-panel-in"
+      >
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Lock className="w-4 h-4 text-[#34D399]" />
+            <h2 className="text-[15px] font-medium text-[#F3F2EE]">Cryptographic Inspector</h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close cryptographic inspector"
+            className="p-1 rounded-full text-[#8A8F9B] hover:text-[#F3F2EE] hover:bg-white/[0.06] transition-colors cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Transport & Latency */}
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-mono text-[11px] text-[#666B77]">Transport</span>
+          <div className="flex items-center gap-2">
+            {telemetry.rttMs !== null && (
+              <span className="font-mono text-[11px] text-[#8A8F9B] tabular-nums">
+                {telemetry.rttMs} ms
+              </span>
+            )}
+            <span className="px-2.5 py-1 rounded-full bg-[#34D399]/10 border border-[#34D399]/25 font-mono text-[11px] text-[#34D399]">
+              {telemetry.transport}
+            </span>
+          </div>
+        </div>
+
+        {/* Cipher Suite */}
+        <div className="flex flex-col gap-1.5 pt-3.5 border-t border-white/[0.07]">
+          <span className="font-mono text-[11px] text-[#666B77]">Cipher Suite</span>
+          <p className="font-mono text-[11px] text-[#C5C8D0] leading-relaxed">
+            {telemetry.cipherSuite}
+          </p>
+        </div>
+
+        {/* Short Authentication String */}
+        <div className="flex flex-col gap-2.5 p-4 rounded-xl bg-[#0D0E12]/90 border border-white/[0.07] text-center">
+          <span className="font-mono text-[11px] text-[#666B77]">Short Authentication String</span>
+          <div
+            className="text-[26px] tracking-[0.22em] py-1 select-all"
+            aria-label="Visual safety emojis"
+          >
+            {fp ? fp.emojis.join(" ") : "— — — —"}
+          </div>
+          <div className="font-mono text-[13px] font-medium text-[#34D399] tracking-[0.12em] select-all">
+            {fp ? fp.hex : "----"}
+          </div>
+          <p className="text-[12px] leading-relaxed text-[#8A8F9B]">
+            Compare with your stranger to guarantee zero interception.
+          </p>
+
+          <button
+            type="button"
+            onClick={onToggleVerified}
+            className={`mt-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full font-mono text-[11px] border transition-all duration-150 cursor-pointer ${
+              verifiedByUser
+                ? "bg-[#34D399]/15 border-[#34D399]/40 text-[#34D399]"
+                : "bg-transparent border-white/[0.09] text-[#8A8F9B] hover:text-[#F3F2EE] hover:border-white/[0.18]"
+            }`}
+          >
+            {verifiedByUser ? (
+              <>
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>Code matched</span>
+              </>
+            ) : (
+              <>
+                <Check className="w-3.5 h-3.5" />
+                <span>Mark code verified</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        {/* Volatile Memory & Encrypted Frame Telemetry */}
+        <div className="flex flex-col gap-2 pt-1">
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-[11px] text-[#666B77]">Encrypted Frames</span>
+            <span className="font-mono text-[11px] text-[#C5C8D0] tabular-nums">
+              {telemetry.encryptedFrames}
+            </span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-[11px] text-[#666B77]">Storage</span>
+            <span className="font-mono text-[11px] text-[#C5C8D0]">0 bytes (RAM only)</span>
+          </div>
+        </div>
+
+        {/* Burn & Disconnect Action */}
+        <button
+          type="button"
+          onClick={() => {
+            onClose();
+            onBurn();
+          }}
+          className="w-full py-2.5 px-4 rounded-xl border border-white/[0.08] text-[#F87171]/90 hover:text-[#FCA5A5] hover:bg-[#F87171]/10 hover:border-[#F87171]/35 text-[13px] font-medium flex items-center justify-center gap-2 transition-all duration-150 active:scale-[0.98] cursor-pointer"
+        >
+          <Flame className="w-4 h-4" />
+          <span>Burn &amp; Disconnect</span>
+        </button>
+      </aside>
+    </>
+  );
+}

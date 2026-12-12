@@ -169,6 +169,24 @@ async function main() {
     await pageB.getByText(/Burned from vault/).waitFor({ state: "visible" });
     await assertResponsive(pageB, "mobile:notes", true);
 
+    // Share revealed Dead-Drop Note as a local PNG screenshot card on mobile
+    await pageB.getByRole("button", { name: "Share note as screenshot" }).click();
+    const notePreview = pageB.locator("[role='dialog'] img");
+    await notePreview.waitFor({ state: "visible", timeout: 5000 });
+    const noteCardInfo = await notePreview.evaluate((img) => ({
+      src: img.getAttribute("src") ?? "",
+      w: img.naturalWidth,
+      h: img.naturalHeight,
+    }));
+    assert.ok(
+      noteCardInfo.src.startsWith("data:image/png;base64,"),
+      "Expected PNG data URL for note card",
+    );
+    assert.equal(noteCardInfo.w, 1080, `Expected 1080px wide note card, got ${noteCardInfo.w}`);
+    assert.ok(noteCardInfo.h >= 620, `Expected note card height >= 620, got ${noteCardInfo.h}`);
+    await assertResponsive(pageB, "mobile:share-note-modal", true);
+    await pageB.getByRole("button", { name: "Close share modal" }).click();
+
     // Tab A draws Tab B's note (and never its own)
     await pageA.getByRole("button", { name: /Read a stranger's note/i }).click();
     await pageA.getByText("Reading this at midnight, thank you.").waitFor({ state: "visible" });
@@ -237,6 +255,51 @@ async function main() {
     await assertResponsive(pageA, "desktop:chat", false);
     await assertResponsive(pageB, "mobile:chat", true);
 
+    // Test Share Screenshot modal on desktop (live chat, format presets, PNG download) and mobile
+    await pageA.getByRole("button", { name: "Share chat as screenshot" }).click();
+    const chatPreviewA = pageA.locator("[role='dialog'] img");
+    await chatPreviewA.waitFor({ state: "visible", timeout: 5000 });
+    const autoDims = await chatPreviewA.evaluate((img) => ({
+      src: img.getAttribute("src") ?? "",
+      w: img.naturalWidth,
+      h: img.naturalHeight,
+    }));
+    assert.ok(
+      autoDims.src.startsWith("data:image/png;base64,"),
+      "Expected PNG data URL for chat card",
+    );
+    assert.equal(autoDims.w, 1080);
+    await pageA.getByRole("button", { name: "1:1 Post" }).click();
+    await pageA.waitForFunction(
+      () => {
+        const img = document.querySelector("[role='dialog'] img");
+        return img && img.naturalWidth === 1080 && img.naturalHeight === 1080;
+      },
+      undefined,
+      { timeout: 5000 },
+    );
+    await pageA.getByRole("button", { name: "9:16 Story" }).click();
+    await pageA.waitForFunction(
+      () => {
+        const img = document.querySelector("[role='dialog'] img");
+        return img && img.naturalWidth === 1080 && img.naturalHeight === 1920;
+      },
+      undefined,
+      { timeout: 5000 },
+    );
+    await assertResponsive(pageA, "desktop:share-chat-modal", false);
+    const [download] = await Promise.all([
+      pageA.waitForEvent("download"),
+      pageA.getByRole("button", { name: "Save PNG" }).click(),
+    ]);
+    assert.equal(download.suggestedFilename(), "vesper-chat.png");
+    await pageA.getByRole("button", { name: "Close share modal" }).click();
+
+    await pageB.getByRole("button", { name: "Share chat as screenshot" }).click();
+    await pageB.locator("[role='dialog'] img").waitFor({ state: "visible", timeout: 5000 });
+    await assertResponsive(pageB, "mobile:share-chat-modal", true);
+    await pageB.getByRole("button", { name: "Close share modal" }).click();
+
     // Inspect Cryptographic Inspector on mobile Tab B (incl. Privacy Veil parity) and desktop Tab A
     await pageB.getByRole("button", { name: "Inspect end-to-end encryption details" }).click();
     await pageB.getByText("Disconnected (Pure P2P)").waitFor({ state: "visible" });
@@ -261,6 +324,8 @@ async function main() {
     await pageB
       .getByText(/Stranger left the conversation · Ephemeral keys destroyed/)
       .waitFor({ state: "visible", timeout: 5000 });
+    // Post-disconnect Share Screenshot CTA should remain available before moving on
+    await pageB.getByRole("button", { name: "Share Screenshot" }).waitFor({ state: "visible" });
 
     // Verify token-gated /admin dashboard renders live zero-PII metrics with zero storage
     await pageA.goto(`${baseUrl}/admin`, { waitUntil: "networkidle" });

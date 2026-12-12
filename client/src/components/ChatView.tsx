@@ -8,17 +8,19 @@ import {
   Flame,
   Keyboard,
   Lock,
+  Share2,
   ShieldCheck,
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "../i18n";
 import type { TranslationKey } from "../i18n/en";
 import { translateVibe } from "../i18n/helpers";
 import { formatAtmosphere, type StrangerAtmosphere } from "../p2p/atmosphere";
 import type { ChatMessage, ConnectionTelemetry, SessionPhase } from "../p2p/protocol";
 import { CryptoInspector } from "./CryptoInspector";
+import { ShareModal, type ShareSource } from "./ShareModal";
 
 interface ChatViewProps {
   phase: SessionPhase;
@@ -74,6 +76,7 @@ export function ChatView({
   const [draft, setDraft] = useState("");
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [privacyVeil, setPrivacyVeil] = useState(false);
   const [confirmNext, setConfirmNext] = useState(false);
   const [burningOut, setBurningOut] = useState(false);
@@ -190,6 +193,7 @@ export function ChatView({
       }
       setConfirmNext(false);
       setInspectorOpen(false);
+      setShareOpen(false);
       onNextStranger();
       return;
     }
@@ -205,6 +209,7 @@ export function ChatView({
   }, [confirmNext, isConnected, onNextStranger]);
 
   const handleBurnSmooth = useCallback(() => {
+    setShareOpen(false);
     setBurningOut(true);
     window.setTimeout(() => {
       onBurn();
@@ -214,6 +219,14 @@ export function ChatView({
   // Global keyboard ergonomics (Esc ×2 for Next, Enter on disconnect, type-anywhere focus)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (shareOpen) {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          setShareOpen(false);
+        }
+        return;
+      }
+
       if (e.key === "Escape") {
         e.preventDefault();
         if (shortcutsOpen) {
@@ -265,7 +278,15 @@ export function ChatView({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [inspectorOpen, isConnected, onNextStranger, privacyVeil, shortcutsOpen, triggerNextAction]);
+  }, [
+    inspectorOpen,
+    isConnected,
+    onNextStranger,
+    privacyVeil,
+    shareOpen,
+    shortcutsOpen,
+    triggerNextAction,
+  ]);
 
   // Auto-resize composer textarea cleanly
   useEffect(() => {
@@ -302,9 +323,17 @@ export function ChatView({
   };
 
   const elapsed = formatElapsed(telemetry.connectedAt, now);
-  const atmoLabel = strangerAtmosphere
-    ? formatAtmosphere(strangerAtmosphere, locale, (v) => translateVibe(v, t))
-    : null;
+  const atmoLabel = useMemo(
+    () =>
+      strangerAtmosphere
+        ? formatAtmosphere(strangerAtmosphere, locale, (v) => translateVibe(v, t))
+        : null,
+    [locale, strangerAtmosphere, t],
+  );
+  const shareSource = useMemo<ShareSource | null>(
+    () => (messages.length > 0 ? { kind: "chat", messages, atmosphereLabel: atmoLabel } : null),
+    [atmoLabel, messages],
+  );
 
   return (
     <div
@@ -351,7 +380,7 @@ export function ChatView({
             aria-expanded={inspectorOpen}
             aria-label={t("inspectCryptoAria")}
             dir="ltr"
-            className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-full border transition-all duration-150 cursor-pointer active:scale-[0.98] whitespace-nowrap shrink-0 ${
+            className={`flex items-center gap-1 sm:gap-2 px-2 sm:px-3.5 py-1.5 rounded-full border transition-all duration-150 cursor-pointer active:scale-[0.98] whitespace-nowrap shrink-0 ${
               inspectorOpen
                 ? "bg-[#34D399]/18 border-[#34D399]/55 text-[#34D399]"
                 : "bg-[#34D399]/[0.09] border-[#34D399]/25 hover:border-[#34D399]/45 text-[#34D399]"
@@ -365,7 +394,7 @@ export function ChatView({
             <span className="hidden lg:inline font-mono text-[11px] tracking-[0.02em]">
               {verifiedByUser ? t("verifiedShort") : t("e2eVerifiedShort")} ·
             </span>
-            <span className="text-[12.5px] sm:text-[13px] leading-none tracking-[0.08em] sm:tracking-[0.12em]">
+            <span className="text-[12px] sm:text-[13px] leading-none tracking-[0.04em] sm:tracking-[0.12em]">
               {fp ? fp.emojis.join(" ") : "····"}
             </span>
             {fp && (
@@ -375,8 +404,23 @@ export function ChatView({
             )}
           </button>
 
-          {/* Right: Privacy Veil, Sound Toggle, Next Stranger */}
+          {/* Right: Share Screenshot, Privacy Veil, Sound Toggle, Next Stranger */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            {messages.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setInspectorOpen(false);
+                  setShortcutsOpen(false);
+                  setShareOpen(true);
+                }}
+                aria-label={t("shareScreenshotAria")}
+                title={t("shareScreenshotTitle")}
+                className="flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-full text-[#E6A960] hover:text-[#F4BE7C] bg-[#E6A960]/[0.08] hover:bg-[#E6A960]/15 border border-[#E6A960]/25 transition-colors duration-150 cursor-pointer active:scale-95"
+              >
+                <Share2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setPrivacyVeil((v) => !v)}
@@ -610,6 +654,9 @@ export function ChatView({
         onClose={() => setInspectorOpen(false)}
       />
 
+      {/* Share Screenshot Modal */}
+      <ShareModal open={shareOpen} source={shareSource} onClose={() => setShareOpen(false)} />
+
       {/* Quiet Keyboard Shortcuts Popover */}
       {shortcutsOpen && (
         <>
@@ -684,7 +731,7 @@ export function ChatView({
             </button>
           </form>
         ) : (
-          <div className="max-w-[680px] mx-auto flex flex-col sm:flex-row items-center justify-center gap-3">
+          <div className="max-w-[680px] mx-auto flex flex-col sm:flex-row sm:flex-wrap items-center justify-center gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={onNextStranger}
@@ -695,6 +742,17 @@ export function ChatView({
                 Enter
               </kbd>
             </button>
+
+            {messages.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShareOpen(true)}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full border border-[#E6A960]/35 bg-[#E6A960]/[0.08] hover:bg-[#E6A960]/15 text-[14px] text-[#F4BE7C] transition-all duration-150 active:scale-95 cursor-pointer"
+              >
+                <Share2 className="w-4 h-4" />
+                <span>{t("shareScreenshotTitle")}</span>
+              </button>
+            )}
 
             <button
               type="button"

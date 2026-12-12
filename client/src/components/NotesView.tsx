@@ -1,5 +1,5 @@
-import { ArrowLeft, ArrowRight, Feather, Flame, Sparkles } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, Feather, Flame, Share2, Sparkles } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { chimes } from "../audio/chimes";
 import { useI18n } from "../i18n";
 import { translateCoarseAge, translateVibe } from "../i18n/helpers";
@@ -10,6 +10,7 @@ import {
   sanitizeAtmosphere,
 } from "../p2p/atmosphere";
 import { LanguagePicker } from "./LanguagePicker";
+import { ShareModal, type ShareSource } from "./ShareModal";
 
 interface RevealedNote {
   text: string;
@@ -43,6 +44,7 @@ export function NotesView({
   const [myReceiptIds, setMyReceiptIds] = useState<string[]>([]);
   const [sealedNotice, setSealedNotice] = useState(false);
   const [revealed, setRevealed] = useState<RevealedNote | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
   const [emptyVaultNotice, setEmptyVaultNotice] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -56,12 +58,16 @@ export function NotesView({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
+        if (shareOpen) {
+          setShareOpen(false);
+          return;
+        }
         onBack();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onBack]);
+  }, [onBack, shareOpen]);
 
   const handleExchange = async (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -167,6 +173,7 @@ export function NotesView({
   };
 
   const handleBurnFromScreen = () => {
+    setShareOpen(false);
     setBurning(true);
     window.setTimeout(() => {
       setRevealed(null);
@@ -177,9 +184,26 @@ export function NotesView({
     }, 240);
   };
 
-  const revealedAtmo = revealed?.atmosphere
-    ? formatAtmosphere(revealed.atmosphere, locale, (v) => translateVibe(v, t))
-    : null;
+  const revealedAtmo = useMemo(
+    () =>
+      revealed?.atmosphere
+        ? formatAtmosphere(revealed.atmosphere, locale, (v) => translateVibe(v, t))
+        : null,
+    [locale, revealed?.atmosphere, t],
+  );
+
+  const shareSource = useMemo<ShareSource | null>(
+    () =>
+      revealed
+        ? {
+            kind: "note",
+            text: revealed.text,
+            atmosphereLabel: revealedAtmo,
+            ageLabel: translateCoarseAge(revealed.coarseAge, t),
+          }
+        : null,
+    [revealed, revealedAtmo, t],
+  );
 
   return (
     <div className="min-h-dvh flex flex-col justify-between bg-[#090A0D] text-[#F3F2EE] animate-fade-in">
@@ -361,15 +385,27 @@ export function NotesView({
                   )}
                 </div>
 
-                <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-3">
-                  <button
-                    type="button"
-                    onClick={handleBurnFromScreen}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 sm:py-2.5 rounded-full border border-white/[0.09] hover:border-[#F87171]/40 hover:bg-[#F87171]/10 text-[13px] text-[#8A8F9B] hover:text-[#FCA5A5] transition-colors cursor-pointer active:scale-95"
-                  >
-                    <Flame className="w-3.5 h-3.5" />
-                    <span>{t("notesBurnFromScreen")}</span>
-                  </button>
+                <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-2.5 sm:gap-3">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setShareOpen(true)}
+                      aria-label={t("shareNoteAria")}
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 sm:py-2.5 rounded-full border border-[#E6A960]/35 bg-[#E6A960]/[0.08] hover:bg-[#E6A960]/15 text-[13px] text-[#F4BE7C] transition-colors cursor-pointer active:scale-95"
+                    >
+                      <Share2 className="w-3.5 h-3.5" />
+                      <span>{t("shareButton")}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleBurnFromScreen}
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 sm:py-2.5 rounded-full border border-white/[0.09] hover:border-[#F87171]/40 hover:bg-[#F87171]/10 text-[13px] text-[#8A8F9B] hover:text-[#FCA5A5] transition-colors cursor-pointer active:scale-95"
+                    >
+                      <Flame className="w-3.5 h-3.5" />
+                      <span>{t("notesBurnFromScreen")}</span>
+                    </button>
+                  </div>
 
                   <button
                     type="button"
@@ -417,6 +453,8 @@ export function NotesView({
           )}
         </div>
       </main>
+
+      <ShareModal open={shareOpen} source={shareSource} onClose={() => setShareOpen(false)} />
 
       <footer className="w-full shrink-0 border-t border-white/[0.05] bg-[#0B0C10]/60 pb-[env(safe-area-inset-bottom)]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 font-mono text-[11px] text-[#666B77] text-center sm:text-start">

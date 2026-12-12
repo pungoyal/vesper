@@ -4,11 +4,6 @@ All notable changes to Vesper are documented here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
-### Added
-- Open-source governance files (`LICENSE`, `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, issue & PR templates).
-- GitHub Pages documentation & showcase site (`docs/`) deployed via `.github/workflows/pages.yml`.
-- Supply-chain security workflows: CodeQL, OpenSSF Scorecard, and SLSA build provenance attestations.
-
 ## [0.1.0] - 2026-12-12
 
 ### Added
@@ -18,4 +13,5 @@ All notable changes to Vesper are documented here. The format follows [Keep a Ch
 - Optional, opt-in (off by default) coarse browser-only region & 15-minute rounded local time sharing, plus optional `TURN_URL` IP-relay mode.
 - Self-hosted Fontsource typography under a strict `Content-Security-Policy` with zero third-party requests and zero browser storage.
 - Token-gated, read-only, zero-PII `/admin` observability dashboard backed by 60-minute rolling RAM aggregate counters.
-- Hardened read-only `linux/arm64` Docker image, Compose setup, Renovate config, and 2-tab Playwright WebRTC E2E suite.
+- Hardened read-only multi-arch (`linux/amd64`, `linux/arm64`) OCI image with SBOM & SLSA provenance attestations, Compose setup, Renovate config, Biome lint/format, and 2-tab Playwright WebRTC E2E suite.
+- Open-source governance & architecture docs (`LICENSE`, `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `ARCHITECTURE.md`, issue & PR templates), GitHub Pages showcase (`docs/`), CodeQL, OpenSSF Scorecard, and attested releases.

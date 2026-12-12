@@ -1,5 +1,5 @@
-import { useEffect } from "react";
 import { Feather, ShieldCheck } from "lucide-react";
+import { useEffect } from "react";
 import { TopBar } from "./TopBar";
 
 interface LandingViewProps {
@@ -73,8 +73,7 @@ export function LandingView({
           </button>
 
           <h1 className="font-serif text-[38px] sm:text-[54px] leading-[1.12] tracking-[-0.02em] font-normal text-[#F3F2EE] mb-5">
-            Speak freely with a{" "}
-            <em className="italic font-normal text-[#E6A960]">stranger.</em>
+            Speak freely with a <em className="italic font-normal text-[#E6A960]">stranger.</em>
           </h1>
 
           <p className="text-[15px] sm:text-[16px] leading-[1.6] text-[#8A8F9B] max-w-xl text-balance mb-10">

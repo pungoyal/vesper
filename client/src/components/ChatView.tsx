@@ -1,4 +1,3 @@
-import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -13,6 +12,7 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { formatAtmosphere, type StrangerAtmosphere } from "../p2p/atmosphere";
 import type { ChatMessage, ConnectionTelemetry, SessionPhase } from "../p2p/protocol";
 import { CryptoInspector } from "./CryptoInspector";
@@ -229,7 +229,14 @@ export function ChatView({
         return;
       }
 
-      if (!isConnected && e.key === "Enter" && !inspectorOpen && !shortcutsOpen && !e.metaKey && !e.ctrlKey) {
+      if (
+        !isConnected &&
+        e.key === "Enter" &&
+        !inspectorOpen &&
+        !shortcutsOpen &&
+        !e.metaKey &&
+        !e.ctrlKey
+      ) {
         const tag = (e.target as HTMLElement | null)?.tagName;
         if (tag !== "BUTTON") {
           e.preventDefault();
@@ -323,9 +330,7 @@ export function ChatView({
             <div className="flex items-center gap-2 min-w-0">
               <span
                 className={`w-2 h-2 sm:w-1.5 sm:h-1.5 rounded-full shrink-0 ${
-                  isConnected
-                    ? "bg-[#34D399] vesper-emerald-glow"
-                    : "bg-[#8A8F9B]/50"
+                  isConnected ? "bg-[#34D399] vesper-emerald-glow" : "bg-[#8A8F9B]/50"
                 }`}
               />
               <span className="hidden md:inline font-mono text-[11px] text-[#8A8F9B] tabular-nums truncate">
@@ -484,8 +489,10 @@ export function ChatView({
               const prev = messages[idx - 1];
               const next = messages[idx + 1];
               const isMe = msg.sender === "me";
-              const sameAsPrev = prev?.sender === msg.sender && msg.timestamp - prev.timestamp < 90_000;
-              const sameAsNext = next?.sender === msg.sender && next.timestamp - msg.timestamp < 90_000;
+              const sameAsPrev =
+                prev?.sender === msg.sender && msg.timestamp - prev.timestamp < 90_000;
+              const sameAsNext =
+                next?.sender === msg.sender && next.timestamp - msg.timestamp < 90_000;
 
               const bubbleRounding = isMe
                 ? `${sameAsPrev ? "rounded-tr-md" : "rounded-tr-2xl"} ${sameAsNext ? "rounded-br-md" : "rounded-br-sm"} rounded-l-2xl`
@@ -520,10 +527,7 @@ export function ChatView({
                             aria-label="Delivered and decrypted by stranger"
                           />
                         ) : (
-                          <Check
-                            className="w-3.5 h-3.5 text-[#666B77]"
-                            aria-label="Sent"
-                          />
+                          <Check className="w-3.5 h-3.5 text-[#666B77]" aria-label="Sent" />
                         ))}
                     </div>
                   )}

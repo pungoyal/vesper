@@ -27,6 +27,8 @@
     "dev": "pnpm --parallel --filter ./server --filter ./client dev",
     "build": "pnpm --filter ./client build && pnpm --filter ./server build",
     "start": "pnpm --filter ./server start",
+    "lint": "biome ci .",
+    "format": "biome check --write .",
     "test": "pnpm --filter ./server test && pnpm --filter ./client test",
     "test:e2e": "node e2e/p2p.spec.mjs",
     "typecheck": "pnpm --filter ./server typecheck && pnpm --filter ./client typecheck"
@@ -35,6 +37,7 @@
     "node": ">=20"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
     "playwright": "^1.66.0"
   }
 }

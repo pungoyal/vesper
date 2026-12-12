@@ -7,7 +7,9 @@ class NocturnalChimes {
 
   private ensureContext(): AudioContext | null {
     if (typeof window === "undefined") return null;
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return null;
     if (!this.ctx) {
       this.ctx = new AudioCtx();
@@ -18,7 +20,13 @@ class NocturnalChimes {
     return this.ctx;
   }
 
-  private playTone(freq: number, startOffset: number, duration: number, peakGain: number, type: OscillatorType = "sine"): void {
+  private playTone(
+    freq: number,
+    startOffset: number,
+    duration: number,
+    peakGain: number,
+    type: OscillatorType = "sine",
+  ): void {
     const ctx = this.ensureContext();
     if (!ctx) return;
 

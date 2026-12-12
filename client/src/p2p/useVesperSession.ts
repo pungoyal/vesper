@@ -1,11 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { E2ESession, type KeyExchangePayload } from "../crypto/e2ee";
 import { chimes } from "../audio/chimes";
-import {
-  buildLocalAtmosphere,
-  sanitizeAtmosphere,
-  type StrangerAtmosphere,
-} from "./atmosphere";
+import { E2ESession, type KeyExchangePayload } from "../crypto/e2ee";
+import { buildLocalAtmosphere, type StrangerAtmosphere, sanitizeAtmosphere } from "./atmosphere";
 import type {
   ChatMessage,
   ConnectionTelemetry,
@@ -121,8 +117,13 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
   const remoteHelloReceivedRef = useRef<boolean>(false);
   const localDerivedRef = useRef<boolean>(false);
   const queuedPeerKeyRef = useRef<KeyExchangePayload | null>(null);
-  const queuedEncFramesRef = useRef<Array<Extract<DataChannelWireFrame, { t: "enc" }>["frame"]>>([]);
-  const dcRateWindowRef = useRef<{ windowStart: number; count: number }>({ windowStart: 0, count: 0 });
+  const queuedEncFramesRef = useRef<Array<Extract<DataChannelWireFrame, { t: "enc" }>["frame"]>>(
+    [],
+  );
+  const dcRateWindowRef = useRef<{ windowStart: number; count: number }>({
+    windowStart: 0,
+    count: 0,
+  });
   const watchdogRef = useRef<number | null>(null);
   const statsTimerRef = useRef<number | null>(null);
   const remoteTypingTimeoutRef = useRef<number | null>(null);
@@ -293,7 +294,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
   const sendEncrypted = useCallback(async (payload: DecryptedPayload): Promise<boolean> => {
     const dc = dcRef.current;
     const e2e = e2eRef.current;
-    if (!dc || dc.readyState !== "open" || !e2e || !e2e.isReady) {
+    if (dc?.readyState !== "open" || !e2e || !e2e.isReady) {
       return false;
     }
     try {
@@ -351,7 +352,11 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
           if (r.type === "local-candidate" || r.type === "remote-candidate") {
             candidates.set(String(r.id), r);
           }
-          if (r.type === "candidate-pair" && (r.selected === true || r.nominated === true) && r.state === "succeeded") {
+          if (
+            r.type === "candidate-pair" &&
+            (r.selected === true || r.nominated === true) &&
+            r.state === "succeeded"
+          ) {
             activePair = r;
           }
         });
@@ -359,14 +364,16 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
         if (activePair) {
           const pair = activePair as Record<string, unknown>;
           const localCand = candidates.get(String(pair.localCandidateId));
-          const candType = typeof localCand?.candidateType === "string" ? localCand.candidateType : "host";
+          const candType =
+            typeof localCand?.candidateType === "string" ? localCand.candidateType : "host";
           const transport =
             candType === "relay"
               ? "WebRTC TURN Relay (E2E)"
               : candType === "srflx" || candType === "prflx"
                 ? "Direct WebRTC P2P (NAT)"
                 : "Direct WebRTC P2P";
-          const rttSec = typeof pair.currentRoundTripTime === "number" ? pair.currentRoundTripTime : null;
+          const rttSec =
+            typeof pair.currentRoundTripTime === "number" ? pair.currentRoundTripTime : null;
           const rttMs = rttSec !== null ? Math.max(1, Math.round(rttSec * 1000)) : null;
 
           setTelemetry((prev) => ({
@@ -425,7 +432,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
         frame: Extract<DataChannelWireFrame, { t: "enc" }>["frame"],
       ) => {
         const e2e = e2eRef.current;
-        if (!e2e || !e2e.isReady || sessionIdRef.current !== sid) return;
+        if (!e2e?.isReady || sessionIdRef.current !== sid) return;
         try {
           const payload = await e2e.decryptJSON<DecryptedPayload>(frame);
           if (sessionIdRef.current !== sid) return;
@@ -571,7 +578,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
 
         if (wire.t === "enc") {
           const e2e = e2eRef.current;
-          if (!e2e || !e2e.isReady) {
+          if (!e2e?.isReady) {
             if (queuedEncFramesRef.current.length < MAX_QUEUED_ENC_FRAMES) {
               queuedEncFramesRef.current.push(wire.frame);
             }
@@ -607,7 +614,9 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
 
       const config: RTCConfiguration = {
         iceServers: iceServersRef.current,
-        ...(relayOnlyRef.current && turnAvailableRef.current ? { iceTransportPolicy: "relay" } : {}),
+        ...(relayOnlyRef.current && turnAvailableRef.current
+          ? { iceTransportPolicy: "relay" }
+          : {}),
       };
       const pc = new RTCPeerConnection(config);
       pcRef.current = pc;
@@ -732,7 +741,10 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
     if (unmountedRef.current) return;
     suppressReconnectRef.current = false;
     const existing = wsRef.current;
-    if (existing && (existing.readyState === WebSocket.OPEN || existing.readyState === WebSocket.CONNECTING)) {
+    if (
+      existing &&
+      (existing.readyState === WebSocket.OPEN || existing.readyState === WebSocket.CONNECTING)
+    ) {
       return;
     }
 
@@ -780,7 +792,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
       }
       if (unmountedRef.current || suppressReconnectRef.current) return;
       setPoolReachable(false);
-      const delay = Math.min(8000, 600 * Math.pow(1.6, reconnectAttemptRef.current++));
+      const delay = Math.min(8000, 600 * 1.6 ** reconnectAttemptRef.current++);
       reconnectTimerRef.current = window.setTimeout(() => {
         ensureSignalingConnected();
       }, delay);

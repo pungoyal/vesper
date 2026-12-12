@@ -44,14 +44,7 @@ const MAX_NOTE_CHARS = 600;
 const MAX_VAULT_SIZE = 2000;
 const NOTE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 const DEDUP_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
-const ALLOWED_VIBES = new Set([
-  "Late night",
-  "Dawn",
-  "Morning",
-  "Afternoon",
-  "Evening",
-  "Night",
-]);
+const ALLOWED_VIBES = new Set(["Late night", "Dawn", "Morning", "Afternoon", "Evening", "Night"]);
 
 export function sanitizeNoteText(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
@@ -103,7 +96,11 @@ export class DeadDropVault {
     return this.entries.length;
   }
 
-  private encryptPayload(payload: StoredNotePayload, id: string, dedupHash: string): EncryptedVaultEntry {
+  private encryptPayload(
+    payload: StoredNotePayload,
+    id: string,
+    dedupHash: string,
+  ): EncryptedVaultEntry {
     const iv = crypto.randomBytes(12);
     const cipher = crypto.createCipheriv("aes-256-gcm", this.vaultKey, iv);
     const plain = Buffer.from(JSON.stringify(payload), "utf8");
@@ -169,7 +166,7 @@ export class DeadDropVault {
     const candidates: number[] = [];
     for (let i = 0; i < this.entries.length; i++) {
       const entry = this.entries[i]!;
-      if (!excludeIds || !excludeIds.has(entry.id)) {
+      if (!excludeIds?.has(entry.id)) {
         candidates.push(i);
       }
     }

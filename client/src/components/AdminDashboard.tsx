@@ -1,4 +1,3 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity,
   Cpu,
@@ -11,6 +10,7 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 interface MinuteBucket {
   minuteEpoch: number;
@@ -120,13 +120,27 @@ function DualBarChart({
 
       <svg
         viewBox="0 0 600 120"
-        className="w-full h-28 overflow-visible"
+        className="w-full h-28 overflow-visible cursor-crosshair"
+        onMouseMove={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          if (rect.width <= 0) return;
+          const relX = (e.clientX - rect.left) / rect.width;
+          const idx = Math.max(0, Math.min(buckets.length - 1, Math.floor(relX * buckets.length)));
+          setHoverIdx(idx);
+        }}
         onMouseLeave={() => setHoverIdx(null)}
         role="img"
         aria-label={`${primaryLabel} and ${secondaryLabel} over the last 60 minutes`}
       >
         <line x1="0" y1="119" x2="600" y2="119" stroke="rgba(255,255,255,0.07)" strokeWidth="1" />
-        <line x1="0" y1="60" x2="600" y2="60" stroke="rgba(255,255,255,0.04)" strokeDasharray="3 3" />
+        <line
+          x1="0"
+          y1="60"
+          x2="600"
+          y2="60"
+          stroke="rgba(255,255,255,0.04)"
+          strokeDasharray="3 3"
+        />
 
         {buckets.map((b, idx) => {
           const x = idx * 10;
@@ -137,11 +151,7 @@ function DualBarChart({
           const active = hoverIdx === idx;
 
           return (
-            <g
-              key={b.minuteEpoch}
-              onMouseEnter={() => setHoverIdx(idx)}
-              className="cursor-crosshair"
-            >
+            <g key={b.minuteEpoch}>
               <rect
                 x={x}
                 y="0"
@@ -226,7 +236,14 @@ function MemoryChart({ buckets }: { buckets: MinuteBucket[] }) {
         aria-label="Process RSS and Heap memory over the last 60 minutes"
       >
         <line x1="0" y1="114" x2="600" y2="114" stroke="rgba(255,255,255,0.07)" strokeWidth="1" />
-        <line x1="0" y1="62" x2="600" y2="62" stroke="rgba(255,255,255,0.04)" strokeDasharray="3 3" />
+        <line
+          x1="0"
+          y1="62"
+          x2="600"
+          y2="62"
+          stroke="rgba(255,255,255,0.04)"
+          strokeDasharray="3 3"
+        />
         <polyline
           fill="none"
           stroke="#34D399"
@@ -443,7 +460,9 @@ export default function AdminDashboard() {
               aria-label="Refresh metrics now"
               className="p-2 rounded-full border border-white/[0.09] text-[#8A8F9B] hover:text-[#F3F2EE] hover:border-white/[0.18] transition-colors cursor-pointer"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-[#E6A960]" : ""}`} />
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${loading ? "animate-spin text-[#E6A960]" : ""}`}
+              />
             </button>
 
             <button

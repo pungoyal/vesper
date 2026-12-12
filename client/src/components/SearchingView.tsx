@@ -1,5 +1,5 @@
-import { useEffect } from "react";
 import { CheckCircle2, Circle, Loader2 } from "lucide-react";
+import { useEffect } from "react";
 import type { SessionPhase } from "../p2p/protocol";
 import { TopBar } from "./TopBar";
 
@@ -90,7 +90,10 @@ export function SearchingView({
       <main className="flex-1 flex flex-col items-center justify-center px-6 py-12 vesper-hero-halo">
         <div className="w-full max-w-[680px] flex flex-col items-center text-center">
           {/* Concentric Nocturnal Radar Graphic */}
-          <div aria-hidden="true" className="relative w-44 h-44 flex items-center justify-center mb-8">
+          <div
+            aria-hidden="true"
+            className="relative w-44 h-44 flex items-center justify-center mb-8"
+          >
             <div className="absolute inset-0 rounded-full border border-white/[0.06]" />
             <div className="absolute inset-6 rounded-full border border-white/[0.08]" />
             <div className="absolute inset-12 rounded-full border border-white/[0.11]" />
@@ -114,9 +117,7 @@ export function SearchingView({
           <div className="w-full max-w-[330px] flex flex-col items-start gap-3.5 mb-8 text-left">
             <StepRow
               label={
-                phase === "waiting"
-                  ? "Waiting in anonymous pool"
-                  : "Matched in anonymous pool"
+                phase === "waiting" ? "Waiting in anonymous pool" : "Matched in anonymous pool"
               }
               state={step1}
             />

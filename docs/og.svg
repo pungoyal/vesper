@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <radialGradient id="halo" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#E6A960" stop-opacity="0.16" />
+      <stop offset="45%" stop-color="#34D399" stop-opacity="0.04" />
+      <stop offset="100%" stop-color="#090A0D" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="#090A0D" />
+  <rect width="1200" height="630" fill="url(#halo)" />
+  <rect x="48" y="40" width="1104" height="56" rx="28" fill="#12141A" stroke="rgba(255,255,255,0.08)" />
+  <circle cx="84" cy="68" r="5" fill="#E6A960" />
+  <text x="102" y="75" fill="#F3F2EE" font-family="Georgia, serif" font-size="24">vesper</text>
+  <text x="960" y="73" fill="#34D399" font-family="monospace" font-size="14">OPEN SOURCE · MIT</text>
+  <rect x="415" y="185" width="370" height="32" rx="16" fill="rgba(52,211,153,0.1)" stroke="rgba(52,211,153,0.3)" />
+  <text x="600" y="206" text-anchor="middle" fill="#34D399" font-family="monospace" font-size="13" letter-spacing="1.2">P2P · ECDH AES-256 · ZERO LOGS</text>
+  <text x="600" y="295" text-anchor="middle" fill="#F3F2EE" font-family="Georgia, serif" font-size="66">Speak freely with a <tspan font-style="italic" fill="#E6A960">stranger.</tspan></text>
+  <text x="600" y="358" text-anchor="middle" fill="#8A8F9B" font-family="system-ui, sans-serif" font-size="24">Direct browser-to-browser encrypted chat, or burn-after-reading notes in RAM.</text>
+  <text x="600" y="545" text-anchor="middle" fill="#666B77" font-family="monospace" font-size="15">Signaling Drops on Connect  ·  256B Padded E2E Crypto  ·  0 Bytes Stored</text>
+</svg>

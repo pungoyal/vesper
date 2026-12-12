@@ -44,7 +44,7 @@ describe("E2ESession", () => {
 
     const aliceKey = await alice.init();
     const bobKey = await bob.init();
-    const malloryKey = await mallory.init();
+    await mallory.init();
 
     const aliceSas = await alice.deriveSharedSession(bobKey);
     await bob.deriveSharedSession(aliceKey);

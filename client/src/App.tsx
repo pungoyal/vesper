@@ -1,10 +1,10 @@
 import { lazy, Suspense, useState } from "react";
-import { useVesperSession } from "./p2p/useVesperSession";
+import { ChatView } from "./components/ChatView";
 import { LandingView } from "./components/LandingView";
 import { NotesView } from "./components/NotesView";
 import { SearchingView } from "./components/SearchingView";
-import { ChatView } from "./components/ChatView";
 import { SecurityModal } from "./components/SecurityModal";
+import { useVesperSession } from "./p2p/useVesperSession";
 
 const AdminDashboard = lazy(() => import("./components/AdminDashboard"));
 

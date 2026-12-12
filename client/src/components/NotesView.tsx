@@ -1,12 +1,12 @@
-import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, Feather, Flame, Sparkles } from "lucide-react";
+import { useEffect, useState } from "react";
+import { chimes } from "../audio/chimes";
 import {
   buildLocalAtmosphere,
   formatAtmosphere,
-  sanitizeAtmosphere,
   type StrangerAtmosphere,
+  sanitizeAtmosphere,
 } from "../p2p/atmosphere";
-import { chimes } from "../audio/chimes";
 
 interface RevealedNote {
   text: string;

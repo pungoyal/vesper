@@ -1,5 +1,5 @@
-import { useEffect } from "react";
 import { ArrowRight, Info, Laptop, Smartphone, X } from "lucide-react";
+import { useEffect } from "react";
 
 interface SecurityModalProps {
   open: boolean;
@@ -54,16 +54,18 @@ export function SecurityModal({ open, onClose }: SecurityModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/75 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-labelledby="security-modal-title"
-      onClick={onClose}
     >
-      <div
-        className="w-full max-w-[660px] max-h-[92dvh] overflow-y-auto vesper-scroll rounded-2xl bg-[#12141A] border border-white/[0.09] p-6 sm:p-8 flex flex-col gap-6 shadow-[0_32px_96px_-20px_rgba(0,0,0,0.85)] animate-panel-in"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <button
+        type="button"
+        aria-label="Close security modal"
+        onClick={onClose}
+        className="fixed inset-0 bg-black/75 backdrop-blur-sm cursor-default"
+      />
+      <div className="relative z-10 w-full max-w-[660px] max-h-[92dvh] overflow-y-auto vesper-scroll rounded-2xl bg-[#12141A] border border-white/[0.09] p-6 sm:p-8 flex flex-col gap-6 shadow-[0_32px_96px_-20px_rgba(0,0,0,0.85)] animate-panel-in">
         {/* Header */}
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -129,9 +131,7 @@ export function SecurityModal({ open, onClose }: SecurityModalProps) {
                 <th className="py-3 px-4 font-mono text-[10px] uppercase tracking-[0.08em] text-[#666B77] font-medium">
                   Property
                 </th>
-                <th className="py-3 px-4 text-[13px] font-medium text-[#F3F2EE]">
-                  Live P2P Chat
-                </th>
+                <th className="py-3 px-4 text-[13px] font-medium text-[#F3F2EE]">Live P2P Chat</th>
                 <th className="py-3 px-4 text-[13px] font-medium text-[#E6A960]">
                   Async Dead-Drop Notes
                 </th>

@@ -67,7 +67,7 @@ export class Matchmaker {
     }
 
     const [partner] = this.waiting.splice(partnerIndex, 1);
-    if (!partner || !partner.isOpen()) {
+    if (!partner?.isOpen()) {
       this.waiting.push(peer);
       peer.send({ type: "waiting" });
       return;
@@ -103,7 +103,7 @@ export class Matchmaker {
 
   relaySignal(peer: PeerTransport, payload: unknown): void {
     const partner = this.pairs.get(peer);
-    if (!partner || !partner.isOpen()) return;
+    if (!partner?.isOpen()) return;
     partner.send({ type: "signal", payload });
   }
 
@@ -137,7 +137,7 @@ export class Matchmaker {
   private pruneQueue(): void {
     for (let i = this.waiting.length - 1; i >= 0; i--) {
       const candidate = this.waiting[i];
-      if (!candidate || !candidate.isOpen()) {
+      if (!candidate?.isOpen()) {
         this.waiting.splice(i, 1);
       }
     }

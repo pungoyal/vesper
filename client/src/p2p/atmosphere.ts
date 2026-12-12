@@ -133,7 +133,10 @@ export function getSolarVibe(hour: number): SolarVibe {
   return "Night";
 }
 
-export function buildLocalAtmosphere(now: Date = new Date(), timeZone?: string): StrangerAtmosphere {
+export function buildLocalAtmosphere(
+  now: Date = new Date(),
+  timeZone?: string,
+): StrangerAtmosphere {
   const tz = timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   const totalMinutes = now.getHours() * 60 + now.getMinutes();
   const rounded = (Math.round(totalMinutes / 15) * 15) % (24 * 60);

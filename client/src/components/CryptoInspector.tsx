@@ -91,12 +91,9 @@ export function CryptoInspector({
         {/* Short Authentication String */}
         <div className="flex flex-col gap-2.5 p-4 rounded-xl bg-[#0D0E12]/90 border border-white/[0.07] text-center">
           <span className="font-mono text-[11px] text-[#666B77]">Short Authentication String</span>
-          <div
-            className="text-[26px] tracking-[0.22em] py-1 select-all"
-            aria-label="Visual safety emojis"
-          >
+          <output className="text-[26px] tracking-[0.22em] py-1 select-all block">
             {fp ? fp.emojis.join(" ") : "— — — —"}
-          </div>
+          </output>
           <div className="font-mono text-[13px] font-medium text-[#34D399] tracking-[0.12em] select-all">
             {fp ? fp.hex : "----"}
           </div>

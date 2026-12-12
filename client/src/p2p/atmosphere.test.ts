@@ -27,9 +27,12 @@ describe("atmosphere", () => {
   });
 
   it("rejects malformed or hostile peer atmosphere payloads", () => {
-    expect(sanitizeAtmosphere({ region: "<script>", localTime: "~02:15", vibe: "Late night" }))
-      .toEqual({ region: null, localTime: "~02:15", vibe: "Late night" });
-    expect(sanitizeAtmosphere({ region: "India", localTime: "evil", vibe: "Late night" })).toBeNull();
+    expect(
+      sanitizeAtmosphere({ region: "<script>", localTime: "~02:15", vibe: "Late night" }),
+    ).toEqual({ region: null, localTime: "~02:15", vibe: "Late night" });
+    expect(
+      sanitizeAtmosphere({ region: "India", localTime: "evil", vibe: "Late night" }),
+    ).toBeNull();
     expect(sanitizeAtmosphere({ region: "India", localTime: "~02:15", vibe: "Hacked" })).toBeNull();
   });
 });

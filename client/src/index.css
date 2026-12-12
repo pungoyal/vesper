@@ -1,17 +1,17 @@
 @import "tailwindcss";
 
 @theme {
-  --color-obsidian: #090A0D;
+  --color-obsidian: #090a0d;
   --color-surface: #111318;
-  --color-surface-raised: #16181F;
-  --color-surface-elevated: #1D2029;
-  --color-ivory: #F3F2EE;
-  --color-slate-muted: #8A8F9B;
-  --color-slate-dim: #666B77;
-  --color-amber: #E6A960;
-  --color-amber-bright: #F4BE7C;
-  --color-emerald: #34D399;
-  --color-crimson: #F87171;
+  --color-surface-raised: #16181f;
+  --color-surface-elevated: #1d2029;
+  --color-ivory: #f3f2ee;
+  --color-slate-muted: #8a8f9b;
+  --color-slate-dim: #666b77;
+  --color-amber: #e6a960;
+  --color-amber-bright: #f4be7c;
+  --color-emerald: #34d399;
+  --color-crimson: #f87171;
 
   --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -56,8 +56,7 @@
 /* Warm amber hairline sheen for revealed dead-drop envelopes */
 .vesper-ember-card {
   background:
-    linear-gradient(180deg, rgba(230, 169, 96, 0.055) 0%, rgba(18, 20, 26, 0) 34%),
-    #12141a;
+    linear-gradient(180deg, rgba(230, 169, 96, 0.055) 0%, rgba(18, 20, 26, 0) 34%), #12141a;
 }
 
 @keyframes vesper-burn-out {

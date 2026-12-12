@@ -77,7 +77,11 @@ async function main() {
     await pageB.goto(baseUrl, { waitUntil: "networkidle" });
 
     // Idle Landing tabs must open ZERO WebSockets
-    assert.equal(landingWebSockets, 0, `Expected 0 WebSockets on Landing, saw ${landingWebSockets}`);
+    assert.equal(
+      landingWebSockets,
+      0,
+      `Expected 0 WebSockets on Landing, saw ${landingWebSockets}`,
+    );
 
     // Confirm privacy-first default: coarse atmosphere toggle is OFF by default
     const atmoSwitchA = pageA.getByRole("switch", { name: /Share coarse region/i });
@@ -95,12 +99,16 @@ async function main() {
 
     // Test asynchronous "Leave a Message" burn-after-reading dead-drop across Tab A & Tab B
     await pageA.getByRole("button", { name: /Leave a Message/i }).click();
-    await pageA.getByLabel("Your anonymous note for a stranger").fill("Hope tomorrow treats you kindly.");
+    await pageA
+      .getByLabel("Your anonymous note for a stranger")
+      .fill("Hope tomorrow treats you kindly.");
     await pageA.getByRole("button", { name: "Seal & Exchange" }).click();
     await pageA.getByText(/Your note is sealed in RAM/).waitFor({ state: "visible" });
 
     await pageB.getByRole("button", { name: /Leave a Message/i }).click();
-    await pageB.getByLabel("Your anonymous note for a stranger").fill("Reading this at midnight, thank you.");
+    await pageB
+      .getByLabel("Your anonymous note for a stranger")
+      .fill("Reading this at midnight, thank you.");
     await pageB.getByRole("button", { name: "Seal & Exchange" }).click();
     await pageB.getByText("Hope tomorrow treats you kindly.").waitFor({ state: "visible" });
     await pageB.getByText(/Burned from vault/).waitFor({ state: "visible" });
@@ -112,7 +120,11 @@ async function main() {
     // Return both tabs to Landing; still ZERO WebSockets opened!
     await pageA.getByRole("button", { name: /Back/i }).click();
     await pageB.getByRole("button", { name: /Back/i }).click();
-    assert.equal(landingWebSockets, 0, `Expected 0 WebSockets after Notes flow, saw ${landingWebSockets}`);
+    assert.equal(
+      landingWebSockets,
+      0,
+      `Expected 0 WebSockets after Notes flow, saw ${landingWebSockets}`,
+    );
 
     // Start matching on both tabs
     await pageA.getByRole("button", { name: /Meet a Stranger/i }).click();
@@ -128,12 +140,14 @@ async function main() {
     ]);
 
     // Verify identical 4-emoji + 8-hex SAS fingerprint on both peers
-    const pillA = await pageA
-      .getByRole("button", { name: "Inspect end-to-end encryption details" })
-      .innerText();
-    const pillB = await pageB
-      .getByRole("button", { name: "Inspect end-to-end encryption details" })
-      .innerText();
+    const pillA =
+      (await pageA
+        .getByRole("button", { name: "Inspect end-to-end encryption details" })
+        .textContent()) ?? "";
+    const pillB =
+      (await pageB
+        .getByRole("button", { name: "Inspect end-to-end encryption details" })
+        .textContent()) ?? "";
     const hexRe = /[0-9A-F]{4}-[0-9A-F]{4}/;
     const hexA = pillA.match(hexRe)?.[0];
     const hexB = pillB.match(hexRe)?.[0];
@@ -151,7 +165,9 @@ async function main() {
 
     // Send encrypted message A -> B and verify receipt + delivered checkmark
     await composerA.press("Enter");
-    await pageB.getByText("Hello from across the dark.").waitFor({ state: "visible", timeout: 5000 });
+    await pageB
+      .getByText("Hello from across the dark.")
+      .waitFor({ state: "visible", timeout: 5000 });
     await pageA
       .getByLabel("Delivered and decrypted by stranger")
       .waitFor({ state: "visible", timeout: 5000 });
@@ -197,10 +213,16 @@ async function main() {
     );
     assert.equal(adminStorageCount, 0, "Expected zero browser storage writes on /admin");
 
-    assert.deepEqual(thirdPartyRequests, [], `Unexpected third-party requests: ${thirdPartyRequests}`);
+    assert.deepEqual(
+      thirdPartyRequests,
+      [],
+      `Unexpected third-party requests: ${thirdPartyRequests}`,
+    );
     assert.deepEqual(consoleErrors, [], `Unexpected console errors: ${consoleErrors}`);
 
-    console.log(`[e2e] PASS — Verified real 2-tab WebRTC P2P E2E chat (SAS ${hexA}), signaling drop-off, /admin metrics, zero 3rd-party requests, and zero storage.`);
+    console.log(
+      `[e2e] PASS — Verified real 2-tab WebRTC P2P E2E chat (SAS ${hexA}), signaling drop-off, /admin metrics, zero 3rd-party requests, and zero storage.`,
+    );
   } finally {
     await browser.close();
     serverProc.kill("SIGTERM");

@@ -74,6 +74,7 @@ pnpm test:e2e
 
 ## Community & Security
 
+- **Architecture & Protocol Spec**: See [ARCHITECTURE.md](ARCHITECTURE.md)
 - **Contributing**: See [CONTRIBUTING.md](CONTRIBUTING.md)
 - **Security & Threat Model**: See [SECURITY.md](SECURITY.md) — please report vulnerabilities privately via [GitHub Security Advisories](https://github.com/pungoyal/vesper/security/advisories/new)
 - **Code of Conduct**: See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)

@@ -12,6 +12,8 @@ CHANGELOG.md
 CONTRIBUTING.md
 CODE_OF_CONDUCT.md
 SECURITY.md
+ARCHITECTURE.md
+biome.json
 docs
 coverage
 e2e

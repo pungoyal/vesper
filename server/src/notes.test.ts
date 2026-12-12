@@ -7,7 +7,10 @@ describe("DeadDropVault", () => {
     const vault = new DeadDropVault(() => now);
 
     // First stranger drops into empty vault -> gets null back, note stored
-    const first = vault.exchange({ text: "To whoever reads this at 2 AM: breathe.", atmosphere: null });
+    const first = vault.exchange({
+      text: "To whoever reads this at 2 AM: breathe.",
+      atmosphere: null,
+    });
     expect(first.duplicate).toBe(false);
     expect(first.received).toBeNull();
     expect(first.receiptId).toMatch(/^[0-9a-f]{24}$/);
@@ -63,12 +66,16 @@ describe("DeadDropVault", () => {
     expect(sanitizeNoteText("  hello\r\nworld\x00  ")).toBe("hello\nworld");
     expect(sanitizeNoteText("   ")).toBeNull();
     expect(sanitizeNoteText("x".repeat(601))).toBeNull();
-    expect(sanitizeNoteAtmosphere({ region: "India", localTime: "~03:00", vibe: "Late night" })).toEqual({
+    expect(
+      sanitizeNoteAtmosphere({ region: "India", localTime: "~03:00", vibe: "Late night" }),
+    ).toEqual({
       region: "India",
       localTime: "~03:00",
       vibe: "Late night",
     });
-    expect(sanitizeNoteAtmosphere({ region: "<img/>", localTime: "~03:00", vibe: "Late night" })).toEqual({
+    expect(
+      sanitizeNoteAtmosphere({ region: "<img/>", localTime: "~03:00", vibe: "Late night" }),
+    ).toEqual({
       region: null,
       localTime: "~03:00",
       vibe: "Late night",

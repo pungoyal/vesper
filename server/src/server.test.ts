@@ -107,7 +107,9 @@ describe("Vesper HTTP & WebSocket Server", () => {
 
     // Opaque SDP relay from Bob -> Alice
     const relayP = waitForMessage(alice, (m) => m.type === "signal");
-    bob.send(JSON.stringify({ type: "signal", payload: { description: { type: "offer", sdp: "v=0" } } }));
+    bob.send(
+      JSON.stringify({ type: "signal", payload: { description: { type: "offer", sdp: "v=0" } } }),
+    );
     expect(await relayP).toEqual({
       type: "signal",
       payload: { description: { type: "offer", sdp: "v=0" } },

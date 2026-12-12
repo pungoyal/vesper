@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
-import http from "node:http";
 import fs from "node:fs";
+import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocket, WebSocketServer } from "ws";
@@ -88,7 +88,11 @@ const MAX_NOTE_BODY_BYTES = 4 * 1024;
 const NOTES_RATE_BURST = 30;
 const NOTES_RATE_REFILL_PER_SEC = 4;
 
-function consumeToken(bucket: TokenBucket, burst = RATE_BURST, refill = RATE_REFILL_PER_SEC): boolean {
+function consumeToken(
+  bucket: TokenBucket,
+  burst = RATE_BURST,
+  refill = RATE_REFILL_PER_SEC,
+): boolean {
   const now = Date.now();
   const elapsed = (now - bucket.lastRefill) / 1000;
   bucket.tokens = Math.min(burst, bucket.tokens + elapsed * refill);
@@ -119,7 +123,10 @@ function isAllowedOrigin(req: http.IncomingMessage): boolean {
   }
 }
 
-function readJsonBody(req: http.IncomingMessage, maxBytes: number): Promise<Record<string, unknown> | null> {
+function readJsonBody(
+  req: http.IncomingMessage,
+  maxBytes: number,
+): Promise<Record<string, unknown> | null> {
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
     let total = 0;
@@ -240,25 +247,38 @@ export function createVesperServer(options?: { maxConnections?: number; adminTok
     // Asynchronous Dead-Drop note exchange & draw (POST only, same-origin, zero-PII RAM vault)
     if (urlPath === "/api/notes/exchange" || urlPath === "/api/notes/draw") {
       if (method !== "POST") {
-        res.writeHead(405, { Allow: "POST", "Content-Type": "application/json; charset=utf-8", ...NO_STORE_HEADERS });
+        res.writeHead(405, {
+          Allow: "POST",
+          "Content-Type": "application/json; charset=utf-8",
+          ...NO_STORE_HEADERS,
+        });
         res.end(JSON.stringify({ error: "Method not allowed" }));
         return;
       }
       if (!isAllowedOrigin(req)) {
-        res.writeHead(403, { "Content-Type": "application/json; charset=utf-8", ...NO_STORE_HEADERS });
+        res.writeHead(403, {
+          "Content-Type": "application/json; charset=utf-8",
+          ...NO_STORE_HEADERS,
+        });
         res.end(JSON.stringify({ error: "Forbidden origin" }));
         return;
       }
       if (!consumeToken(notesBucket, NOTES_RATE_BURST, NOTES_RATE_REFILL_PER_SEC)) {
         metrics.recordRateLimited();
-        res.writeHead(429, { "Content-Type": "application/json; charset=utf-8", ...NO_STORE_HEADERS });
+        res.writeHead(429, {
+          "Content-Type": "application/json; charset=utf-8",
+          ...NO_STORE_HEADERS,
+        });
         res.end(JSON.stringify({ error: "Vault is busy. Please wait a moment." }));
         return;
       }
 
       const body = await readJsonBody(req, MAX_NOTE_BODY_BYTES);
       if (!body) {
-        res.writeHead(400, { "Content-Type": "application/json; charset=utf-8", ...NO_STORE_HEADERS });
+        res.writeHead(400, {
+          "Content-Type": "application/json; charset=utf-8",
+          ...NO_STORE_HEADERS,
+        });
         res.end(JSON.stringify({ error: "Invalid request payload" }));
         return;
       }
@@ -268,14 +288,20 @@ export function createVesperServer(options?: { maxConnections?: number; adminTok
       if (urlPath === "/api/notes/draw") {
         const note = vault.draw(excludeIds);
         if (note) metrics.recordNoteRead();
-        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...NO_STORE_HEADERS });
+        res.writeHead(200, {
+          "Content-Type": "application/json; charset=utf-8",
+          ...NO_STORE_HEADERS,
+        });
         res.end(JSON.stringify({ note }));
         return;
       }
 
       const text = sanitizeNoteText(body.text);
       if (!text) {
-        res.writeHead(400, { "Content-Type": "application/json; charset=utf-8", ...NO_STORE_HEADERS });
+        res.writeHead(400, {
+          "Content-Type": "application/json; charset=utf-8",
+          ...NO_STORE_HEADERS,
+        });
         res.end(JSON.stringify({ error: "Note must be between 1 and 600 characters." }));
         return;
       }
@@ -283,27 +309,48 @@ export function createVesperServer(options?: { maxConnections?: number; adminTok
       const atmosphere = sanitizeNoteAtmosphere(body.atmosphere);
       const result = vault.exchange({ text, atmosphere }, excludeIds);
       if (result.duplicate) {
-        res.writeHead(409, { "Content-Type": "application/json; charset=utf-8", ...NO_STORE_HEADERS });
-        res.end(JSON.stringify({ error: "An identical note was just left. Try writing something unique." }));
+        res.writeHead(409, {
+          "Content-Type": "application/json; charset=utf-8",
+          ...NO_STORE_HEADERS,
+        });
+        res.end(
+          JSON.stringify({
+            error: "An identical note was just left. Try writing something unique.",
+          }),
+        );
         return;
       }
 
       metrics.recordNoteDropped();
       if (result.received) metrics.recordNoteRead();
-      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...NO_STORE_HEADERS });
+      res.writeHead(200, {
+        "Content-Type": "application/json; charset=utf-8",
+        ...NO_STORE_HEADERS,
+      });
       res.end(JSON.stringify({ receiptId: result.receiptId, received: result.received }));
       return;
     }
 
     if (method !== "GET" && method !== "HEAD") {
-      res.writeHead(405, { Allow: "GET, HEAD", "Content-Type": "text/plain; charset=utf-8", ...NO_STORE_HEADERS });
+      res.writeHead(405, {
+        Allow: "GET, HEAD",
+        "Content-Type": "text/plain; charset=utf-8",
+        ...NO_STORE_HEADERS,
+      });
       res.end("Method not allowed");
       return;
     }
 
     if (urlPath === "/health") {
-      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...NO_STORE_HEADERS });
-      res.end(method === "HEAD" ? undefined : JSON.stringify({ ok: true, revision: process.env.BUILD_SHA ?? "dev" }));
+      res.writeHead(200, {
+        "Content-Type": "application/json; charset=utf-8",
+        ...NO_STORE_HEADERS,
+      });
+      res.end(
+        method === "HEAD"
+          ? undefined
+          : JSON.stringify({ ok: true, revision: process.env.BUILD_SHA ?? "dev" }),
+      );
       return;
     }
 
@@ -322,7 +369,10 @@ export function createVesperServer(options?: { maxConnections?: number; adminTok
     }
 
     if (urlPath === "/ice") {
-      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...NO_STORE_HEADERS });
+      res.writeHead(200, {
+        "Content-Type": "application/json; charset=utf-8",
+        ...NO_STORE_HEADERS,
+      });
       res.end(method === "HEAD" ? undefined : JSON.stringify({ iceServers: getIceServers() }));
       return;
     }
@@ -353,8 +403,7 @@ export function createVesperServer(options?: { maxConnections?: number; adminTok
       const match = /^Bearer\s+(.+)$/i.exec(authHeader);
       const candidate = match?.[1]?.trim() ?? "";
       const valid =
-        candidate.length > 0 &&
-        crypto.timingSafeEqual(sha256(candidate), adminTokenDigest);
+        candidate.length > 0 && crypto.timingSafeEqual(sha256(candidate), adminTokenDigest);
 
       if (!valid) {
         adminAuthFailures.push(now);

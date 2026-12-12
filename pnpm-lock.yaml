@@ -186,7 +186,7 @@ importers:
   .:
     devDependencies:
       '@biomejs/biome':
-        specifier: ^2.6.10
+        specifier: 2.6.10
         version: 2.6.10
       playwright:
         specifier: 1.66.0

@@ -89,12 +89,14 @@ async function main() {
 
     const ctxA = await browser.newContext({
       viewport: { width: 1280, height: 800 },
+      locale: "en-US",
       timezoneId: "Europe/Berlin",
     });
     const ctxB = await browser.newContext({
       viewport: { width: 375, height: 812 },
       isMobile: true,
       hasTouch: true,
+      locale: "en-US",
       timezoneId: "Asia/Tokyo",
     });
     const pageA = await ctxA.newPage();
@@ -282,6 +284,47 @@ async function main() {
       () => localStorage.length + sessionStorage.length + document.cookie.length,
     );
     assert.equal(adminStorageCount, 0, "Expected zero browser storage writes on /admin");
+
+    // Verify automatic browser language inference (ja-JP) & manual switch to RTL Arabic (ar) on mobile
+    const ctxI18n = await browser.newContext({
+      viewport: { width: 375, height: 812 },
+      isMobile: true,
+      hasTouch: true,
+      locale: "ja-JP",
+      timezoneId: "Asia/Tokyo",
+    });
+    const pageI18n = await ctxI18n.newPage();
+    pageI18n.on("request", (req) => {
+      const url = req.url();
+      if (!url.startsWith(baseUrl) && !url.startsWith("data:") && !url.startsWith("blob:")) {
+        thirdPartyRequests.push(url);
+      }
+    });
+    pageI18n.on("pageerror", (err) => consoleErrors.push(err.message));
+
+    await pageI18n.goto(baseUrl, { waitUntil: "networkidle" });
+    await pageI18n.waitForFunction(() => document.documentElement.lang === "ja", undefined, {
+      timeout: 5000,
+    });
+    assert.equal(await pageI18n.evaluate(() => document.documentElement.dir), "ltr");
+    await assertResponsive(pageI18n, "mobile:ja-inferred", true);
+
+    // Switch language via searchable LanguagePicker to Arabic (RTL)
+    await pageI18n.locator("button[aria-haspopup='dialog']").click();
+    await assertResponsive(pageI18n, "mobile:language-picker", true);
+    await pageI18n.locator("input[type='search']").fill("Arabic");
+    await pageI18n.getByText("العربية").click();
+    await pageI18n.waitForFunction(
+      () => document.documentElement.lang === "ar" && document.documentElement.dir === "rtl",
+      undefined,
+      { timeout: 5000 },
+    );
+    await assertResponsive(pageI18n, "mobile:ar-rtl", true);
+    const i18nStorageCount = await pageI18n.evaluate(
+      () => localStorage.length + sessionStorage.length + document.cookie.length,
+    );
+    assert.equal(i18nStorageCount, 0, "Expected zero browser storage writes after language switch");
+    await ctxI18n.close();
 
     assert.deepEqual(
       thirdPartyRequests,

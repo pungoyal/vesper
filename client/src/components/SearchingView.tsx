@@ -1,5 +1,7 @@
 import { CheckCircle2, Circle, Loader2 } from "lucide-react";
 import { useEffect } from "react";
+import { useI18n } from "../i18n";
+import type { TranslationKey } from "../i18n/en";
 import type { SessionPhase } from "../p2p/protocol";
 import { TopBar } from "./TopBar";
 
@@ -8,7 +10,7 @@ interface SearchingViewProps {
   matchingCount: number;
   poolReachable: boolean;
   soundEnabled: boolean;
-  statusNote: string | null;
+  statusNote: TranslationKey | null;
   modalOpen: boolean;
   onToggleSound: () => void;
   onOpenSecurity: () => void;
@@ -52,6 +54,8 @@ export function SearchingView({
   onOpenSecurity,
   onCancel,
 }: SearchingViewProps) {
+  const { meta, t } = useI18n();
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (modalOpen) return;
@@ -71,10 +75,10 @@ export function SearchingView({
 
   const headline =
     phase === "handshaking"
-      ? "Verifying encryption…"
+      ? t("searchingHeadlineHandshaking")
       : phase === "connecting"
-        ? "Opening P2P tunnel…"
-        : "Finding a stranger…";
+        ? t("searchingHeadlineConnecting")
+        : t("searchingHeadlineWaiting");
 
   return (
     <div className="min-h-dvh flex flex-col justify-between bg-[#090A0D] text-[#F3F2EE] animate-fade-in">
@@ -114,19 +118,23 @@ export function SearchingView({
           </h1>
 
           {/* Live 3-step cryptographic choreography */}
-          <div className="w-full max-w-[330px] flex flex-col items-start gap-3.5 mb-8 text-left">
+          <div className="w-full max-w-[340px] flex flex-col items-start gap-3.5 mb-5 text-start">
             <StepRow
-              label={
-                phase === "waiting" ? "Waiting in anonymous pool" : "Matched in anonymous pool"
-              }
+              label={phase === "waiting" ? t("searchingStep1Waiting") : t("searchingStep1Matched")}
               state={step1}
             />
-            <StepRow label="Negotiating direct WebRTC P2P tunnel" state={step2} />
-            <StepRow label="Exchanging ephemeral ECDH keys" state={step3} />
+            <StepRow label={t("searchingStep2")} state={step2} />
+            <StepRow label={t("searchingStep3")} state={step3} />
           </div>
 
+          {phase === "waiting" && (
+            <p className="font-mono text-[11px] text-[#666B77] mb-5 max-w-sm">
+              {t("searchingLangPref", { lang: meta.name })}
+            </p>
+          )}
+
           {statusNote && (
-            <p className="font-mono text-[11px] text-[#8A8F9B] mb-6 max-w-sm">{statusNote}</p>
+            <p className="font-mono text-[11px] text-[#8A8F9B] mb-6 max-w-sm">{t(statusNote)}</p>
           )}
 
           <button
@@ -134,7 +142,7 @@ export function SearchingView({
             onClick={onCancel}
             className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-transparent border border-white/[0.1] hover:border-white/[0.2] hover:bg-[#12141A] text-[#8A8F9B] hover:text-[#F3F2EE] transition-all duration-200 active:scale-95 cursor-pointer"
           >
-            <span className="text-[14px]">Cancel</span>
+            <span className="text-[14px]">{t("cancelButton")}</span>
             <kbd className="px-1.5 py-0.5 rounded bg-[#16181F] text-[#8A8F9B]/80 font-mono text-[11px] border border-white/[0.08]">
               Esc
             </kbd>
@@ -144,13 +152,13 @@ export function SearchingView({
 
       <footer className="w-full shrink-0 border-t border-white/[0.05] bg-[#0B0C10]/60 pb-[env(safe-area-inset-bottom)]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-3 text-[12px] text-[#666B77]">
-          <span>Vesper · End-to-end encrypted P2P</span>
+          <span>{t("searchingFooterBrand")}</span>
           <button
             type="button"
             onClick={onOpenSecurity}
             className="font-mono text-[11px] text-[#8A8F9B] hover:text-[#F3F2EE] transition-colors cursor-pointer shrink-0"
           >
-            How it works
+            {t("howItWorks")}
           </button>
         </div>
       </footer>

@@ -81,4 +81,22 @@ describe("DeadDropVault", () => {
       vibe: "Late night",
     });
   });
+
+  it("prefers unread notes in the same language and falls back to any language", () => {
+    const vault = new DeadDropVault();
+    const first = vault.exchange({ text: "Hello in English", atmosphere: null }, undefined, "en");
+    // Exclude first note's receiptId so both notes remain in the vault simultaneously
+    vault.exchange(
+      { text: "こんにちは日本語", atmosphere: null },
+      new Set([first.receiptId]),
+      "ja",
+    );
+
+    const drawnJa = vault.draw(undefined, "ja");
+    expect(drawnJa?.text).toBe("こんにちは日本語");
+
+    const drawnFallback = vault.draw(undefined, "hi");
+    expect(drawnFallback?.text).toBe("Hello in English");
+    vault.destroy();
+  });
 });

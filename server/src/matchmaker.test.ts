@@ -135,4 +135,40 @@ describe("Matchmaker", () => {
 
     expect(bob.messages.some((m) => m.type === "peer_left")).toBe(false);
   });
+
+  it("prefers same-language strangers immediately during the grace window and falls back after", () => {
+    let now = 1_000;
+    const mm = new Matchmaker({}, { sameLangGraceMs: 4_000, nowFn: () => now });
+    const ja1 = createMockPeer();
+    const en1 = createMockPeer();
+    const ja2 = createMockPeer();
+    const fr1 = createMockPeer();
+    for (const p of [ja1, en1, ja2, fr1]) mm.register(p);
+
+    // ja1 waits; en1 joins 1s later — held in grace window instead of pairing cross-language immediately
+    mm.join(ja1, "ja");
+    now += 1_000;
+    mm.join(en1, "en");
+    expect(ja1.messages.at(-1)).toEqual({ type: "waiting" });
+    expect(en1.messages.at(-1)).toEqual({ type: "waiting" });
+    expect(mm.waitingCount).toBe(2);
+
+    // ja2 joins 1s later — immediately matches ja1 (not en1!)
+    now += 1_000;
+    mm.join(ja2, "ja");
+    expect(ja1.messages.at(-1)).toEqual({ type: "matched", polite: true });
+    expect(ja2.messages.at(-1)).toEqual({ type: "matched", polite: false });
+    expect(en1.messages.at(-1)).toEqual({ type: "waiting" });
+
+    // fr1 joins while en1 is still within its 4s grace window -> waits briefly
+    now += 1_000;
+    mm.join(fr1, "fr");
+    expect(fr1.messages.at(-1)).toEqual({ type: "waiting" });
+
+    // Once en1's 4s grace window elapses, flushFallbacks pairs en1 & fr1 with zero starvation
+    now += 3_000;
+    expect(mm.flushFallbacks()).toBe(1);
+    expect(en1.messages.at(-1)).toEqual({ type: "matched", polite: true });
+    expect(fr1.messages.at(-1)).toEqual({ type: "matched", polite: false });
+  });
 });

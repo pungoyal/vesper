@@ -1,12 +1,15 @@
 import { ArrowLeft, ArrowRight, Feather, Flame, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { chimes } from "../audio/chimes";
+import { useI18n } from "../i18n";
+import { translateCoarseAge, translateVibe } from "../i18n/helpers";
 import {
   buildLocalAtmosphere,
   formatAtmosphere,
   type StrangerAtmosphere,
   sanitizeAtmosphere,
 } from "../p2p/atmosphere";
+import { LanguagePicker } from "./LanguagePicker";
 
 interface RevealedNote {
   text: string;
@@ -31,6 +34,7 @@ export function NotesView({
   onBack,
   onStartChat,
 }: NotesViewProps) {
+  const { locale, t } = useI18n();
   const [draft, setDraft] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [burning, setBurning] = useState(false);
@@ -77,6 +81,7 @@ export function NotesView({
           text,
           atmosphere: shareAtmosphere ? buildLocalAtmosphere() : null,
           excludeIds: myReceiptIds,
+          lang: locale,
         }),
       });
 
@@ -87,7 +92,7 @@ export function NotesView({
       };
 
       if (!res.ok) {
-        setError(data.error ?? "Could not seal note right now.");
+        setError(data.error ?? t("notesErrorSeal"));
         return;
       }
 
@@ -108,12 +113,10 @@ export function NotesView({
         });
       } else {
         setRevealed(null);
-        setEmptyVaultNotice(
-          "Your note is sealed in RAM for the next stranger. No unread notes were waiting in the vault yet.",
-        );
+        setEmptyVaultNotice(t("notesEmptyAfterSeal"));
       }
     } catch {
-      setError("Network error while reaching the vault.");
+      setError(t("notesErrorNetwork"));
     } finally {
       setSubmitting(false);
     }
@@ -131,7 +134,7 @@ export function NotesView({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         cache: "no-store",
-        body: JSON.stringify({ excludeIds: myReceiptIds }),
+        body: JSON.stringify({ excludeIds: myReceiptIds, lang: locale }),
       });
 
       const data = (await res.json()) as {
@@ -140,7 +143,7 @@ export function NotesView({
       };
 
       if (!res.ok) {
-        setError(data.error ?? "Could not draw a note right now.");
+        setError(data.error ?? t("notesErrorDraw"));
         return;
       }
 
@@ -154,12 +157,10 @@ export function NotesView({
         });
       } else {
         setRevealed(null);
-        setEmptyVaultNotice(
-          "No unread stranger notes are waiting right now — be the first to leave one in the dark.",
-        );
+        setEmptyVaultNotice(t("notesEmptyVault"));
       }
     } catch {
-      setError("Network error while reaching the vault.");
+      setError(t("notesErrorNetwork"));
     } finally {
       setSubmitting(false);
     }
@@ -176,20 +177,22 @@ export function NotesView({
     }, 240);
   };
 
-  const revealedAtmo = revealed?.atmosphere ? formatAtmosphere(revealed.atmosphere) : null;
+  const revealedAtmo = revealed?.atmosphere
+    ? formatAtmosphere(revealed.atmosphere, locale, (v) => translateVibe(v, t))
+    : null;
 
   return (
     <div className="min-h-dvh flex flex-col justify-between bg-[#090A0D] text-[#F3F2EE] animate-fade-in">
       {/* Unified Floating Pill Header */}
       <header className="w-full shrink-0 z-20 px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pt-4 pb-1">
-        <div className="max-w-5xl mx-auto flex items-center justify-between gap-2 sm:gap-3 bg-[#12141A]/80 backdrop-blur-md border border-white/[0.07] rounded-full px-3.5 sm:px-5 py-2 sm:py-2.5">
+        <div className="max-w-5xl mx-auto flex items-center justify-between gap-2 sm:gap-3 bg-[#12141A]/80 backdrop-blur-md border border-white/[0.07] rounded-full px-3 sm:px-5 py-2 sm:py-2.5">
           <button
             type="button"
             onClick={onBack}
             className="inline-flex items-center gap-1.5 sm:gap-2 text-[13px] text-[#8A8F9B] hover:text-[#F3F2EE] transition-colors cursor-pointer shrink-0 py-0.5"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back</span>
+            <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-180" />
+            <span>{t("backButton")}</span>
             <kbd className="hidden sm:inline-flex px-1.5 py-0.5 rounded bg-[#1A1D26] font-mono text-[10px] text-[#8A8F9B] border border-white/[0.06]">
               Esc
             </kbd>
@@ -200,15 +203,21 @@ export function NotesView({
               vesper
             </span>
             <span className="hidden sm:inline text-[#666B77]">·</span>
-            <span className="hidden sm:inline font-mono text-[11px] text-[#8A8F9B]">dead-drop</span>
+            <span className="hidden sm:inline font-mono text-[11px] text-[#8A8F9B]">
+              {t("deadDropTag")}
+            </span>
           </div>
 
-          <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-[#34D399]/[0.08] border border-[#34D399]/25 whitespace-nowrap shrink-0">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#34D399] vesper-emerald-glow shrink-0" />
-            <span className="font-mono text-[10px] sm:text-[11px] text-[#34D399] tracking-[0.04em]">
-              <span className="hidden md:inline">RAM AES-256 · BURN ON READ · 24H TTL</span>
-              <span className="md:hidden">BURN ON READ</span>
-            </span>
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <LanguagePicker compact />
+
+            <div className="hidden sm:inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-[#34D399]/[0.08] border border-[#34D399]/25 whitespace-nowrap shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#34D399] vesper-emerald-glow shrink-0" />
+              <span className="font-mono text-[10px] sm:text-[11px] text-[#34D399] tracking-[0.04em]">
+                <span className="hidden md:inline">{t("notesBadgeFull")}</span>
+                <span className="md:hidden">{t("notesBadgeShort")}</span>
+              </span>
+            </div>
           </div>
         </div>
       </header>
@@ -221,11 +230,9 @@ export function NotesView({
             <div className="flex flex-col gap-5">
               <div className="flex flex-col gap-2">
                 <h1 className="font-serif text-[28px] sm:text-[34px] leading-[1.16] tracking-[-0.015em] text-[#F3F2EE]">
-                  Leave a note in the dark.
+                  {t("notesTitle")}
                 </h1>
-                <p className="text-[14px] leading-[1.6] text-[#8A8F9B]">
-                  Encrypted in RAM. Read once by a random stranger, then burned forever.
-                </p>
+                <p className="text-[14px] leading-[1.6] text-[#8A8F9B]">{t("notesSubtitle")}</p>
               </div>
 
               <form id="dead-drop-form" onSubmit={handleExchange} className="flex flex-col gap-4">
@@ -241,11 +248,12 @@ export function NotesView({
                         void handleExchange();
                       }
                     }}
-                    placeholder="Write something honest for whoever wanders in next…"
-                    aria-label="Your anonymous note for a stranger"
+                    placeholder={t("notesPlaceholder")}
+                    aria-label={t("notesTextareaAria")}
+                    dir="auto"
                     className="w-full rounded-xl bg-[#0D0E12] border border-white/[0.08] focus:border-[#E6A960]/50 outline-none resize-none p-4 pb-8 text-[16px] leading-[1.6] text-[#F3F2EE] placeholder:text-[#666B77] transition-colors vesper-scroll"
                   />
-                  <span className="absolute bottom-3 right-3.5 font-mono text-[11px] text-[#666B77] tabular-nums">
+                  <span className="absolute bottom-3 end-3.5 font-mono text-[11px] text-[#666B77] tabular-nums">
                     {draft.length}/{MAX_NOTE_CHARS}
                   </span>
                 </div>
@@ -263,14 +271,18 @@ export function NotesView({
                     }`}
                   >
                     <span
-                      className={`w-1.5 h-1.5 rounded-full ${
+                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                         shareAtmosphere ? "bg-[#E6A960]" : "bg-[#666B77]"
                       }`}
                     />
-                    <span>Attach coarse vibe: {shareAtmosphere ? "On" : "Off"}</span>
+                    <span>
+                      {t("notesAttachVibe", {
+                        state: shareAtmosphere ? t("stateOn") : t("stateOff"),
+                      })}
+                    </span>
                   </button>
 
-                  <span className="hidden sm:inline font-mono text-[10px] text-[#666B77]">
+                  <span className="hidden sm:inline font-mono text-[10px] text-[#666B77]" dir="ltr">
                     ⌘/Ctrl + Enter
                   </span>
                 </div>
@@ -290,8 +302,8 @@ export function NotesView({
                 disabled={submitting || draft.trim().length === 0}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 sm:py-2.5 rounded-full bg-[#E6A960] hover:bg-[#F4BE7C] disabled:bg-[#1E212B] disabled:text-[#666B77] text-[#090A0D] text-[14px] font-medium transition-all active:scale-[0.98] cursor-pointer disabled:cursor-default"
               >
-                <Feather className="w-3.5 h-3.5" />
-                <span>{submitting ? "Sealing…" : "Seal & Exchange"}</span>
+                <Feather className="w-3.5 h-3.5 shrink-0" />
+                <span>{submitting ? t("notesSealing") : t("notesSealExchange")}</span>
               </button>
 
               <button
@@ -300,7 +312,7 @@ export function NotesView({
                 onClick={() => void handleDrawOnly()}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 sm:py-2.5 rounded-full border border-white/[0.1] hover:border-white/[0.2] text-[13px] text-[#8A8F9B] hover:text-[#F3F2EE] transition-colors cursor-pointer disabled:opacity-50"
               >
-                <span>Read a stranger&apos;s note</span>
+                <span>{t("notesReadStranger")}</span>
               </button>
             </div>
           </section>
@@ -316,14 +328,17 @@ export function NotesView({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[#E6A960]">
                     <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                    <span>Note from a stranger</span>
+                    <span>{t("notesFromStranger")}</span>
                   </span>
                   <span className="font-mono text-[11px] text-[#8A8F9B] whitespace-nowrap">
-                    {revealed.coarseAge}
+                    {translateCoarseAge(revealed.coarseAge, t)}
                   </span>
                 </div>
 
-                <blockquote className="font-serif text-[21px] sm:text-[26px] leading-[1.45] text-[#F3F2EE] whitespace-pre-wrap break-words [overflow-wrap:anywhere] py-1 sm:py-2">
+                <blockquote
+                  dir="auto"
+                  className="font-serif text-[21px] sm:text-[26px] leading-[1.45] text-[#F3F2EE] whitespace-pre-wrap break-words [overflow-wrap:anywhere] py-1 sm:py-2"
+                >
                   &ldquo;{revealed.text}&rdquo;
                 </blockquote>
               </div>
@@ -332,7 +347,7 @@ export function NotesView({
                 <div className="rounded-xl bg-[#0D0E12]/90 border border-white/[0.06] px-4 py-3.5 flex flex-col gap-2">
                   <div className="inline-flex items-center gap-2 font-mono text-[11px] text-[#34D399]">
                     <Flame className="w-3.5 h-3.5 shrink-0" />
-                    <span>Burned from vault · Visible only here</span>
+                    <span>{t("notesBurnedNotice")}</span>
                   </div>
                   {revealedAtmo && (
                     <span className="self-start px-2.5 py-0.5 rounded-full bg-[#E6A960]/[0.08] border border-[#E6A960]/25 font-mono text-[11px] text-[#E6A960]">
@@ -341,7 +356,7 @@ export function NotesView({
                   )}
                   {sealedNotice && (
                     <span className="font-mono text-[11px] text-[#8A8F9B]">
-                      Your note is sealed in RAM for the next stranger.
+                      {t("notesSealedNotice")}
                     </span>
                   )}
                 </div>
@@ -353,7 +368,7 @@ export function NotesView({
                     className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 sm:py-2.5 rounded-full border border-white/[0.09] hover:border-[#F87171]/40 hover:bg-[#F87171]/10 text-[13px] text-[#8A8F9B] hover:text-[#FCA5A5] transition-colors cursor-pointer active:scale-95"
                   >
                     <Flame className="w-3.5 h-3.5" />
-                    <span>Burn from Screen</span>
+                    <span>{t("notesBurnFromScreen")}</span>
                   </button>
 
                   <button
@@ -361,8 +376,8 @@ export function NotesView({
                     onClick={onStartChat}
                     className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 sm:py-2.5 rounded-full border border-white/[0.1] hover:border-[#E6A960]/45 hover:bg-[#E6A960]/[0.08] text-[13px] text-[#F3F2EE] transition-colors cursor-pointer active:scale-95"
                   >
-                    <span>Meet a Stranger Live</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-[#E6A960]" />
+                    <span>{t("notesMeetLive")}</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-[#E6A960] rtl:rotate-180" />
                   </button>
                 </div>
               </div>
@@ -376,7 +391,7 @@ export function NotesView({
               {emptyVaultNotice ? (
                 <div className="max-w-sm flex flex-col gap-2.5 animate-fade-in">
                   <h2 className="font-serif text-[22px] text-[#F3F2EE]">
-                    {sealedNotice ? "Sealed in the dark." : "The vault is quiet."}
+                    {sealedNotice ? t("notesSealedTitle") : t("notesQuietTitle")}
                   </h2>
                   <p className="text-[13px] leading-[1.6] text-[#8A8F9B]">{emptyVaultNotice}</p>
                   <button
@@ -384,18 +399,17 @@ export function NotesView({
                     onClick={onStartChat}
                     className="mt-2 self-center inline-flex items-center gap-2 px-4 py-2 rounded-full border border-white/[0.1] hover:border-[#E6A960]/45 text-[13px] text-[#C5C8D0] hover:text-[#F3F2EE] transition-colors cursor-pointer"
                   >
-                    <span>Meet a Stranger Live</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-[#E6A960]" />
+                    <span>{t("notesMeetLive")}</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-[#E6A960] rtl:rotate-180" />
                   </button>
                 </div>
               ) : (
                 <div className="max-w-xs flex flex-col gap-2">
                   <h2 className="font-serif italic text-[22px] text-[#F3F2EE]/85">
-                    A stranger&apos;s note appears here.
+                    {t("notesPlaceholderTitle")}
                   </h2>
                   <p className="text-[13px] leading-[1.6] text-[#666B77]">
-                    Seal a note on the left to exchange, or draw an unread note directly. Each note
-                    is burned from RAM the instant it&apos;s opened.
+                    {t("notesPlaceholderDesc")}
                   </p>
                 </div>
               )}
@@ -405,9 +419,9 @@ export function NotesView({
       </main>
 
       <footer className="w-full shrink-0 border-t border-white/[0.05] bg-[#0B0C10]/60 pb-[env(safe-area-inset-bottom)]">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 font-mono text-[11px] text-[#666B77] text-center sm:text-left">
-          <span>Zero disk · Zero accounts · Zero IPs · Self-delivery impossible</span>
-          <span>Unread notes auto-burn after 24h or restart</span>
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 font-mono text-[11px] text-[#666B77] text-center sm:text-start">
+          <span>{t("notesFooterLeft")}</span>
+          <span>{t("notesFooterRight")}</span>
         </div>
       </footer>
     </div>

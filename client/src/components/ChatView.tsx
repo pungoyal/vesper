@@ -13,6 +13,9 @@ import {
   VolumeX,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useI18n } from "../i18n";
+import type { TranslationKey } from "../i18n/en";
+import { translateVibe } from "../i18n/helpers";
 import { formatAtmosphere, type StrangerAtmosphere } from "../p2p/atmosphere";
 import type { ChatMessage, ConnectionTelemetry, SessionPhase } from "../p2p/protocol";
 import { CryptoInspector } from "./CryptoInspector";
@@ -23,7 +26,7 @@ interface ChatViewProps {
   strangerTyping: boolean;
   strangerAtmosphere: StrangerAtmosphere | null;
   telemetry: ConnectionTelemetry;
-  statusNote: string | null;
+  statusNote: TranslationKey | null;
   soundEnabled: boolean;
   verifiedByUser: boolean;
   onToggleSound: () => void;
@@ -35,7 +38,6 @@ interface ChatViewProps {
 }
 
 const MAX_MESSAGE_LENGTH = 2000;
-const BASE_TITLE = "vesper — private p2p stranger chat";
 
 function formatElapsed(startedAt: number | null, now: number): string {
   if (!startedAt) return "00:00";
@@ -45,8 +47,8 @@ function formatElapsed(startedAt: number | null, now: number): string {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
-function formatTime(ts: number): string {
-  return new Date(ts).toLocaleTimeString([], {
+function formatTime(ts: number, locale: string): string {
+  return new Date(ts).toLocaleTimeString(locale, {
     hour: "2-digit",
     minute: "2-digit",
   });
@@ -68,6 +70,7 @@ export function ChatView({
   onNextStranger,
   onBurn,
 }: ChatViewProps) {
+  const { locale, t } = useI18n();
   const [draft, setDraft] = useState("");
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -101,25 +104,25 @@ export function ChatView({
   useEffect(() => {
     const strangerCount = messages.filter((m) => m.sender === "stranger").length;
     if (strangerCount > lastStrangerCountRef.current && document.hidden) {
-      document.title = "• New message — vesper";
+      document.title = t("docTitleUnread");
     }
     lastStrangerCountRef.current = strangerCount;
-  }, [messages]);
+  }, [messages, t]);
 
   useEffect(() => {
     const clearTitle = () => {
       if (!document.hidden) {
-        document.title = BASE_TITLE;
+        document.title = t("docTitle");
       }
     };
     document.addEventListener("visibilitychange", clearTitle);
     window.addEventListener("focus", clearTitle);
     return () => {
-      document.title = BASE_TITLE;
+      document.title = t("docTitle");
       document.removeEventListener("visibilitychange", clearTitle);
       window.removeEventListener("focus", clearTitle);
     };
-  }, []);
+  }, [t]);
 
   // Live session timer
   useEffect(() => {
@@ -299,7 +302,9 @@ export function ChatView({
   };
 
   const elapsed = formatElapsed(telemetry.connectedAt, now);
-  const atmoLabel = strangerAtmosphere ? formatAtmosphere(strangerAtmosphere) : null;
+  const atmoLabel = strangerAtmosphere
+    ? formatAtmosphere(strangerAtmosphere, locale, (v) => translateVibe(v, t))
+    : null;
 
   return (
     <div
@@ -316,7 +321,7 @@ export function ChatView({
             <button
               type="button"
               onClick={handleBurnSmooth}
-              title="Burn session & return home"
+              title={t("burnHomeTitle")}
               className="flex items-center gap-1.5 sm:gap-2 cursor-pointer hover:opacity-85 transition-opacity shrink-0"
             >
               <span className="w-2 h-2 rounded-full bg-[#E6A960] vesper-ember-glow shrink-0" />
@@ -334,7 +339,7 @@ export function ChatView({
                 }`}
               />
               <span className="hidden md:inline font-mono text-[11px] text-[#8A8F9B] tabular-nums truncate">
-                {isConnected ? `Connected · ${elapsed}` : "Session ended"}
+                {isConnected ? t("connectedElapsed", { elapsed }) : t("sessionEnded")}
               </span>
             </div>
           </div>
@@ -344,7 +349,8 @@ export function ChatView({
             type="button"
             onClick={() => setInspectorOpen((prev) => !prev)}
             aria-expanded={inspectorOpen}
-            aria-label="Inspect end-to-end encryption details"
+            aria-label={t("inspectCryptoAria")}
+            dir="ltr"
             className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-full border transition-all duration-150 cursor-pointer active:scale-[0.98] whitespace-nowrap shrink-0 ${
               inspectorOpen
                 ? "bg-[#34D399]/18 border-[#34D399]/55 text-[#34D399]"
@@ -357,7 +363,7 @@ export function ChatView({
               <Lock className="w-3.5 h-3.5 shrink-0" />
             )}
             <span className="hidden lg:inline font-mono text-[11px] tracking-[0.02em]">
-              {verifiedByUser ? "Verified" : "E2E Verified"} ·
+              {verifiedByUser ? t("verifiedShort") : t("e2eVerifiedShort")} ·
             </span>
             <span className="text-[12.5px] sm:text-[13px] leading-none tracking-[0.08em] sm:tracking-[0.12em]">
               {fp ? fp.emojis.join(" ") : "····"}
@@ -375,8 +381,8 @@ export function ChatView({
               type="button"
               onClick={() => setPrivacyVeil((v) => !v)}
               aria-pressed={privacyVeil}
-              aria-label={privacyVeil ? "Disable privacy veil" : "Enable privacy veil"}
-              title={privacyVeil ? "Reveal messages" : "Blur messages (privacy veil)"}
+              aria-label={privacyVeil ? t("privacyVeilDisableAria") : t("privacyVeilEnableAria")}
+              title={privacyVeil ? t("privacyVeilRevealTitle") : t("privacyVeilBlurTitle")}
               className={`hidden sm:flex items-center justify-center w-8 h-8 rounded-full transition-colors duration-150 cursor-pointer active:scale-95 ${
                 privacyVeil
                   ? "text-[#E6A960] bg-[#E6A960]/12"
@@ -390,8 +396,8 @@ export function ChatView({
               type="button"
               onClick={onToggleSound}
               aria-pressed={soundEnabled}
-              aria-label={soundEnabled ? "Mute chimes" : "Enable chimes"}
-              title={soundEnabled ? "Sound on" : "Sound muted"}
+              aria-label={soundEnabled ? t("soundMuteAria") : t("soundEnableAria")}
+              title={soundEnabled ? t("soundOnTitle") : t("soundMutedTitle")}
               className="hidden sm:flex items-center justify-center w-8 h-8 rounded-full text-[#8A8F9B] hover:text-[#F3F2EE] hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer active:scale-95"
             >
               {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
@@ -401,8 +407,8 @@ export function ChatView({
               type="button"
               onClick={() => setShortcutsOpen((v) => !v)}
               aria-expanded={shortcutsOpen}
-              aria-label="Keyboard shortcuts"
-              title="Keyboard shortcuts"
+              aria-label={t("shortcutsAria")}
+              title={t("shortcutsAria")}
               className={`hidden md:flex items-center justify-center w-8 h-8 rounded-full transition-colors duration-150 cursor-pointer active:scale-95 ${
                 shortcutsOpen
                   ? "text-[#F3F2EE] bg-white/[0.08]"
@@ -415,7 +421,7 @@ export function ChatView({
             <button
               type="button"
               onClick={triggerNextAction}
-              className={`sm:ml-1 flex items-center gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-full border transition-all duration-150 active:scale-95 cursor-pointer whitespace-nowrap ${
+              className={`sm:ms-1 flex items-center gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-full border transition-all duration-150 active:scale-95 cursor-pointer whitespace-nowrap ${
                 confirmNext
                   ? "border-[#E6A960]/65 bg-[#E6A960]/15 text-[#F4BE7C]"
                   : "border-white/[0.1] text-[#C5C8D0] hover:text-[#F4BE7C] hover:border-[#E6A960]/45 hover:bg-[#E6A960]/[0.08]"
@@ -424,13 +430,13 @@ export function ChatView({
               <span className="text-[12.5px] sm:text-[13px] font-medium whitespace-nowrap">
                 {confirmNext ? (
                   <>
-                    <span className="hidden sm:inline">Confirm Next?</span>
-                    <span className="sm:hidden">Confirm?</span>
+                    <span className="hidden sm:inline">{t("confirmNextLong")}</span>
+                    <span className="sm:hidden">{t("confirmNextShort")}</span>
                   </>
                 ) : (
                   <>
-                    <span className="hidden sm:inline">Next Stranger</span>
-                    <span className="sm:hidden">Next</span>
+                    <span className="hidden sm:inline">{t("nextStranger")}</span>
+                    <span className="sm:hidden">{t("nextShort")}</span>
                   </>
                 )}
               </span>
@@ -462,15 +468,13 @@ export function ChatView({
             {/* Ephemeral Session Banner */}
             <div className="flex flex-col items-center gap-2 mb-7">
               <div className="px-4 py-1.5 rounded-full bg-[#12141A] border border-white/[0.07] font-mono text-[11px] text-[#8A8F9B] text-center">
-                <span className="hidden sm:inline">
-                  Direct P2P established · Signaling closed · Nothing is stored
-                </span>
-                <span className="sm:hidden">Direct P2P · Signaling closed</span>
+                <span className="hidden sm:inline">{t("bannerFull")}</span>
+                <span className="sm:hidden">{t("bannerShort")}</span>
               </div>
 
               {atmoLabel && (
                 <div className="px-3 py-1 rounded-full bg-[#E6A960]/[0.07] border border-[#E6A960]/20 font-mono text-[11px] text-[#E6A960]/90">
-                  Stranger · {atmoLabel}
+                  {t("strangerBanner", { atmo: atmoLabel })}
                 </div>
               )}
             </div>
@@ -479,11 +483,9 @@ export function ChatView({
             {messages.length === 0 && isConnected && (
               <div className="my-16 flex flex-col items-center text-center gap-2 animate-fade-in">
                 <p className="font-serif italic text-[22px] text-[#F3F2EE]/85">
-                  You&apos;re connected to a stranger.
+                  {t("chatEmptyTitle")}
                 </p>
-                <p className="text-[13px] text-[#666B77]">
-                  Say hello. Nobody else — not even Vesper — can read this.
-                </p>
+                <p className="text-[13px] text-[#666B77]">{t("chatEmptySub")}</p>
               </div>
             )}
 
@@ -498,8 +500,8 @@ export function ChatView({
                 next?.sender === msg.sender && next.timestamp - msg.timestamp < 90_000;
 
               const bubbleRounding = isMe
-                ? `${sameAsPrev ? "rounded-tr-md" : "rounded-tr-2xl"} ${sameAsNext ? "rounded-br-md" : "rounded-br-sm"} rounded-l-2xl`
-                : `${sameAsPrev ? "rounded-tl-md" : "rounded-tl-2xl"} ${sameAsNext ? "rounded-bl-md" : "rounded-bl-sm"} rounded-r-2xl`;
+                ? `${sameAsPrev ? "rounded-se-md" : "rounded-se-2xl"} ${sameAsNext ? "rounded-ee-md" : "rounded-ee-sm"} rounded-s-2xl`
+                : `${sameAsPrev ? "rounded-ss-md" : "rounded-ss-2xl"} ${sameAsNext ? "rounded-es-md" : "rounded-es-sm"} rounded-e-2xl`;
 
               return (
                 <div
@@ -509,6 +511,7 @@ export function ChatView({
                   } ${sameAsPrev ? "mt-1" : idx === 0 ? "mt-0" : "mt-5"}`}
                 >
                   <div
+                    dir="auto"
                     className={`max-w-full px-4 sm:px-5 py-3 sm:py-3.5 text-[15px] sm:text-[16px] leading-[1.6] text-[#F3F2EE] whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${bubbleRounding} ${
                       isMe
                         ? "bg-[#E6A960]/[0.09] border border-[#E6A960]/[0.24]"
@@ -521,16 +524,19 @@ export function ChatView({
                   {!sameAsNext && (
                     <div className="flex items-center gap-1.5 mt-1.5 px-1">
                       <span className="font-mono text-[11px] text-[#666B77] tabular-nums">
-                        {formatTime(msg.timestamp)}
+                        {formatTime(msg.timestamp, locale)}
                       </span>
                       {isMe &&
                         (msg.delivered ? (
                           <CheckCheck
                             className="w-3.5 h-3.5 text-[#34D399]"
-                            aria-label="Delivered and decrypted by stranger"
+                            aria-label={t("deliveredAria")}
                           />
                         ) : (
-                          <Check className="w-3.5 h-3.5 text-[#666B77]" aria-label="Sent" />
+                          <Check
+                            className="w-3.5 h-3.5 text-[#666B77]"
+                            aria-label={t("sentAria")}
+                          />
                         ))}
                     </div>
                   )}
@@ -546,7 +552,7 @@ export function ChatView({
                   <span className="w-1.5 h-1.5 rounded-full bg-[#8A8F9B] animate-dot-2" />
                   <span className="w-1.5 h-1.5 rounded-full bg-[#8A8F9B] animate-dot-3" />
                 </div>
-                <span className="text-[13px] italic text-[#8A8F9B]">Stranger is typing…</span>
+                <span className="text-[13px] italic text-[#8A8F9B]">{t("strangerTyping")}</span>
               </div>
             )}
 
@@ -554,7 +560,7 @@ export function ChatView({
             {!isConnected && (
               <div className="mt-8 mb-4 flex flex-col items-center gap-3 animate-fade-in">
                 <div className="px-4 py-2 rounded-full bg-[#12141A] border border-white/[0.08] font-mono text-[11px] text-[#8A8F9B] text-center">
-                  {statusNote ?? "Stranger disconnected · Ephemeral keys destroyed"}
+                  {t(statusNote ?? "defaultDisconnectNote")}
                 </div>
               </div>
             )}
@@ -569,8 +575,8 @@ export function ChatView({
               onClick={() => setPrivacyVeil(false)}
               className="flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-[#12141A]/95 border border-white/[0.12] hover:border-[#E6A960]/45 text-[13px] text-[#F3F2EE] shadow-xl cursor-pointer transition-colors"
             >
-              <EyeOff className="w-4 h-4 text-[#E6A960]" />
-              <span>Privacy veil active · Click or press Esc to reveal</span>
+              <EyeOff className="w-4 h-4 text-[#E6A960] shrink-0" />
+              <span>{t("privacyVeilActive")}</span>
             </button>
           </div>
         )}
@@ -583,7 +589,7 @@ export function ChatView({
             className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#16181F]/95 border border-white/[0.12] text-[12px] text-[#F3F2EE] hover:border-[#E6A960]/40 transition-colors cursor-pointer shadow-lg animate-fade-in"
           >
             <ArrowDown className="w-3.5 h-3.5 text-[#E6A960]" />
-            <span>Latest messages</span>
+            <span>{t("latestMessages")}</span>
           </button>
         )}
       </main>
@@ -614,21 +620,24 @@ export function ChatView({
           />
           <aside
             role="dialog"
-            aria-label="Keyboard shortcuts"
-            className="fixed z-40 right-6 top-[76px] w-64 rounded-2xl bg-[#16181F]/95 backdrop-blur-xl border border-white/[0.1] p-4 flex flex-col gap-2.5 shadow-2xl animate-panel-in"
+            aria-label={t("shortcutsAria")}
+            className="fixed z-40 end-6 top-[76px] w-64 rounded-2xl bg-[#16181F]/95 backdrop-blur-xl border border-white/[0.1] p-4 flex flex-col gap-2.5 shadow-2xl animate-panel-in"
           >
             <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#666B77]">
-              Keyboard Shortcuts
+              {t("shortcutsHeading")}
             </span>
             {[
-              ["Send message", "Enter"],
-              ["New line", "Shift + Enter"],
-              ["Next stranger", "Esc ×2"],
-              ["Close overlay", "Esc"],
+              [t("shortcutSend"), "Enter"],
+              [t("shortcutNewline"), "Shift + Enter"],
+              [t("shortcutNext"), "Esc ×2"],
+              [t("shortcutClose"), "Esc"],
             ].map(([label, keys]) => (
               <div key={label} className="flex items-center justify-between text-[12px]">
                 <span className="text-[#C5C8D0]">{label}</span>
-                <kbd className="px-1.5 py-0.5 rounded bg-[#0D0E12] border border-white/[0.08] font-mono text-[10px] text-[#8A8F9B]">
+                <kbd
+                  dir="ltr"
+                  className="px-1.5 py-0.5 rounded bg-[#0D0E12] border border-white/[0.08] font-mono text-[10px] text-[#8A8F9B]"
+                >
                   {keys}
                 </kbd>
               </div>
@@ -642,7 +651,7 @@ export function ChatView({
         {isConnected ? (
           <form
             onSubmit={handleSubmit}
-            className="max-w-[680px] mx-auto flex items-end gap-2.5 sm:gap-3 bg-[#12141A] border border-white/[0.08] focus-within:border-[#E6A960]/50 rounded-[26px] pl-4 sm:pl-5 pr-2 sm:pr-2.5 py-2 transition-colors duration-200"
+            className="max-w-[680px] mx-auto flex items-end gap-2.5 sm:gap-3 bg-[#12141A] border border-white/[0.08] focus-within:border-[#E6A960]/50 rounded-[26px] ps-4 sm:ps-5 pe-2 sm:pe-2.5 py-2 transition-colors duration-200"
           >
             <textarea
               ref={textareaRef}
@@ -650,8 +659,9 @@ export function ChatView({
               value={draft}
               onChange={(e) => handleComposerChange(e.target.value)}
               onKeyDown={handleComposerKeyDown}
-              placeholder="Write a message…"
-              aria-label="Write a message"
+              placeholder={t("composerPlaceholder")}
+              aria-label={t("composerAria")}
+              dir="auto"
               enterKeyHint="send"
               autoComplete="off"
               spellCheck
@@ -667,7 +677,7 @@ export function ChatView({
             <button
               type="submit"
               disabled={draft.trim().length === 0}
-              aria-label="Send encrypted message"
+              aria-label={t("sendAria")}
               className="w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-[#E6A960] text-[#090A0D] hover:bg-[#F4BE7C] disabled:bg-[#1E212B] disabled:text-[#666B77] flex items-center justify-center transition-all duration-150 active:scale-95 shrink-0 cursor-pointer disabled:cursor-default"
             >
               <ArrowUp className="w-4 h-4 stroke-[2.25]" />
@@ -678,9 +688,9 @@ export function ChatView({
             <button
               type="button"
               onClick={onNextStranger}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-6 sm:pl-6 sm:pr-4 py-3 rounded-full bg-[#E6A960] text-[#090A0D] hover:bg-[#F4BE7C] text-[14px] font-medium transition-all duration-150 active:scale-95 cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-6 sm:ps-6 sm:pe-4 py-3 rounded-full bg-[#E6A960] text-[#090A0D] hover:bg-[#F4BE7C] text-[14px] font-medium transition-all duration-150 active:scale-95 cursor-pointer"
             >
-              <span>Meet Another Stranger</span>
+              <span>{t("meetAnotherStranger")}</span>
               <kbd className="hidden sm:inline-flex px-1.5 py-0.5 rounded bg-[#090A0D]/15 font-mono text-[11px] text-[#090A0D]/80">
                 Enter
               </kbd>
@@ -692,7 +702,7 @@ export function ChatView({
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full border border-white/[0.1] hover:border-[#F87171]/40 hover:bg-[#F87171]/10 text-[14px] text-[#8A8F9B] hover:text-[#FCA5A5] transition-all duration-150 active:scale-95 cursor-pointer"
             >
               <Flame className="w-4 h-4" />
-              <span>Burn &amp; Return</span>
+              <span>{t("burnAndReturn")}</span>
             </button>
           </div>
         )}

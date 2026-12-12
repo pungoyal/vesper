@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { chimes } from "../audio/chimes";
 import { E2ESession, type KeyExchangePayload } from "../crypto/e2ee";
+import type { TranslationKey } from "../i18n/en";
+import type { LocaleCode } from "../i18n/languages";
 import { buildLocalAtmosphere, type StrangerAtmosphere, sanitizeAtmosphere } from "./atmosphere";
 import type {
   ChatMessage,
@@ -9,6 +11,7 @@ import type {
   DecryptedPayload,
   SessionPhase,
   SignalingInbound,
+  TransportKey,
   WebRTCSignalPayload,
 } from "./protocol";
 
@@ -36,6 +39,7 @@ export interface VesperSessionOptions {
   soundEnabled: boolean;
   shareAtmosphere: boolean;
   relayOnly: boolean;
+  locale: LocaleCode;
 }
 
 export interface UseVesperSessionResult {
@@ -48,7 +52,7 @@ export interface UseVesperSessionResult {
   strangerTyping: boolean;
   strangerAtmosphere: StrangerAtmosphere | null;
   telemetry: ConnectionTelemetry;
-  statusNote: string | null;
+  statusNote: TranslationKey | null;
   verifiedByUser: boolean;
   setVerifiedByUser: (v: boolean) => void;
   findStranger: () => void;
@@ -60,7 +64,7 @@ export interface UseVesperSessionResult {
 }
 
 export function useVesperSession(options: VesperSessionOptions): UseVesperSessionResult {
-  const { soundEnabled, shareAtmosphere, relayOnly } = options;
+  const { soundEnabled, shareAtmosphere, relayOnly, locale } = options;
 
   const [phase, setPhase] = useState<SessionPhase>("idle");
   const [matchingCount, setMatchingCount] = useState<number>(0);
@@ -70,10 +74,10 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [strangerTyping, setStrangerTyping] = useState<boolean>(false);
   const [strangerAtmosphere, setStrangerAtmosphere] = useState<StrangerAtmosphere | null>(null);
-  const [statusNote, setStatusNote] = useState<string | null>(null);
+  const [statusNote, setStatusNote] = useState<TranslationKey | null>(null);
   const [verifiedByUser, setVerifiedByUser] = useState<boolean>(false);
   const [telemetry, setTelemetry] = useState<ConnectionTelemetry>({
-    transport: "Direct WebRTC P2P",
+    transport: "transportDirect",
     rttMs: null,
     cipherSuite: CIPHER_SUITE,
     fingerprint: null,
@@ -90,6 +94,9 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
 
   const relayOnlyRef = useRef(relayOnly);
   relayOnlyRef.current = relayOnly;
+
+  const localeRef = useRef(locale);
+  localeRef.current = locale;
   const turnAvailableRef = useRef(turnAvailable);
   turnAvailableRef.current = turnAvailable;
 
@@ -312,7 +319,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
   const ensureSignalingRef = useRef<() => void>(() => {});
 
   const handlePeerDisconnected = useCallback(
-    (reason?: string) => {
+    (reason?: TranslationKey) => {
       const current = phaseRef.current;
       if (current === "idle" || current === "disconnected") return;
 
@@ -320,16 +327,16 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
 
       if (current === "connected") {
         if (soundRef.current) chimes.playDisconnected();
-        setStatusNote(reason ?? "Stranger disconnected · Ephemeral keys destroyed");
+        setStatusNote(reason ?? "defaultDisconnectNote");
         setPhase("disconnected");
       } else {
         // Peer left during handshake/negotiation — smoothly re-queue for another stranger
-        setStatusNote("Connection interrupted — finding another stranger…");
+        setStatusNote("statusFindingAnother");
         setPhase("waiting");
         const ws = wsRef.current;
         if (ws && ws.readyState === WebSocket.OPEN) {
           pendingJoinRef.current = false;
-          ws.send(JSON.stringify({ type: "join" }));
+          ws.send(JSON.stringify({ type: "join", lang: localeRef.current }));
         } else {
           pendingJoinRef.current = true;
           ensureSignalingRef.current();
@@ -366,12 +373,12 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
           const localCand = candidates.get(String(pair.localCandidateId));
           const candType =
             typeof localCand?.candidateType === "string" ? localCand.candidateType : "host";
-          const transport =
+          const transport: TransportKey =
             candType === "relay"
-              ? "WebRTC TURN Relay (E2E)"
+              ? "transportTurn"
               : candType === "srflx" || candType === "prflx"
-                ? "Direct WebRTC P2P (NAT)"
-                : "Direct WebRTC P2P";
+                ? "transportNat"
+                : "transportDirect";
           const rttSec =
             typeof pair.currentRoundTripTime === "number" ? pair.currentRoundTripTime : null;
           const rttMs = rttSec !== null ? Math.max(1, Math.round(rttSec * 1000)) : null;
@@ -410,7 +417,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
         const fp = e2eRef.current?.fingerprint ?? null;
         setTelemetry((prev) => ({
           ...prev,
-          transport: "Direct WebRTC P2P",
+          transport: "transportDirect",
           rttMs: null,
           cipherSuite: CIPHER_SUITE,
           fingerprint: fp,
@@ -488,7 +495,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
               break;
 
             case "bye":
-              handlePeerDisconnected("Stranger left the conversation · Ephemeral keys destroyed");
+              handlePeerDisconnected("statusPeerLeft");
               break;
           }
         } catch {
@@ -517,7 +524,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
 
           completeIfReady();
         } catch {
-          handlePeerDisconnected("Cryptographic handshake failed");
+          handlePeerDisconnected("statusHandshakeTimeout");
         }
       };
 
@@ -542,7 +549,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
             await processPeerKey(buffered);
           }
         } catch {
-          handlePeerDisconnected("Failed to initialize encryption");
+          handlePeerDisconnected("statusHandshakeTimeout");
         }
       };
 
@@ -624,7 +631,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
       watchdogRef.current = window.setTimeout(() => {
         if (sessionIdRef.current !== sid) return;
         if (phaseRef.current === "connecting" || phaseRef.current === "handshaking") {
-          handlePeerDisconnected("Direct P2P tunnel timed out — retrying with another stranger…");
+          handlePeerDisconnected("statusTunnelFailed");
         }
       }, NEGOTIATION_TIMEOUT_MS);
 
@@ -757,7 +764,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
       setTelemetry((prev) => ({ ...prev, signalingClosed: false }));
       if (pendingJoinRef.current) {
         pendingJoinRef.current = false;
-        ws.send(JSON.stringify({ type: "join" }));
+        ws.send(JSON.stringify({ type: "join", lang: localeRef.current }));
       }
     };
 
@@ -842,7 +849,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
 
     const ws = wsRef.current;
     if (ws && ws.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify({ type: "join" }));
+      ws.send(JSON.stringify({ type: "join", lang: localeRef.current }));
     } else {
       pendingJoinRef.current = true;
       ensureSignalingConnected();
@@ -872,7 +879,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
       setVerifiedByUser(false);
       setStatusNote(null);
       setTelemetry({
-        transport: "Direct WebRTC P2P",
+        transport: "transportDirect",
         rttMs: null,
         cipherSuite: CIPHER_SUITE,
         fingerprint: null,
@@ -898,7 +905,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
 
       const ws = wsRef.current;
       if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({ type: "join" }));
+        ws.send(JSON.stringify({ type: "join", lang: localeRef.current }));
       } else {
         pendingJoinRef.current = true;
         ensureSignalingConnected();
@@ -961,7 +968,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
 
       const ok = await sendEncrypted({ kind: "msg", id, text });
       if (!ok) {
-        handlePeerDisconnected("Could not send message — peer connection lost");
+        handlePeerDisconnected("statusClosed");
       }
     },
     [handlePeerDisconnected, notifyTyping, sendEncrypted],

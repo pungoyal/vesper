@@ -172,8 +172,86 @@ export function sanitizeAtmosphere(raw: unknown): StrangerAtmosphere | null {
   };
 }
 
-export function formatAtmosphere(atmo: StrangerAtmosphere): string {
-  return atmo.region
-    ? `${atmo.region} · ${atmo.vibe} (${atmo.localTime})`
-    : `${atmo.vibe} (${atmo.localTime})`;
+const REGION_TO_ISO: Record<string, string> = {
+  India: "IN",
+  Japan: "JP",
+  "South Korea": "KR",
+  Singapore: "SG",
+  China: "CN",
+  "Hong Kong": "HK",
+  Taiwan: "TW",
+  Thailand: "TH",
+  Indonesia: "ID",
+  Philippines: "PH",
+  Vietnam: "VN",
+  Malaysia: "MY",
+  UAE: "AE",
+  "Saudi Arabia": "SA",
+  Israel: "IL",
+  Pakistan: "PK",
+  Bangladesh: "BD",
+  Nepal: "NP",
+  "Sri Lanka": "LK",
+  "United Kingdom": "GB",
+  Ireland: "IE",
+  France: "FR",
+  Germany: "DE",
+  Netherlands: "NL",
+  Belgium: "BE",
+  Switzerland: "CH",
+  Austria: "AT",
+  Spain: "ES",
+  Portugal: "PT",
+  Italy: "IT",
+  Sweden: "SE",
+  Norway: "NO",
+  Denmark: "DK",
+  Finland: "FI",
+  Poland: "PL",
+  Czechia: "CZ",
+  Hungary: "HU",
+  Greece: "GR",
+  Turkey: "TR",
+  Romania: "RO",
+  Ukraine: "UA",
+  Russia: "RU",
+  "United States": "US",
+  Canada: "CA",
+  Mexico: "MX",
+  Brazil: "BR",
+  Argentina: "AR",
+  Chile: "CL",
+  Colombia: "CO",
+  Peru: "PE",
+  Australia: "AU",
+  "New Zealand": "NZ",
+  "South Africa": "ZA",
+  Egypt: "EG",
+  Nigeria: "NG",
+  Kenya: "KE",
+  Morocco: "MA",
+};
+
+function localizeRegion(region: string, locale?: string): string {
+  if (!locale || locale === "en") return region;
+  const iso = REGION_TO_ISO[region];
+  if (!iso) return region;
+  try {
+    const names = new Intl.DisplayNames([locale], { type: "region" });
+    return names.of(iso) ?? region;
+  } catch {
+    return region;
+  }
+}
+
+export function formatAtmosphere(
+  atmo: StrangerAtmosphere,
+  locale?: string,
+  translateVibe?: (vibe: SolarVibe) => string,
+): string {
+  const vibeText = translateVibe ? translateVibe(atmo.vibe) : atmo.vibe;
+  const regionText = atmo.region ? localizeRegion(atmo.region, locale) : null;
+  return regionText
+    ? `${regionText} · ${vibeText} (${atmo.localTime})`
+    : `${vibeText} (${atmo.localTime})`;
 }

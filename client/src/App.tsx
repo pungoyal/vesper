@@ -4,11 +4,13 @@ import { LandingView } from "./components/LandingView";
 import { NotesView } from "./components/NotesView";
 import { SearchingView } from "./components/SearchingView";
 import { SecurityModal } from "./components/SecurityModal";
+import { I18nProvider, useI18n } from "./i18n";
 import { useVesperSession } from "./p2p/useVesperSession";
 
 const AdminDashboard = lazy(() => import("./components/AdminDashboard"));
 
 function VesperChatApp() {
+  const { locale } = useI18n();
   // Strictly in-memory UI preferences — zero localStorage/cookies.
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [shareAtmosphere, setShareAtmosphere] = useState(true);
@@ -20,6 +22,7 @@ function VesperChatApp() {
     soundEnabled,
     shareAtmosphere,
     relayOnly,
+    locale,
   });
 
   const isSearching =
@@ -114,5 +117,9 @@ export function App() {
     );
   }
 
-  return <VesperChatApp />;
+  return (
+    <I18nProvider>
+      <VesperChatApp />
+    </I18nProvider>
+  );
 }

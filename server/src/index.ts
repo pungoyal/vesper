@@ -67,6 +67,7 @@ const DEFAULT_STUN_SERVERS = [
 interface ClientMessage {
   type?: unknown;
   payload?: unknown;
+  lang?: unknown;
 }
 
 interface TokenBucket {
@@ -286,7 +287,7 @@ export function createVesperServer(options?: { maxConnections?: number; adminTok
       const excludeIds = parseExcludeIds(body.excludeIds);
 
       if (urlPath === "/api/notes/draw") {
-        const note = vault.draw(excludeIds);
+        const note = vault.draw(excludeIds, body.lang);
         if (note) metrics.recordNoteRead();
         res.writeHead(200, {
           "Content-Type": "application/json; charset=utf-8",
@@ -307,7 +308,7 @@ export function createVesperServer(options?: { maxConnections?: number; adminTok
       }
 
       const atmosphere = sanitizeNoteAtmosphere(body.atmosphere);
-      const result = vault.exchange({ text, atmosphere }, excludeIds);
+      const result = vault.exchange({ text, atmosphere }, excludeIds, body.lang);
       if (result.duplicate) {
         res.writeHead(409, {
           "Content-Type": "application/json; charset=utf-8",
@@ -522,7 +523,7 @@ export function createVesperServer(options?: { maxConnections?: number; adminTok
 
       switch (parsed.type) {
         case "join":
-          matchmaker.join(peer);
+          matchmaker.join(peer, parsed.lang);
           metrics.observeGauges(matchmaker.onlineCount, matchmaker.waitingCount);
           break;
         case "leave":
@@ -563,6 +564,14 @@ export function createVesperServer(options?: { maxConnections?: number; adminTok
     }
   }, 25_000);
 
+  // Release cross-language fallbacks once a waiting stranger's same-language grace window elapses
+  const fallbackTicker = setInterval(() => {
+    if (matchmaker.waitingCount >= 2 && matchmaker.flushFallbacks() > 0) {
+      metrics.observeGauges(matchmaker.onlineCount, matchmaker.waitingCount);
+    }
+  }, 1_000);
+  fallbackTicker.unref();
+
   // Sample process memory & queue gauges once per minute into the rolling RAM ring
   const metricsTicker = setInterval(() => {
     metrics.observeGauges(matchmaker.onlineCount, matchmaker.waitingCount);
@@ -571,6 +580,7 @@ export function createVesperServer(options?: { maxConnections?: number; adminTok
 
   wss.on("close", () => {
     clearInterval(heartbeat);
+    clearInterval(fallbackTicker);
     clearInterval(metricsTicker);
     vault.destroy();
   });

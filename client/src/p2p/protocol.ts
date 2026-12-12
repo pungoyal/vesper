@@ -38,8 +38,10 @@ export interface ChatMessage {
   delivered?: boolean;
 }
 
+export type TransportKey = "transportDirect" | "transportNat" | "transportTurn";
+
 export interface ConnectionTelemetry {
-  transport: string;
+  transport: TransportKey;
   rttMs: number | null;
   cipherSuite: string;
   fingerprint: SafetyFingerprint | null;

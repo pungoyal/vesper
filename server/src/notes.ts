@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { sanitizeLang } from "./matchmaker.js";
 
 /**
  * Privacy-first, RAM-only, burn-after-reading dead-drop vault for asynchronous stranger notes.
@@ -38,6 +39,7 @@ interface EncryptedVaultEntry {
   ct: Buffer;
   createdAt: number;
   dedupHash: string;
+  lang: string | null;
 }
 
 const MAX_NOTE_CHARS = 600;
@@ -100,6 +102,7 @@ export class DeadDropVault {
     payload: StoredNotePayload,
     id: string,
     dedupHash: string,
+    lang: string | null,
   ): EncryptedVaultEntry {
     const iv = crypto.randomBytes(12);
     const cipher = crypto.createCipheriv("aes-256-gcm", this.vaultKey, iv);
@@ -107,7 +110,7 @@ export class DeadDropVault {
     const ct = Buffer.concat([cipher.update(plain), cipher.final()]);
     const tag = cipher.getAuthTag();
     plain.fill(0);
-    return { id, iv, tag, ct, createdAt: this.nowFn(), dedupHash };
+    return { id, iv, tag, ct, createdAt: this.nowFn(), dedupHash, lang };
   }
 
   private decryptAndZeroize(entry: EncryptedVaultEntry): RevealedNote {
@@ -157,22 +160,29 @@ export class DeadDropVault {
   }
 
   /**
-   * Draws and atomically burns one random unread note from the vault.
+   * Draws and atomically burns one random unread note from the vault, preferring notes
+   * written in `rawLang` when available and falling back to any unread note.
    * Optional `excludeIds` (client's own ephemeral dropped note IDs held in RAM) prevents
    * self-delivery without storing any user identity on the server.
    */
-  draw(excludeIds?: ReadonlySet<string>): RevealedNote | null {
+  draw(excludeIds?: ReadonlySet<string>, rawLang?: unknown): RevealedNote | null {
     this.purgeExpired();
-    const candidates: number[] = [];
+    const preferredLang = sanitizeLang(rawLang);
+    const sameLangCandidates: number[] = [];
+    const allCandidates: number[] = [];
     for (let i = 0; i < this.entries.length; i++) {
       const entry = this.entries[i]!;
       if (!excludeIds?.has(entry.id)) {
-        candidates.push(i);
+        allCandidates.push(i);
+        if (preferredLang !== null && entry.lang === preferredLang) {
+          sameLangCandidates.push(i);
+        }
       }
     }
-    if (candidates.length === 0) return null;
+    const pool = sameLangCandidates.length > 0 ? sameLangCandidates : allCandidates;
+    if (pool.length === 0) return null;
 
-    const pick = candidates[crypto.randomInt(candidates.length)]!;
+    const pick = pool[crypto.randomInt(pool.length)]!;
     const [entry] = this.entries.splice(pick, 1);
     if (!entry) return null;
     return this.decryptAndZeroize(entry);
@@ -185,6 +195,7 @@ export class DeadDropVault {
   exchange(
     payload: StoredNotePayload,
     excludeIds?: ReadonlySet<string>,
+    rawLang?: unknown,
   ): { receiptId: string; received: RevealedNote | null; duplicate: boolean } {
     this.purgeExpired();
 
@@ -193,11 +204,13 @@ export class DeadDropVault {
       return { receiptId: "", received: null, duplicate: true };
     }
 
+    const lang = sanitizeLang(rawLang);
+
     // Pop an existing stranger's note FIRST so the caller can never draw their own.
-    const received = this.draw(excludeIds);
+    const received = this.draw(excludeIds, lang);
 
     const receiptId = crypto.randomBytes(12).toString("hex");
-    const encrypted = this.encryptPayload(payload, receiptId, dedupHash);
+    const encrypted = this.encryptPayload(payload, receiptId, dedupHash, lang);
 
     if (this.entries.length >= MAX_VAULT_SIZE) {
       const evicted = this.entries.shift();

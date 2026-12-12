@@ -9,6 +9,12 @@ export interface PeerTransport {
   isOpen(): boolean;
 }
 
+export interface MatchmakerHooks {
+  onMatch?: () => void;
+  onHandoff?: () => void;
+  onHandshakeAbort?: () => void;
+}
+
 /**
  * Ephemeral, strictly in-memory anonymous matchmaker.
  * Holds only live socket references — zero identifiers, zero logs, zero persistence.
@@ -21,12 +27,18 @@ export class Matchmaker {
   // avoid instant re-pairing with the same peer when 3+ strangers are waiting.
   private readonly lastPartner = new WeakMap<PeerTransport, PeerTransport>();
 
+  constructor(private readonly hooks: MatchmakerHooks = {}) {}
+
   get onlineCount(): number {
     return this.peers.size;
   }
 
   get waitingCount(): number {
     return this.waiting.length;
+  }
+
+  get activePairCount(): number {
+    return this.pairs.size / 2;
   }
 
   register(peer: PeerTransport): void {
@@ -65,6 +77,7 @@ export class Matchmaker {
     this.pairs.set(partner, peer);
     this.lastPartner.set(peer, partner);
     this.lastPartner.set(partner, peer);
+    this.hooks.onMatch?.();
 
     // Deterministic Perfect Negotiation roles: waiting peer is polite, joining peer is impolite.
     partner.send({ type: "matched", polite: true });
@@ -82,7 +95,10 @@ export class Matchmaker {
    */
   handoff(peer: PeerTransport): void {
     this.removeFromQueue(peer);
-    this.breakPair(peer, false);
+    if (this.pairs.has(peer)) {
+      this.breakPair(peer, false);
+      this.hooks.onHandoff?.();
+    }
   }
 
   relaySignal(peer: PeerTransport, payload: unknown): void {
@@ -132,8 +148,11 @@ export class Matchmaker {
     if (!partner) return;
     this.pairs.delete(peer);
     this.pairs.delete(partner);
-    if (notifyPartner && partner.isOpen()) {
-      partner.send({ type: "peer_left" });
+    if (notifyPartner) {
+      this.hooks.onHandshakeAbort?.();
+      if (partner.isOpen()) {
+        partner.send({ type: "peer_left" });
+      }
     }
   }
 }

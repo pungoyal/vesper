@@ -1,11 +1,13 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useVesperSession } from "./p2p/useVesperSession";
 import { LandingView } from "./components/LandingView";
 import { SearchingView } from "./components/SearchingView";
 import { ChatView } from "./components/ChatView";
 import { SecurityModal } from "./components/SecurityModal";
 
-export function App() {
+const AdminDashboard = lazy(() => import("./components/AdminDashboard"));
+
+function VesperChatApp() {
   // Strictly in-memory UI preferences — zero localStorage/cookies.
   // Privacy first: coarse atmosphere sharing is OFF by default.
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -81,4 +83,20 @@ export function App() {
       <SecurityModal open={securityOpen} onClose={() => setSecurityOpen(false)} />
     </>
   );
+}
+
+export function App() {
+  const isAdminRoute =
+    typeof window !== "undefined" &&
+    (window.location.pathname === "/admin" || window.location.pathname === "/admin/");
+
+  if (isAdminRoute) {
+    return (
+      <Suspense fallback={<div className="min-h-dvh bg-[#090A0D]" />}>
+        <AdminDashboard />
+      </Suspense>
+    );
+  }
+
+  return <VesperChatApp />;
 }

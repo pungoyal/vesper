@@ -179,6 +179,7 @@ jobs:
           TURN_URL: ${{ vars.TURN_URL }}
           TURN_USERNAME: ${{ secrets.TURN_USERNAME }}
           TURN_CREDENTIAL: ${{ secrets.TURN_CREDENTIAL }}
+          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
         run: |
           umask 077
           for k in $(grep -oE '^[A-Z][A-Z0-9_]*' .env.example); do

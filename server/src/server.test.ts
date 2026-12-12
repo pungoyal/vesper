@@ -109,9 +109,87 @@ describe("Vesper HTTP & WebSocket Server", () => {
       payload: { description: { type: "offer", sdp: "v=0" } },
     });
 
+    // Admin endpoints fail closed (404) when ADMIN_TOKEN is unset
+    const disabledAdmin = await fetch(`${baseUrl}/api/admin/metrics`);
+    expect(disabledAdmin.status).toBe(404);
+    const disabledAdminPage = await fetch(`${baseUrl}/admin`);
+    expect(disabledAdminPage.status).toBe(404);
+
     // Leaving notifies partner
     const leftP = waitForMessage(bob, (m) => m.type === "peer_left");
     alice.close();
     expect(await leftP).toEqual({ type: "peer_left" });
+  });
+
+  it("gates /api/admin/metrics with constant-time Bearer auth, tracks matches/handoffs, and rate-limits failures", async () => {
+    const token = "super-secret-admin-token-0123456789";
+    const { server, wss } = createVesperServer({ adminToken: token });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const port = (server.address() as AddressInfo).port;
+    const baseUrl = `http://127.0.0.1:${port}`;
+    const wsUrl = `ws://127.0.0.1:${port}/ws`;
+
+    const sockets: WebSocket[] = [];
+    cleanup = async () => {
+      for (const s of sockets) s.terminate();
+      await new Promise<void>((resolve) => wss.close(() => resolve()));
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    };
+
+    // Missing or wrong token -> 401
+    const unauth = await fetch(`${baseUrl}/api/admin/metrics`);
+    expect(unauth.status).toBe(401);
+    expect(unauth.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+
+    // Pair two peers and complete handoff
+    const alice = new WebSocket(wsUrl);
+    const bob = new WebSocket(wsUrl);
+    sockets.push(alice, bob);
+    await Promise.all([
+      new Promise<void>((resolve) => alice.once("open", () => resolve())),
+      new Promise<void>((resolve) => bob.once("open", () => resolve())),
+    ]);
+
+    const waitP = waitForMessage(alice, (m) => m.type === "waiting");
+    alice.send(JSON.stringify({ type: "join" }));
+    await waitP;
+
+    const matchP = Promise.all([
+      waitForMessage(alice, (m) => m.type === "matched"),
+      waitForMessage(bob, (m) => m.type === "matched"),
+    ]);
+    bob.send(JSON.stringify({ type: "join" }));
+    await matchP;
+
+    // Both peers send handoff — must count exactly 1 handoff (no double-count)
+    alice.send(JSON.stringify({ type: "handoff" }));
+    bob.send(JSON.stringify({ type: "handoff" }));
+    await new Promise((r) => setTimeout(r, 40));
+
+    const okRes = await fetch(`${baseUrl}/api/admin/metrics`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(okRes.status).toBe(200);
+    expect(okRes.headers.get("cache-control")).toBe("no-store");
+    const snap = (await okRes.json()) as {
+      totals: { matches: number; handoffs: number; handshakeAborts: number };
+      buckets: unknown[];
+    };
+    expect(snap.totals.matches).toBe(1);
+    expect(snap.totals.handoffs).toBe(1);
+    expect(snap.totals.handshakeAborts).toBe(0);
+    expect(snap.buckets).toHaveLength(60);
+
+    // Exhaust failed auth budget (1 already spent above, 9 more -> 401, 11th -> 429)
+    for (let i = 0; i < 9; i++) {
+      const r = await fetch(`${baseUrl}/api/admin/metrics`, {
+        headers: { Authorization: "Bearer wrong-token" },
+      });
+      expect(r.status).toBe(401);
+    }
+    const locked = await fetch(`${baseUrl}/api/admin/metrics`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(locked.status).toBe(429);
   });
 });

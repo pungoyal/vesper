@@ -16,6 +16,7 @@ services:
       TURN_URL: ${TURN_URL:-}
       TURN_USERNAME: ${TURN_USERNAME:-}
       TURN_CREDENTIAL: ${TURN_CREDENTIAL:-}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
     stop_grace_period: 15s
     deploy:
       resources:

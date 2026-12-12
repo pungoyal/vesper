@@ -1,9 +1,11 @@
+import crypto from "node:crypto";
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocket, WebSocketServer } from "ws";
 import { Matchmaker, type PeerTransport, type ServerMessage } from "./matchmaker.js";
+import { MetricsStore } from "./metrics.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT ?? 8787);
@@ -50,6 +52,11 @@ const NO_STORE_HEADERS: Record<string, string> = {
   "Cache-Control": "no-store",
 };
 
+const ADMIN_HEADERS: Record<string, string> = {
+  ...NO_STORE_HEADERS,
+  "X-Robots-Tag": "noindex, nofollow",
+};
+
 const DEFAULT_STUN_SERVERS = [
   { urls: "stun:stun.l.google.com:19302" },
   { urls: "stun:stun1.l.google.com:19302" },
@@ -74,6 +81,8 @@ interface CachedAsset {
 
 const RATE_BURST = 45;
 const RATE_REFILL_PER_SEC = 18;
+const ADMIN_FAIL_LIMIT = 10;
+const ADMIN_FAIL_WINDOW_MS = 60_000;
 
 function consumeToken(bucket: TokenBucket): boolean {
   const now = Date.now();
@@ -83,6 +92,10 @@ function consumeToken(bucket: TokenBucket): boolean {
   if (bucket.tokens < 1) return false;
   bucket.tokens -= 1;
   return true;
+}
+
+function sha256(input: string): Buffer {
+  return crypto.createHash("sha256").update(input, "utf8").digest();
 }
 
 function getIceServers() {
@@ -129,9 +142,20 @@ function loadStaticAssets(rootDir: string): Map<string, CachedAsset> {
   return cache;
 }
 
-export function createVesperServer(options?: { maxConnections?: number }) {
+export function createVesperServer(options?: { maxConnections?: number; adminToken?: string }) {
   const maxConnections = options?.maxConnections ?? MAX_CONNECTIONS;
-  const matchmaker = new Matchmaker();
+  const adminToken = (options?.adminToken ?? process.env.ADMIN_TOKEN ?? "").trim();
+  const adminTokenDigest = adminToken.length > 0 ? sha256(adminToken) : null;
+
+  // Global sliding window for failed admin auth attempts (zero IP storage).
+  const adminAuthFailures: number[] = [];
+
+  const metrics = new MetricsStore();
+  const matchmaker = new Matchmaker({
+    onMatch: () => metrics.recordMatch(),
+    onHandoff: () => metrics.recordHandoff(),
+    onHandshakeAbort: () => metrics.recordHandshakeAbort(),
+  });
   const staticAssets = loadStaticAssets(CLIENT_DIST);
   const indexAsset = staticAssets.get("/index.html");
 
@@ -157,6 +181,75 @@ export function createVesperServer(options?: { maxConnections?: number }) {
     if (urlPath === "/ice") {
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...NO_STORE_HEADERS });
       res.end(JSON.stringify({ iceServers: getIceServers() }));
+      return;
+    }
+
+    // Admin routes fail closed (404) when ADMIN_TOKEN is not configured.
+    if (urlPath === "/api/admin/metrics") {
+      if (!adminTokenDigest) {
+        res.writeHead(404, { "Content-Type": "application/json; charset=utf-8", ...ADMIN_HEADERS });
+        res.end(JSON.stringify({ error: "Not found" }));
+        return;
+      }
+
+      const now = Date.now();
+      while (adminAuthFailures.length > 0 && now - adminAuthFailures[0]! > ADMIN_FAIL_WINDOW_MS) {
+        adminAuthFailures.shift();
+      }
+      if (adminAuthFailures.length >= ADMIN_FAIL_LIMIT) {
+        res.writeHead(429, {
+          "Content-Type": "application/json; charset=utf-8",
+          "Retry-After": "60",
+          ...ADMIN_HEADERS,
+        });
+        res.end(JSON.stringify({ error: "Too many failed attempts. Wait 60 seconds." }));
+        return;
+      }
+
+      const authHeader = req.headers.authorization ?? "";
+      const match = /^Bearer\s+(.+)$/i.exec(authHeader);
+      const candidate = match?.[1]?.trim() ?? "";
+      const valid =
+        candidate.length > 0 &&
+        crypto.timingSafeEqual(sha256(candidate), adminTokenDigest);
+
+      if (!valid) {
+        adminAuthFailures.push(now);
+        res.writeHead(401, {
+          "Content-Type": "application/json; charset=utf-8",
+          "WWW-Authenticate": 'Bearer realm="vesper-admin"',
+          ...ADMIN_HEADERS,
+        });
+        res.end(JSON.stringify({ error: "Unauthorized" }));
+        return;
+      }
+
+      const snapshot = metrics.snapshot({
+        activeWs: matchmaker.onlineCount,
+        waitingNow: matchmaker.waitingCount,
+        handshakingPairs: matchmaker.activePairCount,
+        maxConnections,
+        turnConfigured: Boolean(process.env.TURN_URL?.trim()),
+        revision: process.env.BUILD_SHA ?? "dev",
+      });
+
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...ADMIN_HEADERS });
+      res.end(JSON.stringify(snapshot));
+      return;
+    }
+
+    if (urlPath === "/admin" || urlPath === "/admin/") {
+      if (!adminTokenDigest || !indexAsset) {
+        res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8", ...ADMIN_HEADERS });
+        res.end("Not found");
+        return;
+      }
+      res.writeHead(200, {
+        "Content-Type": indexAsset.contentType,
+        "Content-Length": String(indexAsset.body.length),
+        ...ADMIN_HEADERS,
+      });
+      res.end(indexAsset.body);
       return;
     }
 
@@ -186,6 +279,7 @@ export function createVesperServer(options?: { maxConnections?: number }) {
 
   wss.on("connection", (ws) => {
     if (wss.clients.size > maxConnections) {
+      metrics.recordCapacityRejected();
       ws.close(1013, "Server at capacity");
       return;
     }
@@ -205,6 +299,7 @@ export function createVesperServer(options?: { maxConnections?: number }) {
     };
 
     matchmaker.register(peer);
+    metrics.observeGauges(matchmaker.onlineCount, matchmaker.waitingCount);
 
     ws.on("pong", () => {
       aliveMap.set(ws, true);
@@ -212,6 +307,7 @@ export function createVesperServer(options?: { maxConnections?: number }) {
 
     ws.on("message", (raw) => {
       if (!consumeToken(bucket)) {
+        metrics.recordRateLimited();
         ws.close(1008, "Rate limit exceeded");
         return;
       }
@@ -228,9 +324,11 @@ export function createVesperServer(options?: { maxConnections?: number }) {
       switch (parsed.type) {
         case "join":
           matchmaker.join(peer);
+          metrics.observeGauges(matchmaker.onlineCount, matchmaker.waitingCount);
           break;
         case "leave":
           matchmaker.leave(peer);
+          metrics.observeGauges(matchmaker.onlineCount, matchmaker.waitingCount);
           break;
         case "handoff":
           matchmaker.handoff(peer);
@@ -266,11 +364,18 @@ export function createVesperServer(options?: { maxConnections?: number }) {
     }
   }, 25_000);
 
+  // Sample process memory & queue gauges once per minute into the rolling RAM ring
+  const metricsTicker = setInterval(() => {
+    metrics.observeGauges(matchmaker.onlineCount, matchmaker.waitingCount);
+  }, 60_000);
+  metricsTicker.unref();
+
   wss.on("close", () => {
     clearInterval(heartbeat);
+    clearInterval(metricsTicker);
   });
 
-  return { server, wss, matchmaker };
+  return { server, wss, matchmaker, metrics };
 }
 
 const isDirectRun =

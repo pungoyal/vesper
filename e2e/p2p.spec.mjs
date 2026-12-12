@@ -31,8 +31,15 @@ async function main() {
   const port = await getFreePort();
   const baseUrl = `http://127.0.0.1:${port}`;
 
+  const adminToken = "e2e-admin-secret-token-0123456789";
   const serverProc = spawn("node", ["server/dist/index.js"], {
-    env: { ...process.env, PORT: String(port), HOST: "127.0.0.1", BUILD_SHA: "e2e-test" },
+    env: {
+      ...process.env,
+      PORT: String(port),
+      HOST: "127.0.0.1",
+      BUILD_SHA: "e2e-test",
+      ADMIN_TOKEN: adminToken,
+    },
     stdio: ["ignore", "pipe", "pipe"],
   });
 
@@ -154,10 +161,23 @@ async function main() {
       .getByText(/Stranger left the conversation · Ephemeral keys destroyed/)
       .waitFor({ state: "visible", timeout: 5000 });
 
+    // Verify token-gated /admin dashboard renders live zero-PII metrics with zero storage
+    await pageA.goto(`${baseUrl}/admin`, { waitUntil: "networkidle" });
+    await pageA.getByLabel("Admin token").fill(adminToken);
+    await pageA.getByRole("button", { name: "Unlock Dashboard" }).click();
+    await pageA.getByText("Handshake Success").waitFor({ state: "visible", timeout: 5000 });
+    await pageA.getByText("100%").waitFor({ state: "visible" });
+    await pageA.getByText("1 P2P handoffs / 1 matches").waitFor({ state: "visible" });
+
+    const adminStorageCount = await pageA.evaluate(
+      () => localStorage.length + sessionStorage.length + document.cookie.length,
+    );
+    assert.equal(adminStorageCount, 0, "Expected zero browser storage writes on /admin");
+
     assert.deepEqual(thirdPartyRequests, [], `Unexpected third-party requests: ${thirdPartyRequests}`);
     assert.deepEqual(consoleErrors, [], `Unexpected console errors: ${consoleErrors}`);
 
-    console.log(`[e2e] PASS — Verified real 2-tab WebRTC P2P E2E chat (SAS ${hexA}), signaling drop-off, zero 3rd-party requests, and zero storage.`);
+    console.log(`[e2e] PASS — Verified real 2-tab WebRTC P2P E2E chat (SAS ${hexA}), signaling drop-off, /admin metrics, zero 3rd-party requests, and zero storage.`);
   } finally {
     await browser.close();
     serverProc.kill("SIGTERM");

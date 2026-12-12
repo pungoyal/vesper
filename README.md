@@ -53,6 +53,7 @@ docker compose up -d --wait
    gh secret set SSH_PRIVATE_KEY --env oracle-cloud < deploy_key
    ```
 3. Route a hostname to `vesper:8787` in `pungoyal/edge` (`sites/vesper.caddy`) using `import hardened-app-policy 1MB` (Vesper ships its own strict CSP, COOP, Referrer-Policy, and Permissions-Policy). Caddy proxies WebSockets (`/ws`) automatically.
+4. *(Optional)* Set secret `ADMIN_TOKEN` (`openssl rand -hex 32`) in `oracle-cloud` to enable the read-only, RAM-only `/admin` observability dashboard (returns `404` when unset; tracks only 60-minute aggregate counters with zero PII).
 
 ## Tests
 

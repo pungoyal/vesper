@@ -4,13 +4,21 @@ All notable changes to Vesper are documented here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-12
+
 ### Added
 - Full internationalization across the top 50 global languages with lazy-loaded per-locale chunks, automatic browser language inference, a searchable in-memory language switcher, localized region/vibe formatting, and full RTL layout support (`ar`, `ur`, `fa`, `he`).
 - Soft same-language matchmaking preference (immediate same-language pairing with a 4-second grace window and zero-starvation cross-language fallback) plus same-language preference in the RAM Dead-Drop notes vault.
+- Desktop + mobile (`375×812`) cross-device Playwright E2E assertions guarding overflow, dialog clipping, and iOS input font-size invariants.
 
 ### Changed
 - Enabled browser-only coarse region & 15-minute rounded local time sharing by default (one-tap opt-out on Landing and Dead-Drop).
+- Hardened mobile (`320px`, `375px`, landscape) and desktop responsiveness across all app screens, `/admin`, and the GitHub Pages showcase.
 - Optimized CI, releases, Dockerfile, and Compose strictly for native `linux/arm64` (`ubuntu-26.04-arm` runners, zero QEMU emulation, `init: true`, `nofile: 65536`, `pids: 128`, hardened `/tmp` tmpfs, and `NODE_OPTIONS=--max-old-space-size=384`).
+- Upgraded all dependencies, base image (`node:26.15.0-trixie-slim`), and SHA-pinned GitHub Actions to verified latest (`vite@8.4.2`, `vitest@5.1.2`, `typescript@7.0.2`, `lucide-react@1.91.0`, `react@19.3.1`, `@tailwindcss/vite@4.3.5`).
+
+### Fixed
+- Replaced regex parsing of the `/api/admin/metrics` `Authorization: Bearer` header with linear prefix matching (resolving CodeQL `js/polynomial-redos`).
 
 ## [0.1.0] - 2026-12-12
 

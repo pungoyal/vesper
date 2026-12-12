@@ -27,12 +27,14 @@ RUN --mount=type=cache,target=${PNPM_STORE} \
     pnpm --filter @vesper/server --prod --legacy deploy /prod
 
 FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS runtime
-LABEL org.opencontainers.image.source=https://github.com/pungoyal/vesper \
+LABEL org.opencontainers.image.title="vesper" \
+      org.opencontainers.image.source=https://github.com/pungoyal/vesper \
       org.opencontainers.image.description="Vesper: private E2E P2P stranger text chat & burn-after-reading notes" \
       org.opencontainers.image.licenses=MIT
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
-    PORT=8787
+    PORT=8787 \
+    NODE_OPTIONS="--max-old-space-size=384"
 WORKDIR /app
 COPY --from=prod-deps /prod/node_modules ./server/node_modules
 COPY --from=build /app/server/dist ./server/dist
@@ -40,6 +42,7 @@ COPY --from=build /app/server/package.json ./server/package.json
 COPY --from=build /app/client/dist ./client/dist
 USER node
 EXPOSE 8787
+STOPSIGNAL SIGTERM
 # Last, so a new commit rebuilds nothing above it.
 ARG BUILD_SHA=dev
 LABEL org.opencontainers.image.revision=$BUILD_SHA

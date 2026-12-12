@@ -4,14 +4,20 @@ services:
   # Named `vesper` (not `web`) so Caddy on the shared edge network reaches it as vesper:8787.
   vesper:
     image: ${APP_IMAGE:?APP_IMAGE is not set}
+    platform: linux/arm64
+    init: true
     restart: unless-stopped
     read_only: true
     tmpfs:
-      - /tmp
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
     environment:
       TURN_URL: ${TURN_URL:-}
       TURN_USERNAME: ${TURN_USERNAME:-}
@@ -23,6 +29,7 @@ services:
         limits:
           memory: 512M
           cpus: "1.5"
+          pids: 128
     logging:
       driver: json-file
       options:

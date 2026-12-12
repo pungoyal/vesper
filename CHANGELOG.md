@@ -6,6 +6,7 @@ All notable changes to Vesper are documented here. The format follows [Keep a Ch
 
 ### Changed
 - Enabled browser-only coarse region & 15-minute rounded local time sharing by default (one-tap opt-out on Landing and Dead-Drop).
+- Optimized CI, releases, Dockerfile, and Compose strictly for native `linux/arm64` (`ubuntu-26.04-arm` runners, zero QEMU emulation, `init: true`, `nofile: 65536`, `pids: 128`, hardened `/tmp` tmpfs, and `NODE_OPTIONS=--max-old-space-size=384`).
 
 ## [0.1.0] - 2026-12-12
 

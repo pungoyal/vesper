@@ -49,7 +49,7 @@ Because an asynchronous note must persist briefly until an unknown future strang
 
 ## 4. Security Boundaries & Hardening
 
-- **Container**: Multi-arch (`linux/amd64`, `linux/arm64`), non-root `node` user, `read_only: true`, `tmpfs: [/tmp]`, `cap_drop: [ALL]`, `no-new-privileges:true`, zero volumes.
+- **Container**: Native `linux/arm64` (built & tested on `ubuntu-26.04-arm`), non-root `node` user, `init: true`, `read_only: true`, hardened `noexec,nosuid,nodev` `/tmp` tmpfs, `cap_drop: [ALL]`, `no-new-privileges:true`, `pids: 128`, `nofile: 65536`, zero volumes.
 - **Origin & Method Controls**: `Origin === Host` enforced on `/ws` upgrades and `POST /api/notes/*`. Non-`GET`/`HEAD` requests to read routes return `405`.
 - **Optional `/admin` Observability**: Returns `404` when `ADMIN_TOKEN` is unset. When set, validates `Authorization: Bearer <token>` via `crypto.timingSafeEqual` on SHA-256 digests with a 10-failure/60s lockout (`429`), exposing only 60-minute rolling RAM aggregate counters (zero PII).
 - **Direct WebRTC IP Visibility**: Direct ICE exposes public IPs to the matched peer. Deployments may configure `TURN_URL` / `TURN_USERNAME` / `TURN_CREDENTIAL` to enable relay fallback and an opt-in *TURN IP relay* mode (`iceTransportPolicy: "relay"`).

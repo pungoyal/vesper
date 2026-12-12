@@ -4,6 +4,9 @@ All notable changes to Vesper are documented here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+### Changed
+- Enabled browser-only coarse region & 15-minute rounded local time sharing by default (one-tap opt-out on Landing and Dead-Drop).
+
 ## [0.1.0] - 2026-12-12
 
 ### Added

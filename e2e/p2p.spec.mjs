@@ -128,13 +128,15 @@ async function main() {
       `Expected 0 WebSockets on Landing, saw ${landingWebSockets}`,
     );
 
-    // Confirm privacy-first default: coarse atmosphere toggle is OFF by default
+    // Confirm default: coarse region & local time toggle is ON by default
     const atmoSwitchA = pageA.getByRole("switch", { name: /Share coarse region/i });
-    assert.equal(await atmoSwitchA.getAttribute("aria-checked"), "false");
-
-    // Opt in on Tab A only, leave Tab B strictly zero-metadata
-    await atmoSwitchA.click();
+    const atmoSwitchB = pageB.getByRole("switch", { name: /Share coarse region/i });
     assert.equal(await atmoSwitchA.getAttribute("aria-checked"), "true");
+    assert.equal(await atmoSwitchB.getAttribute("aria-checked"), "true");
+
+    // Opt out on Tab B only, leaving Tab A sharing coarse region/time by default
+    await atmoSwitchB.click();
+    assert.equal(await atmoSwitchB.getAttribute("aria-checked"), "false");
 
     // Open Security modal briefly on both desktop and mobile and verify layout & honest IP disclosure
     await pageA.getByRole("button", { name: "Security" }).click();
@@ -207,7 +209,7 @@ async function main() {
     assert.equal(hexA, hexB, `SAS mismatch: ${pillA} vs ${pillB}`);
     assert.equal(pillA, pillB, `Full SAS pill mismatch: ${pillA} vs ${pillB}`);
 
-    // Tab B should see Tab A's opted-in coarse atmosphere (Germany), while Tab A sees none
+    // Tab B should see Tab A's default-on coarse atmosphere (Germany), while Tab A sees none from opted-out Tab B
     await pageB.getByText(/Stranger · Germany · /).waitFor({ state: "visible" });
     assert.equal(await pageA.getByText(/Stranger · Japan/).count(), 0);
 

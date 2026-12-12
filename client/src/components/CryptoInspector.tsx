@@ -177,7 +177,7 @@ export function CryptoInspector({
           </div>
           {strangerAtmosphere && (
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[11px] text-[#666B77]">Stranger (opt-in)</span>
+              <span className="font-mono text-[11px] text-[#666B77]">Stranger</span>
               <span className="font-mono text-[11px] text-[#E6A960] truncate">
                 {formatAtmosphere(strangerAtmosphere)}
               </span>

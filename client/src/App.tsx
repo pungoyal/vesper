@@ -10,9 +10,8 @@ const AdminDashboard = lazy(() => import("./components/AdminDashboard"));
 
 function VesperChatApp() {
   // Strictly in-memory UI preferences — zero localStorage/cookies.
-  // Privacy first: coarse atmosphere sharing is OFF by default.
   const [soundEnabled, setSoundEnabled] = useState(true);
-  const [shareAtmosphere, setShareAtmosphere] = useState(false);
+  const [shareAtmosphere, setShareAtmosphere] = useState(true);
   const [relayOnly, setRelayOnly] = useState(false);
   const [securityOpen, setSecurityOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);

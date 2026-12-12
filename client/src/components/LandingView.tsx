@@ -117,7 +117,7 @@ export function LandingView({
             </div>
           </div>
 
-          {/* Whisper-quiet inline privacy preferences (off by default, RAM only) */}
+          {/* Whisper-quiet inline privacy preferences (RAM only) */}
           <div className="flex flex-wrap items-center justify-center gap-2.5">
             <button
               type="button"

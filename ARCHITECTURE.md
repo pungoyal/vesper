@@ -44,7 +44,7 @@ It is encrypted with `AES-256-GCM`:
 Because an asynchronous note must persist briefly until an unknown future stranger arrives, it uses a RAM-only burn-after-reading vault rather than P2P:
 
 - **Per-boot vault key**: On startup, the server generates an ephemeral 256-bit random `AES-256-GCM` key and 16-byte HMAC deduplication salt in RAM (never written to disk or environment).
-- **Atomic Exchange (`POST /api/notes/exchange`)**: Pops and decrypts **one random existing unread note FIRST** (zeroizing its buffers), then encrypts and inserts the caller's note (1–600 chars, optional opt-in coarse atmosphere). This prevents self-delivery mathematically without cookies, accounts, or IP tracking.
+- **Atomic Exchange (`POST /api/notes/exchange`)**: Pops and decrypts **one random existing unread note FIRST** (zeroizing its buffers), then encrypts and inserts the caller's note (1–600 chars, optional coarse atmosphere). This prevents self-delivery mathematically without cookies, accounts, or IP tracking.
 - **Anti-Correlation & Expiry**: Exact timestamps are never returned (only coarse age buckets). Notes auto-expire after 24 hours, the vault caps at 2,000 entries (~2 MB RAM), and identical spam is blocked for 10 minutes via salted HMAC hashes.
 
 ## 4. Security Boundaries & Hardening

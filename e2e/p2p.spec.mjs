@@ -27,6 +27,41 @@ async function waitForHealth(url) {
   throw new Error(`Server at ${url} did not become healthy`);
 }
 
+async function assertResponsive(page, label, isMobile) {
+  const issues = await page.evaluate((mobile) => {
+    const found = [];
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    if (document.documentElement.scrollWidth > vw + 1) {
+      found.push(`horizontal overflow (${document.documentElement.scrollWidth} > ${vw})`);
+    }
+    if (mobile) {
+      for (const el of document.querySelectorAll("input, textarea, select")) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) continue;
+        const size = Number.parseFloat(getComputedStyle(el).fontSize);
+        if (size < 16) found.push(`<${el.tagName.toLowerCase()}> fontSize=${size}px (<16px)`);
+      }
+    }
+    for (const el of document.querySelectorAll("[role='dialog'], aside")) {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      if (r.top < -1 || r.left < -1 || r.right > vw + 1 || r.bottom > vh + 1) {
+        found.push(
+          `clipped dialog (${Math.round(r.top)},${Math.round(r.left)},${Math.round(r.right)},${Math.round(r.bottom)} vs ${vw}x${vh})`,
+        );
+      }
+    }
+    for (const hdr of document.querySelectorAll("header nav, header > div")) {
+      if (hdr.scrollWidth > hdr.clientWidth + 2) {
+        found.push(`header overflow (${hdr.scrollWidth} > ${hdr.clientWidth})`);
+      }
+    }
+    return found;
+  }, isMobile);
+  assert.deepEqual(issues, [], `Responsive check failed at ${label}: ${issues.join("; ")}`);
+}
+
 async function main() {
   const port = await getFreePort();
   const baseUrl = `http://127.0.0.1:${port}`;
@@ -52,8 +87,16 @@ async function main() {
     const consoleErrors = [];
     let landingWebSockets = 0;
 
-    const ctxA = await browser.newContext({ timezoneId: "Europe/Berlin" });
-    const ctxB = await browser.newContext({ timezoneId: "Asia/Tokyo" });
+    const ctxA = await browser.newContext({
+      viewport: { width: 1280, height: 800 },
+      timezoneId: "Europe/Berlin",
+    });
+    const ctxB = await browser.newContext({
+      viewport: { width: 375, height: 812 },
+      isMobile: true,
+      hasTouch: true,
+      timezoneId: "Asia/Tokyo",
+    });
     const pageA = await ctxA.newPage();
     const pageB = await ctxB.newPage();
 
@@ -75,6 +118,8 @@ async function main() {
 
     await pageA.goto(baseUrl, { waitUntil: "networkidle" });
     await pageB.goto(baseUrl, { waitUntil: "networkidle" });
+    await assertResponsive(pageA, "desktop:landing", false);
+    await assertResponsive(pageB, "mobile:landing", true);
 
     // Idle Landing tabs must open ZERO WebSockets
     assert.equal(
@@ -91,11 +136,17 @@ async function main() {
     await atmoSwitchA.click();
     assert.equal(await atmoSwitchA.getAttribute("aria-checked"), "true");
 
-    // Open Security modal briefly on Tab A and verify visual threat matrix & honest IP disclosure
+    // Open Security modal briefly on both desktop and mobile and verify layout & honest IP disclosure
     await pageA.getByRole("button", { name: "Security" }).click();
     await pageA.getByText("Built to know nothing about you.").waitFor({ state: "visible" });
     await pageA.getByText("Honest IP disclosure:").waitFor({ state: "visible" });
+    await assertResponsive(pageA, "desktop:security-modal", false);
     await pageA.getByRole("button", { name: "Got it" }).click();
+
+    await pageB.getByRole("button", { name: "Security" }).click();
+    await pageB.getByText("Built to know nothing about you.").waitFor({ state: "visible" });
+    await assertResponsive(pageB, "mobile:security-modal", true);
+    await pageB.getByRole("button", { name: "Got it" }).click();
 
     // Test asynchronous "Leave a Message" burn-after-reading dead-drop across Tab A & Tab B
     await pageA.getByRole("button", { name: /Leave a Message/i }).click();
@@ -112,6 +163,7 @@ async function main() {
     await pageB.getByRole("button", { name: "Seal & Exchange" }).click();
     await pageB.getByText("Hope tomorrow treats you kindly.").waitFor({ state: "visible" });
     await pageB.getByText(/Burned from vault/).waitFor({ state: "visible" });
+    await assertResponsive(pageB, "mobile:notes", true);
 
     // Tab A draws Tab B's note (and never its own)
     await pageA.getByRole("button", { name: /Read a stranger's note/i }).click();
@@ -172,14 +224,21 @@ async function main() {
       .getByLabel("Delivered and decrypted by stranger")
       .waitFor({ state: "visible", timeout: 5000 });
 
-    // Reply B -> A
-    await composerB.fill("Loud and clear. Completely private.");
+    // Reply B -> A (including a long unbroken URL to guard mobile word wrapping)
+    await composerB.fill(
+      "Loud and clear. https://vesper.example/longunbrokentokenforwrappingcheck1234567890",
+    );
     await composerB.press("Enter");
-    await pageA
-      .getByText("Loud and clear. Completely private.")
-      .waitFor({ state: "visible", timeout: 5000 });
+    await pageA.getByText(/Loud and clear\./).waitFor({ state: "visible", timeout: 5000 });
+    await assertResponsive(pageA, "desktop:chat", false);
+    await assertResponsive(pageB, "mobile:chat", true);
 
-    // Inspect Cryptographic Inspector on Tab A: verify signaling server dropped off + 0 bytes stored
+    // Inspect Cryptographic Inspector on mobile Tab B (incl. Privacy Veil parity) and desktop Tab A
+    await pageB.getByRole("button", { name: "Inspect end-to-end encryption details" }).click();
+    await pageB.getByText("Disconnected (Pure P2P)").waitFor({ state: "visible" });
+    await assertResponsive(pageB, "mobile:crypto-inspector", true);
+    await pageB.getByRole("button", { name: "Close cryptographic inspector" }).click();
+
     await pageA.getByRole("button", { name: "Inspect end-to-end encryption details" }).click();
     await pageA.getByText("Disconnected (Pure P2P)").waitFor({ state: "visible" });
     await pageA.getByText("0 bytes (RAM only)").waitFor({ state: "visible" });
@@ -207,6 +266,15 @@ async function main() {
     await pageA.getByText("100%").waitFor({ state: "visible" });
     await pageA.getByText("1 P2P handoffs / 1 matches").waitFor({ state: "visible" });
     await pageA.getByText(/2 dropped · 2 read/).waitFor({ state: "visible" });
+    await assertResponsive(pageA, "desktop:admin", false);
+
+    // Verify /admin dashboard layout on mobile viewport too
+    await pageB.goto(`${baseUrl}/admin`, { waitUntil: "networkidle" });
+    await assertResponsive(pageB, "mobile:admin-login", true);
+    await pageB.getByLabel("Admin token").fill(adminToken);
+    await pageB.getByRole("button", { name: "Unlock Dashboard" }).click();
+    await pageB.getByText("Handshake Success").waitFor({ state: "visible", timeout: 5000 });
+    await assertResponsive(pageB, "mobile:admin-dashboard", true);
 
     const adminStorageCount = await pageA.evaluate(
       () => localStorage.length + sessionStorage.length + document.cookie.length,

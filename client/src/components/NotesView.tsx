@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, Feather, Flame, Sparkles } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { chimes } from "../audio/chimes";
 import {
   buildLocalAtmosphere,
@@ -40,6 +40,13 @@ export function NotesView({
   const [sealedNotice, setSealedNotice] = useState(false);
   const [revealed, setRevealed] = useState<RevealedNote | null>(null);
   const [emptyVaultNotice, setEmptyVaultNotice] = useState<string | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    if (window.matchMedia("(pointer: fine)").matches) {
+      textareaRef.current?.focus();
+    }
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -174,12 +181,12 @@ export function NotesView({
   return (
     <div className="min-h-dvh flex flex-col justify-between bg-[#090A0D] text-[#F3F2EE] animate-fade-in">
       {/* Unified Floating Pill Header */}
-      <header className="w-full shrink-0 z-20 px-4 sm:px-6 pt-4 pb-1">
-        <div className="max-w-5xl mx-auto flex items-center justify-between gap-3 bg-[#12141A]/80 backdrop-blur-md border border-white/[0.07] rounded-full px-4 sm:px-5 py-2.5">
+      <header className="w-full shrink-0 z-20 px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pt-4 pb-1">
+        <div className="max-w-5xl mx-auto flex items-center justify-between gap-2 sm:gap-3 bg-[#12141A]/80 backdrop-blur-md border border-white/[0.07] rounded-full px-3.5 sm:px-5 py-2 sm:py-2.5">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-2 text-[13px] text-[#8A8F9B] hover:text-[#F3F2EE] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 sm:gap-2 text-[13px] text-[#8A8F9B] hover:text-[#F3F2EE] transition-colors cursor-pointer shrink-0 py-0.5"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back</span>
@@ -188,15 +195,15 @@ export function NotesView({
             </kbd>
           </button>
 
-          <div className="flex items-center gap-2">
-            <span className="font-serif text-[20px] leading-none tracking-[-0.015em] text-[#F3F2EE] lowercase">
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="font-serif text-[19px] sm:text-[20px] leading-none tracking-[-0.015em] text-[#F3F2EE] lowercase">
               vesper
             </span>
-            <span className="text-[#666B77]">·</span>
-            <span className="font-mono text-[11px] text-[#8A8F9B]">dead-drop</span>
+            <span className="hidden sm:inline text-[#666B77]">·</span>
+            <span className="hidden sm:inline font-mono text-[11px] text-[#8A8F9B]">dead-drop</span>
           </div>
 
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#34D399]/[0.08] border border-[#34D399]/25">
+          <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-[#34D399]/[0.08] border border-[#34D399]/25 whitespace-nowrap shrink-0">
             <span className="w-1.5 h-1.5 rounded-full bg-[#34D399] vesper-emerald-glow shrink-0" />
             <span className="font-mono text-[10px] sm:text-[11px] text-[#34D399] tracking-[0.04em]">
               <span className="hidden md:inline">RAM AES-256 · BURN ON READ · 24H TTL</span>
@@ -207,13 +214,13 @@ export function NotesView({
       </header>
 
       {/* Dual-Pane Editorial Dead-Drop Canvas */}
-      <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-10 vesper-hero-halo">
-        <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+      <main className="flex-1 flex items-center justify-center px-3 sm:px-6 py-6 sm:py-10 vesper-hero-halo">
+        <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 items-stretch">
           {/* Left Pane: Compose & Seal */}
-          <section className="rounded-2xl bg-[#12141A] border border-white/[0.08] p-6 sm:p-8 flex flex-col justify-between gap-6">
+          <section className="min-w-0 rounded-2xl bg-[#12141A] border border-white/[0.08] p-5 sm:p-8 flex flex-col justify-between gap-6">
             <div className="flex flex-col gap-5">
               <div className="flex flex-col gap-2">
-                <h1 className="font-serif text-[30px] sm:text-[34px] leading-[1.16] tracking-[-0.015em] text-[#F3F2EE]">
+                <h1 className="font-serif text-[28px] sm:text-[34px] leading-[1.16] tracking-[-0.015em] text-[#F3F2EE]">
                   Leave a note in the dark.
                 </h1>
                 <p className="text-[14px] leading-[1.6] text-[#8A8F9B]">
@@ -224,7 +231,8 @@ export function NotesView({
               <form id="dead-drop-form" onSubmit={handleExchange} className="flex flex-col gap-4">
                 <div className="relative">
                   <textarea
-                    rows={6}
+                    ref={textareaRef}
+                    rows={5}
                     value={draft}
                     onChange={(e) => setDraft(e.target.value.slice(0, MAX_NOTE_CHARS))}
                     onKeyDown={(e) => {
@@ -235,8 +243,7 @@ export function NotesView({
                     }}
                     placeholder="Write something honest for whoever wanders in next…"
                     aria-label="Your anonymous note for a stranger"
-                    autoFocus
-                    className="w-full rounded-xl bg-[#0D0E12] border border-white/[0.08] focus:border-[#E6A960]/50 outline-none resize-none p-4 pb-8 text-[15px] leading-[1.65] text-[#F3F2EE] placeholder:text-[#666B77] transition-colors vesper-scroll"
+                    className="w-full rounded-xl bg-[#0D0E12] border border-white/[0.08] focus:border-[#E6A960]/50 outline-none resize-none p-4 pb-8 text-[16px] leading-[1.6] text-[#F3F2EE] placeholder:text-[#666B77] transition-colors vesper-scroll"
                   />
                   <span className="absolute bottom-3 right-3.5 font-mono text-[11px] text-[#666B77] tabular-nums">
                     {draft.length}/{MAX_NOTE_CHARS}
@@ -276,12 +283,12 @@ export function NotesView({
               </form>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-5 border-t border-white/[0.06]">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-5 border-t border-white/[0.06]">
               <button
                 type="submit"
                 form="dead-drop-form"
                 disabled={submitting || draft.trim().length === 0}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#E6A960] hover:bg-[#F4BE7C] disabled:bg-[#1E212B] disabled:text-[#666B77] text-[#090A0D] text-[14px] font-medium transition-all active:scale-[0.98] cursor-pointer disabled:cursor-default"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 sm:py-2.5 rounded-full bg-[#E6A960] hover:bg-[#F4BE7C] disabled:bg-[#1E212B] disabled:text-[#666B77] text-[#090A0D] text-[14px] font-medium transition-all active:scale-[0.98] cursor-pointer disabled:cursor-default"
               >
                 <Feather className="w-3.5 h-3.5" />
                 <span>{submitting ? "Sealing…" : "Seal & Exchange"}</span>
@@ -291,7 +298,7 @@ export function NotesView({
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleDrawOnly()}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/[0.1] hover:border-white/[0.2] text-[13px] text-[#8A8F9B] hover:text-[#F3F2EE] transition-colors cursor-pointer disabled:opacity-50"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 sm:py-2.5 rounded-full border border-white/[0.1] hover:border-white/[0.2] text-[13px] text-[#8A8F9B] hover:text-[#F3F2EE] transition-colors cursor-pointer disabled:opacity-50"
               >
                 <span>Read a stranger&apos;s note</span>
               </button>
@@ -301,20 +308,22 @@ export function NotesView({
           {/* Right Pane: Revealed Stranger Note or Calm Empty Envelope */}
           {revealed ? (
             <section
-              className={`rounded-2xl vesper-ember-card border border-[#E6A960]/25 p-6 sm:p-8 flex flex-col justify-between gap-6 ${
+              className={`min-w-0 rounded-2xl vesper-ember-card border border-[#E6A960]/25 p-5 sm:p-8 flex flex-col justify-between gap-6 ${
                 burning ? "animate-burn-out" : "animate-panel-in"
               }`}
             >
-              <div className="flex flex-col gap-6">
-                <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-col gap-5 sm:gap-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[#E6A960]">
-                    <Sparkles className="w-3.5 h-3.5" />
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
                     <span>Note from a stranger</span>
                   </span>
-                  <span className="font-mono text-[11px] text-[#8A8F9B]">{revealed.coarseAge}</span>
+                  <span className="font-mono text-[11px] text-[#8A8F9B] whitespace-nowrap">
+                    {revealed.coarseAge}
+                  </span>
                 </div>
 
-                <blockquote className="font-serif text-[23px] sm:text-[26px] leading-[1.45] text-[#F3F2EE] whitespace-pre-wrap break-words py-2">
+                <blockquote className="font-serif text-[21px] sm:text-[26px] leading-[1.45] text-[#F3F2EE] whitespace-pre-wrap break-words [overflow-wrap:anywhere] py-1 sm:py-2">
                   &ldquo;{revealed.text}&rdquo;
                 </blockquote>
               </div>
@@ -337,11 +346,11 @@ export function NotesView({
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-3">
                   <button
                     type="button"
                     onClick={handleBurnFromScreen}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-white/[0.09] hover:border-[#F87171]/40 hover:bg-[#F87171]/10 text-[13px] text-[#8A8F9B] hover:text-[#FCA5A5] transition-colors cursor-pointer active:scale-95"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 sm:py-2.5 rounded-full border border-white/[0.09] hover:border-[#F87171]/40 hover:bg-[#F87171]/10 text-[13px] text-[#8A8F9B] hover:text-[#FCA5A5] transition-colors cursor-pointer active:scale-95"
                   >
                     <Flame className="w-3.5 h-3.5" />
                     <span>Burn from Screen</span>
@@ -350,7 +359,7 @@ export function NotesView({
                   <button
                     type="button"
                     onClick={onStartChat}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/[0.1] hover:border-[#E6A960]/45 hover:bg-[#E6A960]/[0.08] text-[13px] text-[#F3F2EE] transition-colors cursor-pointer active:scale-95"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 sm:py-2.5 rounded-full border border-white/[0.1] hover:border-[#E6A960]/45 hover:bg-[#E6A960]/[0.08] text-[13px] text-[#F3F2EE] transition-colors cursor-pointer active:scale-95"
                   >
                     <span>Meet a Stranger Live</span>
                     <ArrowRight className="w-3.5 h-3.5 text-[#E6A960]" />
@@ -359,7 +368,7 @@ export function NotesView({
               </div>
             </section>
           ) : (
-            <section className="rounded-2xl bg-[#0D0E12]/80 border border-dashed border-white/[0.09] p-6 sm:p-8 flex flex-col items-center justify-center text-center gap-4 min-h-[300px]">
+            <section className="min-w-0 rounded-2xl bg-[#0D0E12]/80 border border-dashed border-white/[0.09] p-5 sm:p-8 flex flex-col items-center justify-center text-center gap-4 min-h-[240px] sm:min-h-[300px]">
               <div className="w-11 h-11 rounded-full bg-[#12141A] border border-white/[0.08] flex items-center justify-center">
                 <Sparkles className="w-4 h-4 text-[#E6A960]/80" />
               </div>
@@ -395,8 +404,8 @@ export function NotesView({
         </div>
       </main>
 
-      <footer className="w-full shrink-0 border-t border-white/[0.05] bg-[#0B0C10]/60">
-        <div className="max-w-5xl mx-auto px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 font-mono text-[11px] text-[#666B77]">
+      <footer className="w-full shrink-0 border-t border-white/[0.05] bg-[#0B0C10]/60 pb-[env(safe-area-inset-bottom)]">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 font-mono text-[11px] text-[#666B77] text-center sm:text-left">
           <span>Zero disk · Zero accounts · Zero IPs · Self-delivery impossible</span>
           <span>Unread notes auto-burn after 24h or restart</span>
         </div>

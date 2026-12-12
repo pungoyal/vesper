@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#090A0D" />
     <title>vesper — Private E2E P2P Stranger Chat &amp; Burn-After-Reading Notes</title>
@@ -199,29 +199,29 @@
               </thead>
               <tbody>
                 <tr>
-                  <td>Transport</td>
-                  <td>Direct WebRTC DataChannel (P2P)</td>
-                  <td>HTTPS to RAM AES-256-GCM Vault</td>
+                  <td data-label="Property">Transport</td>
+                  <td data-label="Live P2P Chat">Direct WebRTC DataChannel (P2P)</td>
+                  <td data-label="Async Dead-Drop Notes">HTTPS to RAM AES-256-GCM Vault</td>
                 </tr>
                 <tr>
-                  <td>Encryption</td>
-                  <td class="mono emerald">DTLS + ECDH P-256 + HKDF + AES-256-GCM (256B pad)</td>
-                  <td class="mono amber">Ephemeral per-boot AES-256-GCM key</td>
+                  <td data-label="Property">Encryption</td>
+                  <td data-label="Live P2P Chat" class="mono emerald">DTLS + ECDH P-256 + HKDF + AES-256-GCM (256B pad)</td>
+                  <td data-label="Async Dead-Drop Notes" class="mono amber">Ephemeral per-boot AES-256-GCM key</td>
                 </tr>
                 <tr>
-                  <td>Server visibility</td>
-                  <td>0 messages, 0 typing, 0 chat duration</td>
-                  <td>RAM-only until 1st read, 24h TTL, or restart</td>
+                  <td data-label="Property">Server visibility</td>
+                  <td data-label="Live P2P Chat">0 messages, 0 typing, 0 chat duration</td>
+                  <td data-label="Async Dead-Drop Notes">RAM-only until 1st read, 24h TTL, or restart</td>
                 </tr>
                 <tr>
-                  <td>Persistence &amp; storage</td>
-                  <td class="mono emerald">0 bytes disk · 0 cookies · 0 localStorage</td>
-                  <td class="mono emerald">0 bytes disk · 0 cookies · 0 localStorage</td>
+                  <td data-label="Property">Persistence &amp; storage</td>
+                  <td data-label="Live P2P Chat" class="mono emerald">0 bytes disk · 0 cookies · 0 localStorage</td>
+                  <td data-label="Async Dead-Drop Notes" class="mono emerald">0 bytes disk · 0 cookies · 0 localStorage</td>
                 </tr>
                 <tr>
-                  <td>Third-party requests</td>
-                  <td class="mono emerald">0 (self-hosted fonts + strict CSP)</td>
-                  <td class="mono emerald">0 (self-hosted fonts + strict CSP)</td>
+                  <td data-label="Property">Third-party requests</td>
+                  <td data-label="Live P2P Chat" class="mono emerald">0 (self-hosted fonts + strict CSP)</td>
+                  <td data-label="Async Dead-Drop Notes" class="mono emerald">0 (self-hosted fonts + strict CSP)</td>
                 </tr>
               </tbody>
             </table>
@@ -242,7 +242,8 @@
           <div class="eyebrow">Self-Host &amp; Production</div>
           <h2>One hardened, read-only container.</h2>
           <p class="band-lead">
-            Runs non-root on <code class="inline-code">linux/arm64</code> with
+            Runs non-root on <code class="inline-code">linux/amd64</code> &amp;
+            <code class="inline-code">linux/arm64</code> with
             <code class="inline-code">read_only: true</code>,
             <code class="inline-code">cap_drop: [ALL]</code>, zero volumes, RAM-preloaded static
             assets, and an optional token-gated <code class="inline-code">/admin</code> zero-PII

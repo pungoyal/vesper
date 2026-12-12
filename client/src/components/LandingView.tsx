@@ -171,8 +171,8 @@ export function LandingView({
         </div>
       </main>
 
-      <footer className="w-full shrink-0 border-t border-white/[0.05] bg-[#0B0C10]/60">
-        <div className="max-w-5xl mx-auto px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 font-mono text-[11px] text-[#666B77]">
+      <footer className="w-full shrink-0 border-t border-white/[0.05] bg-[#0B0C10]/60 pb-[env(safe-area-inset-bottom)]">
+        <div className="max-w-5xl mx-auto px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 font-mono text-[11px] text-[#666B77] text-center">
           <span>Signaling Drops on Connect</span>
           <span>256B Padded E2E Crypto</span>
           <span>Burn-After-Reading RAM</span>

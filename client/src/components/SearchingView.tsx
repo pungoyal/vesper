@@ -142,13 +142,13 @@ export function SearchingView({
         </div>
       </main>
 
-      <footer className="w-full shrink-0 border-t border-white/[0.05] bg-[#0B0C10]/60">
-        <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between text-[12px] text-[#666B77]">
+      <footer className="w-full shrink-0 border-t border-white/[0.05] bg-[#0B0C10]/60 pb-[env(safe-area-inset-bottom)]">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-3 text-[12px] text-[#666B77]">
           <span>Vesper · End-to-end encrypted P2P</span>
           <button
             type="button"
             onClick={onOpenSecurity}
-            className="font-mono text-[11px] text-[#8A8F9B] hover:text-[#F3F2EE] transition-colors cursor-pointer"
+            className="font-mono text-[11px] text-[#8A8F9B] hover:text-[#F3F2EE] transition-colors cursor-pointer shrink-0"
           >
             How it works
           </button>

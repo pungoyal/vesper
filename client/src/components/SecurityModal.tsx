@@ -1,4 +1,4 @@
-import { ArrowRight, Info, Laptop, Smartphone, X } from "lucide-react";
+import { ArrowDown, ArrowRight, Info, Laptop, Smartphone, X } from "lucide-react";
 import { useEffect } from "react";
 
 interface SecurityModalProps {
@@ -54,7 +54,7 @@ export function SecurityModal({ open, onClose }: SecurityModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-labelledby="security-modal-title"
@@ -65,16 +65,16 @@ export function SecurityModal({ open, onClose }: SecurityModalProps) {
         onClick={onClose}
         className="fixed inset-0 bg-black/75 backdrop-blur-sm cursor-default"
       />
-      <div className="relative z-10 w-full max-w-[660px] max-h-[92dvh] overflow-y-auto vesper-scroll rounded-2xl bg-[#12141A] border border-white/[0.09] p-6 sm:p-8 flex flex-col gap-6 shadow-[0_32px_96px_-20px_rgba(0,0,0,0.85)] animate-panel-in">
+      <div className="relative z-10 w-full max-w-[660px] max-h-[92dvh] overflow-y-auto vesper-scroll rounded-2xl bg-[#12141A] border border-white/[0.09] p-5 sm:p-8 flex flex-col gap-5 sm:gap-6 shadow-[0_32px_96px_-20px_rgba(0,0,0,0.85)] animate-panel-in">
         {/* Header */}
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex items-start justify-between gap-3">
           <div>
             <div className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#34D399] mb-1.5">
               Privacy Architecture
             </div>
             <h2
               id="security-modal-title"
-              className="font-serif text-[28px] sm:text-[32px] leading-[1.15] text-[#F3F2EE]"
+              className="font-serif text-[26px] sm:text-[32px] leading-[1.15] text-[#F3F2EE]"
             >
               Built to know nothing about you.
             </h2>
@@ -84,7 +84,7 @@ export function SecurityModal({ open, onClose }: SecurityModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Close security details"
-            className="p-1.5 rounded-full text-[#8A8F9B] hover:text-[#F3F2EE] hover:bg-white/[0.06] transition-colors cursor-pointer"
+            className="flex items-center justify-center w-9 h-9 -mr-1 -mt-1 rounded-full text-[#8A8F9B] hover:text-[#F3F2EE] hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -92,13 +92,23 @@ export function SecurityModal({ open, onClose }: SecurityModalProps) {
 
         {/* Visual 3-Node Architecture Flow */}
         <div className="rounded-xl bg-[#0D0E12] border border-white/[0.06] px-4 sm:px-6 py-5 flex flex-col items-center gap-3.5">
-          <div className="w-full flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+          <div className="w-full flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-4">
             <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#16181F] border border-white/[0.08] text-[13px] text-[#F3F2EE] shrink-0">
               <Laptop className="w-3.5 h-3.5 text-[#E6A960]" />
               <span>Your Browser</span>
             </div>
 
-            <div className="flex flex-col items-center gap-1 flex-1 min-w-[160px] max-w-[230px]">
+            {/* Mobile vertical tunnel arrow */}
+            <div className="flex sm:hidden flex-col items-center gap-1 py-0.5">
+              <span className="h-3 w-px bg-[#34D399]/70" />
+              <span className="font-mono text-[10px] tracking-[0.04em] text-[#34D399] uppercase text-center">
+                E2E P2P DTLS + AES-256-GCM
+              </span>
+              <ArrowDown className="w-3.5 h-3.5 text-[#34D399]" />
+            </div>
+
+            {/* Desktop horizontal tunnel arrow */}
+            <div className="hidden sm:flex flex-col items-center gap-1 flex-1 min-w-[160px] max-w-[230px]">
               <span className="font-mono text-[10px] tracking-[0.04em] text-[#34D399] uppercase">
                 E2E P2P DTLS + AES-256-GCM
               </span>
@@ -117,15 +127,39 @@ export function SecurityModal({ open, onClose }: SecurityModalProps) {
 
           <div className="h-3 border-l border-dashed border-white/[0.14]" aria-hidden="true" />
 
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#16181F]/80 border border-white/[0.07] font-mono text-[11px] text-[#8A8F9B]">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#666B77]" />
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-2xl sm:rounded-full bg-[#16181F]/80 border border-white/[0.07] font-mono text-[11px] text-[#8A8F9B] text-center">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#666B77] shrink-0" />
             <span>Signaling Server · Drops off on connect</span>
           </div>
         </div>
 
-        {/* Scannable 2-Mode Threat Model Matrix */}
-        <div className="rounded-xl bg-[#0D0E12]/70 border border-white/[0.06] overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[460px]">
+        {/* Mobile Stacked 2-Mode Threat Model Cards (zero sideways scroll) */}
+        <div className="sm:hidden flex flex-col gap-2.5">
+          {MATRIX_ROWS.map((row) => (
+            <div
+              key={row.property}
+              className="rounded-xl bg-[#0D0E12]/70 border border-white/[0.06] p-3.5 flex flex-col gap-2"
+            >
+              <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#666B77]">
+                {row.property}
+              </span>
+              <div className="grid grid-cols-1 gap-1.5 text-[12.5px]">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-[#8A8F9B] shrink-0">Live P2P</span>
+                  <span className={`text-right ${row.chatTone}`}>{row.chat}</span>
+                </div>
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-[#E6A960]/90 shrink-0">Dead-Drop</span>
+                  <span className={`text-right ${row.notesTone}`}>{row.notes}</span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop Scannable 2-Mode Threat Model Matrix */}
+        <div className="hidden sm:block rounded-xl bg-[#0D0E12]/70 border border-white/[0.06] overflow-hidden">
+          <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-white/[0.07]">
                 <th className="py-3 px-4 font-mono text-[10px] uppercase tracking-[0.08em] text-[#666B77] font-medium">
@@ -160,14 +194,14 @@ export function SecurityModal({ open, onClose }: SecurityModalProps) {
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
           <span className="font-mono text-[11px] text-[#666B77]">
             Zero 3rd-party requests · Strict CSP · Self-hosted fonts
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2 rounded-full bg-[#E6A960] hover:bg-[#F4BE7C] text-[#090A0D] text-[13px] font-medium transition-colors cursor-pointer active:scale-95"
+            className="w-full sm:w-auto px-5 py-2.5 sm:py-2 rounded-full bg-[#E6A960] hover:bg-[#F4BE7C] text-[#090A0D] text-[13px] font-medium transition-colors cursor-pointer active:scale-95"
           >
             Got it
           </button>

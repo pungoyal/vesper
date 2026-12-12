@@ -70,6 +70,9 @@ html {
   scroll-behavior: smooth;
   color-scheme: dark;
   -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overflow-x: clip;
 }
 
 body {
@@ -78,6 +81,7 @@ body {
     var(--obsidian);
   min-height: 100vh;
   line-height: 1.6;
+  overflow-x: clip;
 }
 
 ::selection {
@@ -99,9 +103,9 @@ a {
 /* Floating Pill Header */
 .nav-shell {
   position: sticky;
-  top: 16px;
+  top: max(12px, env(safe-area-inset-top));
   z-index: 30;
-  padding: 0 20px;
+  padding: 0 16px;
 }
 
 .nav-pill {
@@ -260,6 +264,7 @@ a {
 }
 
 .preview-card {
+  min-width: 0;
   border-radius: 18px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -278,9 +283,10 @@ a {
 
 .preview-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px 10px;
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--slate);
@@ -297,6 +303,7 @@ a {
   color: var(--emerald);
   font-family: var(--font-mono);
   font-size: 11px;
+  white-space: nowrap;
 }
 
 .bubble-stack {
@@ -393,6 +400,7 @@ section.band {
 }
 
 .card {
+  min-width: 0;
   border-radius: 16px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -584,7 +592,7 @@ code {
 /* Footer */
 footer {
   border-top: 1px solid rgba(255, 255, 255, 0.06);
-  padding: 36px 0 48px;
+  padding: 36px 0 max(48px, env(safe-area-inset-bottom));
   font-family: var(--font-mono);
   font-size: 11.5px;
   color: var(--slate-dim);
@@ -601,7 +609,7 @@ footer {
 .footer-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 20px;
+  gap: 14px 20px;
 }
 
 .footer-links a:hover {
@@ -620,6 +628,155 @@ footer {
   }
 
   .hero {
-    padding: 56px 0 48px;
+    padding: 52px 0 44px;
+  }
+
+  section.band {
+    padding: 52px 0;
+  }
+}
+
+@media (max-width: 680px) {
+  .wrap {
+    padding: 0 16px;
+  }
+
+  .nav-pill {
+    padding: 9px 14px;
+  }
+
+  .pill-badge {
+    border-radius: 16px;
+    line-height: 1.5;
+    padding: 8px 14px;
+  }
+
+  .hero h1 {
+    font-size: clamp(32px, 9.5vw, 44px);
+  }
+
+  .hero-sub {
+    font-size: 15px;
+    margin-bottom: 28px;
+  }
+
+  .cta-row {
+    flex-direction: column;
+    align-items: stretch;
+    margin-bottom: 40px;
+  }
+
+  .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .preview-card,
+  .card {
+    padding: 18px;
+  }
+
+  .arch-box {
+    padding: 20px 16px;
+    overflow-x: visible;
+  }
+
+  .arch-flow {
+    min-width: 0;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .wire {
+    max-width: none;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .wire-label {
+    margin-bottom: 0;
+    line-height: 1.45;
+  }
+
+  .wire-line {
+    width: 1px;
+    height: 22px;
+    background: linear-gradient(180deg, rgba(52, 211, 153, 0.4), var(--emerald));
+  }
+
+  .signaling-pill {
+    border-radius: 14px;
+    text-align: center;
+    line-height: 1.5;
+    padding: 8px 12px;
+  }
+
+  /* Responsive stacked cards for Threat Matrix on mobile — zero horizontal scroll */
+  .table-wrap {
+    background: transparent;
+    border: none;
+    overflow: visible;
+  }
+
+  table {
+    min-width: 0;
+  }
+
+  thead {
+    display: none;
+  }
+
+  tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  tbody tr {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    border-radius: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  tbody td {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 0;
+    border-bottom: none;
+    font-size: 13px;
+  }
+
+  tbody td:first-child {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--slate-dim);
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  tbody td:not(:first-child)::before {
+    content: attr(data-label);
+    font-size: 11px;
+    font-family: var(--font-sans);
+    color: var(--slate);
+  }
+
+  tbody td:last-child::before {
+    color: var(--amber);
+  }
+
+  pre {
+    padding: 14px;
+    font-size: 11.5px;
   }
 }

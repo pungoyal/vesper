@@ -98,10 +98,17 @@ function DualBarChart({
 
   const hovered = hoverIdx !== null ? buckets[hoverIdx] : null;
 
+  const scrubAt = (clientX: number, rect: DOMRect) => {
+    if (rect.width <= 0) return;
+    const relX = (clientX - rect.left) / rect.width;
+    const idx = Math.max(0, Math.min(buckets.length - 1, Math.floor(relX * buckets.length)));
+    setHoverIdx(idx);
+  };
+
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[#8A8F9B]">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] font-mono text-[#8A8F9B]">
+        <div className="flex items-center gap-3 sm:gap-4">
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full" style={{ backgroundColor: primaryColor }} />
             {primaryLabel}
@@ -120,15 +127,9 @@ function DualBarChart({
 
       <svg
         viewBox="0 0 600 120"
-        className="w-full h-28 overflow-visible cursor-crosshair"
-        onMouseMove={(e) => {
-          const rect = e.currentTarget.getBoundingClientRect();
-          if (rect.width <= 0) return;
-          const relX = (e.clientX - rect.left) / rect.width;
-          const idx = Math.max(0, Math.min(buckets.length - 1, Math.floor(relX * buckets.length)));
-          setHoverIdx(idx);
-        }}
-        onMouseLeave={() => setHoverIdx(null)}
+        className="w-full h-28 overflow-visible cursor-crosshair touch-pan-y"
+        onPointerMove={(e) => scrubAt(e.clientX, e.currentTarget.getBoundingClientRect())}
+        onPointerLeave={() => setHoverIdx(null)}
         role="img"
         aria-label={`${primaryLabel} and ${secondaryLabel} over the last 60 minutes`}
       >
@@ -215,7 +216,7 @@ function MemoryChart({ buckets }: { buckets: MinuteBucket[] }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between text-[11px] font-mono text-[#8A8F9B]">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] font-mono text-[#8A8F9B]">
         <div className="flex items-center gap-4">
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-[#34D399]" />
@@ -374,8 +375,7 @@ export default function AdminDashboard() {
               placeholder="Admin bearer token…"
               aria-label="Admin token"
               autoComplete="off"
-              autoFocus
-              className="w-full rounded-xl bg-[#0D0E12] border border-white/[0.1] focus:border-[#E6A960]/60 outline-none px-4 py-3 font-mono text-[13px] text-[#F3F2EE] placeholder:text-[#666B77] transition-colors"
+              className="w-full rounded-xl bg-[#0D0E12] border border-white/[0.1] focus:border-[#E6A960]/60 outline-none px-4 py-3 font-mono text-[16px] text-[#F3F2EE] placeholder:text-[#666B77] transition-colors"
             />
 
             {error && (
@@ -415,25 +415,25 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-dvh flex flex-col bg-[#090A0D] text-[#F3F2EE] animate-fade-in">
-      <header className="w-full sticky top-0 z-20 px-4 sm:px-6 pt-4 pb-1">
-        <div className="max-w-6xl mx-auto flex items-center justify-between gap-4 bg-[#12141A]/85 backdrop-blur-md border border-white/[0.07] rounded-full px-5 py-2.5">
-          <div className="flex items-center gap-3 min-w-0">
-            <a href="/" className="flex items-center gap-2.5">
-              <span className="w-2 h-2 rounded-full bg-[#E6A960] vesper-ember-glow" />
-              <span className="font-serif text-[20px] leading-none tracking-[-0.015em] lowercase">
+      <header className="w-full sticky top-0 z-20 px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pt-4 pb-1">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-2 sm:gap-4 bg-[#12141A]/85 backdrop-blur-md border border-white/[0.07] rounded-full px-3.5 sm:px-5 py-2 sm:py-2.5">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <a href="/" className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+              <span className="w-2 h-2 rounded-full bg-[#E6A960] vesper-ember-glow shrink-0" />
+              <span className="font-serif text-[19px] sm:text-[20px] leading-none tracking-[-0.015em] lowercase">
                 vesper
               </span>
             </a>
-            <span className="h-3.5 w-px bg-white/[0.1]" />
-            <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#34D399]">
+            <span className="h-3.5 w-px bg-white/[0.1] shrink-0" />
+            <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#34D399] shrink-0">
               admin
             </span>
-            <span className="hidden md:inline font-mono text-[11px] text-[#666B77] tabular-nums">
+            <span className="hidden md:inline font-mono text-[11px] text-[#666B77] tabular-nums truncate">
               rev {snapshot.revision.slice(0, 7)} · up {formatUptime(snapshot.uptimeSec)}
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <span
               className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-mono text-[11px] ${
                 snapshot.turnConfigured
@@ -447,8 +447,9 @@ export default function AdminDashboard() {
             <button
               type="button"
               onClick={() => setAutoRefresh((v) => !v)}
+              aria-label={autoRefresh ? "Pause 5s auto-refresh" : "Resume 5s auto-refresh"}
               title={autoRefresh ? "Pause 5s auto-refresh" : "Resume 5s auto-refresh"}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/[0.09] text-[#8A8F9B] hover:text-[#F3F2EE] hover:border-white/[0.18] font-mono text-[11px] transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 min-w-8 h-8 sm:h-auto px-2.5 sm:px-3 py-1.5 rounded-full border border-white/[0.09] text-[#8A8F9B] hover:text-[#F3F2EE] hover:border-white/[0.18] font-mono text-[11px] transition-colors cursor-pointer"
             >
               {autoRefresh ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
               <span className="hidden sm:inline">{autoRefresh ? "Live 5s" : "Paused"}</span>
@@ -458,7 +459,7 @@ export default function AdminDashboard() {
               type="button"
               onClick={() => void fetchMetrics(activeToken)}
               aria-label="Refresh metrics now"
-              className="p-2 rounded-full border border-white/[0.09] text-[#8A8F9B] hover:text-[#F3F2EE] hover:border-white/[0.18] transition-colors cursor-pointer"
+              className="flex items-center justify-center w-8 h-8 rounded-full border border-white/[0.09] text-[#8A8F9B] hover:text-[#F3F2EE] hover:border-white/[0.18] transition-colors cursor-pointer"
             >
               <RefreshCw
                 className={`w-3.5 h-3.5 ${loading ? "animate-spin text-[#E6A960]" : ""}`}
@@ -468,7 +469,8 @@ export default function AdminDashboard() {
             <button
               type="button"
               onClick={handleSignOut}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/[0.09] text-[#F87171]/90 hover:bg-[#F87171]/10 hover:border-[#F87171]/35 font-mono text-[11px] transition-colors cursor-pointer"
+              aria-label="Lock and sign out of admin dashboard"
+              className="inline-flex items-center justify-center gap-1.5 min-w-8 h-8 sm:h-auto px-2.5 sm:px-3 py-1.5 rounded-full border border-white/[0.09] text-[#F87171]/90 hover:bg-[#F87171]/10 hover:border-[#F87171]/35 font-mono text-[11px] transition-colors cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Lock</span>
@@ -477,7 +479,15 @@ export default function AdminDashboard() {
         </div>
       </header>
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-5 sm:px-6 py-8 flex flex-col gap-6">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col gap-5 sm:gap-6">
+        <div className="flex md:hidden flex-wrap items-center justify-between gap-2 px-1 font-mono text-[11px] text-[#8A8F9B] tabular-nums">
+          <span>
+            rev {snapshot.revision.slice(0, 7)} · up {formatUptime(snapshot.uptimeSec)}
+          </span>
+          <span className={snapshot.turnConfigured ? "text-[#34D399]" : "text-[#8A8F9B]"}>
+            {snapshot.turnConfigured ? "TURN enabled" : "STUN only"}
+          </span>
+        </div>
         {error && (
           <div
             role="alert"
@@ -559,10 +569,10 @@ export default function AdminDashboard() {
 
         {/* Charts */}
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="rounded-2xl bg-[#12141A] border border-white/[0.07] p-6 flex flex-col gap-4">
-            <div className="flex items-center justify-between">
+          <div className="min-w-0 rounded-2xl bg-[#12141A] border border-white/[0.07] p-5 sm:p-6 flex flex-col gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-[15px] font-medium text-[#F3F2EE] flex items-center gap-2">
-                <Activity className="w-4 h-4 text-[#E6A960]" />
+                <Activity className="w-4 h-4 text-[#E6A960] shrink-0" />
                 <span>Matches &amp; P2P Handoffs (60m)</span>
               </h2>
               <span className="font-mono text-[11px] text-[#8A8F9B] tabular-nums">
@@ -580,8 +590,8 @@ export default function AdminDashboard() {
             />
           </div>
 
-          <div className="rounded-2xl bg-[#12141A] border border-white/[0.07] p-6 flex flex-col gap-4">
-            <div className="flex items-center justify-between">
+          <div className="min-w-0 rounded-2xl bg-[#12141A] border border-white/[0.07] p-5 sm:p-6 flex flex-col gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-[15px] font-medium text-[#F3F2EE]">
                 Peak Signaling Sockets &amp; Queue (60m)
               </h2>
@@ -599,8 +609,8 @@ export default function AdminDashboard() {
           </div>
         </section>
 
-        <section className="rounded-2xl bg-[#12141A] border border-white/[0.07] p-6 flex flex-col gap-4">
-          <div className="flex items-center justify-between">
+        <section className="min-w-0 rounded-2xl bg-[#12141A] border border-white/[0.07] p-5 sm:p-6 flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-[15px] font-medium text-[#F3F2EE]">Process Memory (60m)</h2>
             <span className="font-mono text-[11px] text-[#8A8F9B] tabular-nums">
               Updated {formatMinute(snapshot.generatedAt)}
@@ -610,7 +620,7 @@ export default function AdminDashboard() {
         </section>
       </main>
 
-      <footer className="w-full border-t border-white/[0.05] bg-[#0B0C10]/70">
+      <footer className="w-full border-t border-white/[0.05] bg-[#0B0C10]/70 pb-[env(safe-area-inset-bottom)]">
         <div className="max-w-6xl mx-auto px-5 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-[#666B77]">
           <span>Zero PII · Zero IPs · Zero DB · Rolling 60m RAM buckets (resets on restart)</span>
           <span>Active P2P chats disconnect from signaling and are never tracked</span>

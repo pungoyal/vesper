@@ -129,9 +129,9 @@ export function ChatView({
     return () => window.clearInterval(id);
   }, [isConnected, telemetry.connectedAt]);
 
-  // Focus composer smoothly when connected
+  // Focus composer smoothly on desktop (fine pointer) so mobile keyboard doesn't pop open unexpectedly
   useEffect(() => {
-    if (isConnected) {
+    if (isConnected && window.matchMedia("(pointer: fine)").matches) {
       textareaRef.current?.focus();
     }
   }, [isConnected]);
@@ -162,7 +162,7 @@ export function ChatView({
     } else if (messages.length > 0) {
       setShowJumpDown(true);
     }
-  }, [messages.length, strangerTyping, phase, scrollToBottom]);
+  }, [messages.length, strangerTyping, phase, viewportHeight, scrollToBottom]);
 
   const handleScroll = () => {
     const el = viewportRef.current;
@@ -309,27 +309,27 @@ export function ChatView({
       }`}
     >
       {/* Responsive Floating Header Bar */}
-      <header className="w-full shrink-0 z-20 px-3 sm:px-6 pt-3 sm:pt-4 pb-1">
-        <div className="max-w-5xl mx-auto flex items-center justify-between gap-2 bg-[#12141A]/85 backdrop-blur-md border border-white/[0.07] rounded-full px-3.5 sm:px-5 py-2 sm:py-2.5">
+      <header className="w-full shrink-0 z-20 px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pt-4 pb-1">
+        <div className="max-w-5xl mx-auto flex items-center justify-between gap-1.5 sm:gap-2 bg-[#12141A]/85 backdrop-blur-md border border-white/[0.07] rounded-full px-3 sm:px-5 py-2 sm:py-2.5">
           {/* Left: Brand & Live Status */}
-          <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3.5 min-w-0 shrink-0">
             <button
               type="button"
               onClick={handleBurnSmooth}
               title="Burn session & return home"
-              className="flex items-center gap-2 cursor-pointer hover:opacity-85 transition-opacity"
+              className="flex items-center gap-1.5 sm:gap-2 cursor-pointer hover:opacity-85 transition-opacity shrink-0"
             >
               <span className="w-2 h-2 rounded-full bg-[#E6A960] vesper-ember-glow shrink-0" />
-              <span className="font-serif text-[20px] leading-none tracking-[-0.015em] text-[#F3F2EE] lowercase">
+              <span className="font-serif text-[19px] sm:text-[20px] leading-none tracking-[-0.015em] text-[#F3F2EE] lowercase">
                 vesper
               </span>
             </button>
 
             <span className="hidden md:block h-3.5 w-px bg-white/[0.1]" />
 
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="hidden sm:flex items-center gap-2 min-w-0">
               <span
-                className={`w-2 h-2 sm:w-1.5 sm:h-1.5 rounded-full shrink-0 ${
+                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                   isConnected ? "bg-[#34D399] vesper-emerald-glow" : "bg-[#8A8F9B]/50"
                 }`}
               />
@@ -345,7 +345,7 @@ export function ChatView({
             onClick={() => setInspectorOpen((prev) => !prev)}
             aria-expanded={inspectorOpen}
             aria-label="Inspect end-to-end encryption details"
-            className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-full border transition-all duration-150 cursor-pointer active:scale-[0.98] ${
+            className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-full border transition-all duration-150 cursor-pointer active:scale-[0.98] whitespace-nowrap shrink-0 ${
               inspectorOpen
                 ? "bg-[#34D399]/18 border-[#34D399]/55 text-[#34D399]"
                 : "bg-[#34D399]/[0.09] border-[#34D399]/25 hover:border-[#34D399]/45 text-[#34D399]"
@@ -359,7 +359,7 @@ export function ChatView({
             <span className="hidden lg:inline font-mono text-[11px] tracking-[0.02em]">
               {verifiedByUser ? "Verified" : "E2E Verified"} ·
             </span>
-            <span className="text-[13px] leading-none tracking-[0.12em]">
+            <span className="text-[12.5px] sm:text-[13px] leading-none tracking-[0.08em] sm:tracking-[0.12em]">
               {fp ? fp.emojis.join(" ") : "····"}
             </span>
             {fp && (
@@ -370,7 +370,7 @@ export function ChatView({
           </button>
 
           {/* Right: Privacy Veil, Sound Toggle, Next Stranger */}
-          <div className="flex items-center gap-1 sm:gap-1.5">
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => setPrivacyVeil((v) => !v)}
@@ -415,15 +415,18 @@ export function ChatView({
             <button
               type="button"
               onClick={triggerNextAction}
-              className={`sm:ml-1 flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-full border transition-all duration-150 active:scale-95 cursor-pointer ${
+              className={`sm:ml-1 flex items-center gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-full border transition-all duration-150 active:scale-95 cursor-pointer whitespace-nowrap ${
                 confirmNext
                   ? "border-[#E6A960]/65 bg-[#E6A960]/15 text-[#F4BE7C]"
                   : "border-white/[0.1] text-[#C5C8D0] hover:text-[#F4BE7C] hover:border-[#E6A960]/45 hover:bg-[#E6A960]/[0.08]"
               }`}
             >
-              <span className="text-[13px] font-medium whitespace-nowrap">
+              <span className="text-[12.5px] sm:text-[13px] font-medium whitespace-nowrap">
                 {confirmNext ? (
-                  "Confirm Next?"
+                  <>
+                    <span className="hidden sm:inline">Confirm Next?</span>
+                    <span className="sm:hidden">Confirm?</span>
+                  </>
                 ) : (
                   <>
                     <span className="hidden sm:inline">Next Stranger</span>
@@ -501,12 +504,12 @@ export function ChatView({
               return (
                 <div
                   key={msg.id}
-                  className={`flex flex-col max-w-[82%] sm:max-w-[78%] animate-msg-in ${
+                  className={`flex flex-col max-w-[85%] sm:max-w-[78%] min-w-0 animate-msg-in ${
                     isMe ? "self-end items-end" : "self-start items-start"
                   } ${sameAsPrev ? "mt-1" : idx === 0 ? "mt-0" : "mt-5"}`}
                 >
                   <div
-                    className={`px-4 sm:px-5 py-3 sm:py-3.5 text-[15px] sm:text-[16px] leading-[1.6] text-[#F3F2EE] whitespace-pre-wrap break-words ${bubbleRounding} ${
+                    className={`max-w-full px-4 sm:px-5 py-3 sm:py-3.5 text-[15px] sm:text-[16px] leading-[1.6] text-[#F3F2EE] whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${bubbleRounding} ${
                       isMe
                         ? "bg-[#E6A960]/[0.09] border border-[#E6A960]/[0.24]"
                         : "bg-[#12141A] border border-white/[0.07]"
@@ -591,7 +594,12 @@ export function ChatView({
         telemetry={telemetry}
         strangerAtmosphere={strangerAtmosphere}
         verifiedByUser={verifiedByUser}
+        privacyVeil={privacyVeil}
+        soundEnabled={soundEnabled}
+        elapsed={elapsed}
         onToggleVerified={onToggleVerified}
+        onTogglePrivacyVeil={() => setPrivacyVeil((v) => !v)}
+        onToggleSound={onToggleSound}
         onBurn={handleBurnSmooth}
         onClose={() => setInspectorOpen(false)}
       />
@@ -630,11 +638,11 @@ export function ChatView({
       )}
 
       {/* Bottom Floating Composer or Disconnected Action Bar */}
-      <footer className="w-full shrink-0 px-4 sm:px-6 pb-5 sm:pb-6 pt-2 z-20">
+      <footer className="w-full shrink-0 px-3 sm:px-6 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-6 pt-2 z-20">
         {isConnected ? (
           <form
             onSubmit={handleSubmit}
-            className="max-w-[680px] mx-auto flex items-end gap-3 bg-[#12141A] border border-white/[0.08] focus-within:border-[#E6A960]/50 rounded-[26px] pl-5 pr-2.5 py-2 transition-colors duration-200"
+            className="max-w-[680px] mx-auto flex items-end gap-2.5 sm:gap-3 bg-[#12141A] border border-white/[0.08] focus-within:border-[#E6A960]/50 rounded-[26px] pl-4 sm:pl-5 pr-2 sm:pr-2.5 py-2 transition-colors duration-200"
           >
             <textarea
               ref={textareaRef}
@@ -644,13 +652,14 @@ export function ChatView({
               onKeyDown={handleComposerKeyDown}
               placeholder="Write a message…"
               aria-label="Write a message"
+              enterKeyHint="send"
               autoComplete="off"
               spellCheck
-              className="flex-1 bg-transparent border-none outline-none resize-none text-[15px] sm:text-[16px] leading-[1.5] text-[#F3F2EE] placeholder:text-[#666B77] py-1.5 max-h-[136px] vesper-scroll"
+              className="flex-1 min-w-0 bg-transparent border-none outline-none resize-none text-[16px] leading-[1.5] text-[#F3F2EE] placeholder:text-[#666B77] py-1.5 max-h-[136px] vesper-scroll"
             />
 
             {draft.length > 1600 && (
-              <span className="font-mono text-[10px] text-[#8A8F9B] pb-2.5 tabular-nums">
+              <span className="font-mono text-[10px] text-[#8A8F9B] pb-2.5 tabular-nums shrink-0">
                 {MAX_MESSAGE_LENGTH - draft.length}
               </span>
             )}
@@ -659,17 +668,17 @@ export function ChatView({
               type="submit"
               disabled={draft.trim().length === 0}
               aria-label="Send encrypted message"
-              className="w-9 h-9 rounded-full bg-[#E6A960] text-[#090A0D] hover:bg-[#F4BE7C] disabled:bg-[#1E212B] disabled:text-[#666B77] flex items-center justify-center transition-all duration-150 active:scale-95 shrink-0 cursor-pointer disabled:cursor-default"
+              className="w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-[#E6A960] text-[#090A0D] hover:bg-[#F4BE7C] disabled:bg-[#1E212B] disabled:text-[#666B77] flex items-center justify-center transition-all duration-150 active:scale-95 shrink-0 cursor-pointer disabled:cursor-default"
             >
               <ArrowUp className="w-4 h-4 stroke-[2.25]" />
             </button>
           </form>
         ) : (
-          <div className="max-w-[680px] mx-auto flex flex-wrap items-center justify-center gap-3">
+          <div className="max-w-[680px] mx-auto flex flex-col sm:flex-row items-center justify-center gap-3">
             <button
               type="button"
               onClick={onNextStranger}
-              className="inline-flex items-center gap-3 pl-6 pr-4 py-3 rounded-full bg-[#E6A960] text-[#090A0D] hover:bg-[#F4BE7C] text-[14px] font-medium transition-all duration-150 active:scale-95 cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-6 sm:pl-6 sm:pr-4 py-3 rounded-full bg-[#E6A960] text-[#090A0D] hover:bg-[#F4BE7C] text-[14px] font-medium transition-all duration-150 active:scale-95 cursor-pointer"
             >
               <span>Meet Another Stranger</span>
               <kbd className="hidden sm:inline-flex px-1.5 py-0.5 rounded bg-[#090A0D]/15 font-mono text-[11px] text-[#090A0D]/80">
@@ -680,7 +689,7 @@ export function ChatView({
             <button
               type="button"
               onClick={handleBurnSmooth}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-white/[0.1] hover:border-[#F87171]/40 hover:bg-[#F87171]/10 text-[14px] text-[#8A8F9B] hover:text-[#FCA5A5] transition-all duration-150 active:scale-95 cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full border border-white/[0.1] hover:border-[#F87171]/40 hover:bg-[#F87171]/10 text-[14px] text-[#8A8F9B] hover:text-[#FCA5A5] transition-all duration-150 active:scale-95 cursor-pointer"
             >
               <Flame className="w-4 h-4" />
               <span>Burn &amp; Return</span>

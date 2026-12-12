@@ -1,6 +1,6 @@
 ARG PNPM_STORE=/root/.local/share/pnpm/store
 
-FROM --platform=$BUILDPLATFORM node:26.13.1-trixie-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc AS deps
+FROM --platform=$BUILDPLATFORM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS deps
 ARG PNPM_STORE
 ENV CI=true
 WORKDIR /app
@@ -26,7 +26,7 @@ ARG PNPM_STORE
 RUN --mount=type=cache,target=${PNPM_STORE} \
     pnpm --filter @vesper/server --prod --legacy deploy /prod
 
-FROM node:26.13.1-trixie-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc AS runtime
+FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS runtime
 LABEL org.opencontainers.image.source=https://github.com/pungoyal/vesper \
       org.opencontainers.image.description="Vesper: private E2E P2P stranger text chat & burn-after-reading notes" \
       org.opencontainers.image.licenses=MIT

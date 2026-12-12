@@ -1,5 +1,4 @@
 export type ServerMessage =
-  | { type: "stats"; online: number }
   | { type: "waiting" }
   | { type: "matched"; polite: boolean }
   | { type: "signal"; payload: unknown }
@@ -26,16 +25,18 @@ export class Matchmaker {
     return this.peers.size;
   }
 
+  get waitingCount(): number {
+    return this.waiting.length;
+  }
+
   register(peer: PeerTransport): void {
     this.peers.add(peer);
-    this.broadcastStats();
   }
 
   unregister(peer: PeerTransport): void {
     this.removeFromQueue(peer);
     this.breakPair(peer, true);
     this.peers.delete(peer);
-    this.broadcastStats();
   }
 
   join(peer: PeerTransport): void {
@@ -133,15 +134,6 @@ export class Matchmaker {
     this.pairs.delete(partner);
     if (notifyPartner && partner.isOpen()) {
       partner.send({ type: "peer_left" });
-    }
-  }
-
-  private broadcastStats(): void {
-    const message: ServerMessage = { type: "stats", online: this.peers.size };
-    for (const peer of this.peers) {
-      if (peer.isOpen()) {
-        peer.send(message);
-      }
     }
   }
 }

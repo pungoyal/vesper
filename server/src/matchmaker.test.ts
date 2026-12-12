@@ -78,8 +78,7 @@ describe("Matchmaker", () => {
     expect(charlie.messages.at(-1)).toEqual({ type: "matched", polite: false });
 
     mm.unregister(bob);
-    expect(charlie.messages).toContainEqual({ type: "peer_left" });
-    expect(charlie.messages.at(-1)).toEqual({ type: "stats", online: 2 });
+    expect(charlie.messages.at(-1)).toEqual({ type: "peer_left" });
     expect(mm.onlineCount).toBe(2);
   });
 

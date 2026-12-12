@@ -42,8 +42,8 @@ export interface VesperSessionOptions {
 
 export interface UseVesperSessionResult {
   phase: SessionPhase;
-  onlineCount: number;
-  signalingReady: boolean;
+  matchingCount: number;
+  poolReachable: boolean;
   turnAvailable: boolean;
   messages: ChatMessage[];
   strangerTyping: boolean;
@@ -64,8 +64,8 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
   const { soundEnabled, shareAtmosphere, relayOnly } = options;
 
   const [phase, setPhase] = useState<SessionPhase>("idle");
-  const [onlineCount, setOnlineCount] = useState<number>(1);
-  const [signalingReady, setSignalingReady] = useState<boolean>(false);
+  const [matchingCount, setMatchingCount] = useState<number>(0);
+  const [poolReachable, setPoolReachable] = useState<boolean>(true);
   const [turnAvailable, setTurnAvailable] = useState<boolean>(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [strangerTyping, setStrangerTyping] = useState<boolean>(false);
@@ -149,6 +149,37 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
     };
   }, []);
 
+  // Poll cached /stats while idle so Landing never opens a persistent WebSocket.
+  useEffect(() => {
+    if (phase !== "idle") return;
+    let active = true;
+
+    const refreshStats = () => {
+      if (document.hidden) return;
+      fetch("/stats")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { matching?: number } | null) => {
+          if (!active) return;
+          if (data && typeof data.matching === "number") {
+            setMatchingCount(Math.max(0, data.matching));
+            setPoolReachable(true);
+          } else {
+            setPoolReachable(false);
+          }
+        })
+        .catch(() => {
+          if (active) setPoolReachable(false);
+        });
+    };
+
+    refreshStats();
+    const id = window.setInterval(refreshStats, 15_000);
+    return () => {
+      active = false;
+      window.clearInterval(id);
+    };
+  }, [phase]);
+
   const sendSignalWs = useCallback((data: unknown) => {
     const ws = wsRef.current;
     if (ws && ws.readyState === WebSocket.OPEN) {
@@ -157,10 +188,10 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
   }, []);
 
   /**
-   * Drops the signaling WebSocket after direct P2P is established so the server
-   * cannot observe conversation duration or disconnect time.
+   * Closes the signaling WebSocket cleanly (optionally sending `handoff` or `leave` first).
+   * Keeps idle Landing tabs and active P2P chats at zero open server sockets.
    */
-  const dropSignalingSocket = useCallback(() => {
+  const closeSignalingSocket = useCallback((finalType?: "handoff" | "leave") => {
     suppressReconnectRef.current = true;
     if (reconnectTimerRef.current !== null) {
       window.clearTimeout(reconnectTimerRef.current);
@@ -168,19 +199,24 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
     }
     const ws = wsRef.current;
     if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
-      if (ws.readyState === WebSocket.OPEN) {
+      if (ws.readyState === WebSocket.OPEN && finalType) {
         try {
-          ws.send(JSON.stringify({ type: "handoff" }));
+          ws.send(JSON.stringify({ type: finalType }));
         } catch {
           // ignore
         }
       }
-      ws.close(1000, "p2p-live");
+      ws.close(1000, finalType ?? "done");
     }
     wsRef.current = null;
-    setSignalingReady(false);
-    setTelemetry((prev) => ({ ...prev, signalingClosed: true }));
+    if (finalType === "handoff") {
+      setTelemetry((prev) => ({ ...prev, signalingClosed: true }));
+    }
   }, []);
+
+  const dropSignalingSocket = useCallback(() => {
+    closeSignalingSocket("handoff");
+  }, [closeSignalingSocket]);
 
   const clearTimers = useCallback(() => {
     if (watchdogRef.current !== null) {
@@ -689,7 +725,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
 
     ws.onopen = () => {
       reconnectAttemptRef.current = 0;
-      setSignalingReady(true);
+      setPoolReachable(true);
       setTelemetry((prev) => ({ ...prev, signalingClosed: false }));
       if (pendingJoinRef.current) {
         pendingJoinRef.current = false;
@@ -707,9 +743,6 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
       }
 
       switch (msg.type) {
-        case "stats":
-          setOnlineCount(Math.max(1, msg.online));
-          break;
         case "waiting":
           setPhase("waiting");
           break;
@@ -729,8 +762,8 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
       if (wsRef.current === ws) {
         wsRef.current = null;
       }
-      setSignalingReady(false);
       if (unmountedRef.current || suppressReconnectRef.current) return;
+      setPoolReachable(false);
       const delay = Math.min(8000, 600 * Math.pow(1.6, reconnectAttemptRef.current++));
       reconnectTimerRef.current = window.setTimeout(() => {
         ensureSignalingConnected();
@@ -744,10 +777,9 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
 
   ensureSignalingRef.current = ensureSignalingConnected;
 
-  // Connect signaling on mount, clean up on unmount/beforeunload
+  // Keep Landing strictly WebSocket-free; only register cleanup handlers on mount.
   useEffect(() => {
     unmountedRef.current = false;
-    ensureSignalingConnected();
 
     const handleBeforeUnload = () => {
       try {
@@ -770,7 +802,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
       teardownPeerOnly();
       wsRef.current?.close();
     };
-  }, [ensureSignalingConnected, teardownPeerOnly]);
+  }, [teardownPeerOnly]);
 
   const findStranger = useCallback(() => {
     teardownPeerOnly();
@@ -792,12 +824,12 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
   const cancelSearch = useCallback(() => {
     pendingJoinRef.current = false;
     teardownPeerOnly();
-    sendSignalWs({ type: "leave" });
+    closeSignalingSocket("leave");
     setMessages([]);
     setStrangerAtmosphere(null);
     setStatusNote(null);
     setPhase("idle");
-  }, [sendSignalWs, teardownPeerOnly]);
+  }, [closeSignalingSocket, teardownPeerOnly]);
 
   const burnAndDisconnect = useCallback(() => {
     pendingJoinRef.current = false;
@@ -806,7 +838,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
     }
     window.setTimeout(() => {
       teardownPeerOnly();
-      sendSignalWs({ type: "leave" });
+      closeSignalingSocket("leave");
       setMessages([]);
       setStrangerAtmosphere(null);
       setVerifiedByUser(false);
@@ -821,10 +853,8 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
         signalingClosed: false,
       });
       setPhase("idle");
-      // Reconnect signaling only so the landing screen shows live pool status again
-      ensureSignalingConnected();
     }, 40);
-  }, [ensureSignalingConnected, sendEncrypted, sendSignalWs, teardownPeerOnly]);
+  }, [closeSignalingSocket, sendEncrypted, teardownPeerOnly]);
 
   const nextStranger = useCallback(() => {
     if (phaseRef.current === "connected") {
@@ -908,8 +938,8 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
 
   return {
     phase,
-    onlineCount,
-    signalingReady,
+    matchingCount,
+    poolReachable,
     turnAvailable,
     messages,
     strangerTyping,

@@ -3,8 +3,8 @@ import { Check, ShieldCheck } from "lucide-react";
 import { TopBar } from "./TopBar";
 
 interface LandingViewProps {
-  onlineCount: number;
-  signalingReady: boolean;
+  matchingCount: number;
+  poolReachable: boolean;
   soundEnabled: boolean;
   shareAtmosphere: boolean;
   turnAvailable: boolean;
@@ -18,8 +18,8 @@ interface LandingViewProps {
 }
 
 export function LandingView({
-  onlineCount,
-  signalingReady,
+  matchingCount,
+  poolReachable,
   soundEnabled,
   shareAtmosphere,
   turnAvailable,
@@ -48,8 +48,8 @@ export function LandingView({
   return (
     <div className="min-h-dvh flex flex-col justify-between bg-[#090A0D] text-[#F3F2EE] animate-fade-in">
       <TopBar
-        onlineCount={onlineCount}
-        signalingReady={signalingReady}
+        matchingCount={matchingCount}
+        poolReachable={poolReachable}
         soundEnabled={soundEnabled}
         onToggleSound={onToggleSound}
         onOpenSecurity={onOpenSecurity}

@@ -5,8 +5,8 @@ import { TopBar } from "./TopBar";
 
 interface SearchingViewProps {
   phase: SessionPhase;
-  onlineCount: number;
-  signalingReady: boolean;
+  matchingCount: number;
+  poolReachable: boolean;
   soundEnabled: boolean;
   statusNote: string | null;
   modalOpen: boolean;
@@ -43,8 +43,8 @@ function StepRow({ label, state }: { label: string; state: StepState }) {
 
 export function SearchingView({
   phase,
-  onlineCount,
-  signalingReady,
+  matchingCount,
+  poolReachable,
   soundEnabled,
   statusNote,
   modalOpen,
@@ -79,8 +79,8 @@ export function SearchingView({
   return (
     <div className="min-h-dvh flex flex-col justify-between bg-[#090A0D] text-[#F3F2EE] animate-fade-in">
       <TopBar
-        onlineCount={onlineCount}
-        signalingReady={signalingReady}
+        matchingCount={matchingCount}
+        poolReachable={poolReachable}
         soundEnabled={soundEnabled}
         onToggleSound={onToggleSound}
         onOpenSecurity={onOpenSecurity}

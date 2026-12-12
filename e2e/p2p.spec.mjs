@@ -43,6 +43,7 @@ async function main() {
 
     const thirdPartyRequests = [];
     const consoleErrors = [];
+    let landingWebSockets = 0;
 
     const ctxA = await browser.newContext({ timezoneId: "Europe/Berlin" });
     const ctxB = await browser.newContext({ timezoneId: "Asia/Tokyo" });
@@ -50,6 +51,9 @@ async function main() {
     const pageB = await ctxB.newPage();
 
     for (const page of [pageA, pageB]) {
+      page.on("websocket", () => {
+        landingWebSockets += 1;
+      });
       page.on("request", (req) => {
         const url = req.url();
         if (!url.startsWith(baseUrl) && !url.startsWith("data:") && !url.startsWith("blob:")) {
@@ -64,6 +68,9 @@ async function main() {
 
     await pageA.goto(baseUrl, { waitUntil: "networkidle" });
     await pageB.goto(baseUrl, { waitUntil: "networkidle" });
+
+    // Idle Landing tabs must open ZERO WebSockets
+    assert.equal(landingWebSockets, 0, `Expected 0 WebSockets on Landing, saw ${landingWebSockets}`);
 
     // Confirm privacy-first default: coarse atmosphere toggle is OFF by default
     const atmoSwitchA = pageA.getByRole("switch", { name: /Share coarse region/i });

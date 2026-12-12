@@ -8,7 +8,7 @@ import { Matchmaker, type PeerTransport, type ServerMessage } from "./matchmaker
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT ?? 8787);
 const HOST = process.env.HOST ?? "0.0.0.0";
-const MAX_CONNECTIONS = Number(process.env.MAX_CONNECTIONS ?? 2000);
+const MAX_CONNECTIONS = Number(process.env.MAX_CONNECTIONS ?? 25_000);
 const CLIENT_DIST = path.resolve(__dirname, "../../client/dist");
 
 const MIME_TYPES: Record<string, string> = {
@@ -36,13 +36,17 @@ const CSP = [
   "form-action 'self'",
 ].join("; ");
 
-const SECURITY_HEADERS: Record<string, string> = {
+const BASE_SECURITY_HEADERS: Record<string, string> = {
   "Content-Security-Policy": CSP,
   "Cross-Origin-Opener-Policy": "same-origin",
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
   "Referrer-Policy": "no-referrer",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+};
+
+const NO_STORE_HEADERS: Record<string, string> = {
+  ...BASE_SECURITY_HEADERS,
   "Cache-Control": "no-store",
 };
 
@@ -60,6 +64,12 @@ interface ClientMessage {
 interface TokenBucket {
   tokens: number;
   lastRefill: number;
+}
+
+interface CachedAsset {
+  body: Buffer;
+  contentType: string;
+  cacheControl: string;
 }
 
 const RATE_BURST = 45;
@@ -89,43 +99,80 @@ function getIceServers() {
   return servers;
 }
 
+/**
+ * Loads the built static SPA (~1-2 MB including self-hosted fonts) into RAM once at
+ * startup so HTTP requests perform zero disk I/O under high churn.
+ */
+function loadStaticAssets(rootDir: string): Map<string, CachedAsset> {
+  const cache = new Map<string, CachedAsset>();
+  if (!fs.existsSync(rootDir)) return cache;
+
+  const walk = (dir: string, prefix: string) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const fullPath = path.join(dir, entry.name);
+      const urlPath = `${prefix}/${entry.name}`;
+      if (entry.isDirectory()) {
+        walk(fullPath, urlPath);
+      } else if (entry.isFile()) {
+        const ext = path.extname(entry.name);
+        const isHashedAsset = urlPath.startsWith("/assets/");
+        cache.set(urlPath, {
+          body: fs.readFileSync(fullPath),
+          contentType: MIME_TYPES[ext] ?? "application/octet-stream",
+          cacheControl: isHashedAsset ? "public, max-age=31536000, immutable" : "no-store",
+        });
+      }
+    }
+  };
+
+  walk(rootDir, "");
+  return cache;
+}
+
 export function createVesperServer(options?: { maxConnections?: number }) {
   const maxConnections = options?.maxConnections ?? MAX_CONNECTIONS;
   const matchmaker = new Matchmaker();
+  const staticAssets = loadStaticAssets(CLIENT_DIST);
+  const indexAsset = staticAssets.get("/index.html");
 
   const server = http.createServer((req, res) => {
     const urlPath = (req.url ?? "/").split("?")[0] ?? "/";
 
     if (urlPath === "/health") {
-      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...SECURITY_HEADERS });
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...NO_STORE_HEADERS });
       res.end(JSON.stringify({ ok: true, revision: process.env.BUILD_SHA ?? "dev" }));
       return;
     }
 
+    if (urlPath === "/stats") {
+      res.writeHead(200, {
+        "Content-Type": "application/json; charset=utf-8",
+        ...BASE_SECURITY_HEADERS,
+        "Cache-Control": "public, max-age=5",
+      });
+      res.end(JSON.stringify({ matching: matchmaker.onlineCount }));
+      return;
+    }
+
     if (urlPath === "/ice") {
-      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...SECURITY_HEADERS });
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", ...NO_STORE_HEADERS });
       res.end(JSON.stringify({ iceServers: getIceServers() }));
       return;
     }
 
-    // Serve built client assets in production if available
-    if (fs.existsSync(CLIENT_DIST)) {
-      const requestedPath = urlPath === "/" ? "index.html" : urlPath.replace(/^\/+/, "");
-      const safePath = path.normalize(requestedPath).replace(/^(\.\.(\/|\\|$))+/, "");
-      let filePath = path.join(CLIENT_DIST, safePath);
-
-      if (!filePath.startsWith(CLIENT_DIST) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-        filePath = path.join(CLIENT_DIST, "index.html");
-      }
-
-      const ext = path.extname(filePath);
-      const contentType = MIME_TYPES[ext] ?? "application/octet-stream";
-      res.writeHead(200, { "Content-Type": contentType, ...SECURITY_HEADERS });
-      fs.createReadStream(filePath).pipe(res);
+    if (indexAsset) {
+      const asset = urlPath === "/" ? indexAsset : (staticAssets.get(urlPath) ?? indexAsset);
+      res.writeHead(200, {
+        "Content-Type": asset.contentType,
+        "Content-Length": String(asset.body.length),
+        ...BASE_SECURITY_HEADERS,
+        "Cache-Control": asset.cacheControl,
+      });
+      res.end(asset.body);
       return;
     }
 
-    res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", ...SECURITY_HEADERS });
+    res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", ...NO_STORE_HEADERS });
     res.end("vesper zero-knowledge signaling server");
   });
 

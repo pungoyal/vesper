@@ -30,8 +30,8 @@ export function App() {
     <>
       {session.phase === "idle" && (
         <LandingView
-          onlineCount={session.onlineCount}
-          signalingReady={session.signalingReady}
+          matchingCount={session.matchingCount}
+          poolReachable={session.poolReachable}
           soundEnabled={soundEnabled}
           shareAtmosphere={shareAtmosphere}
           turnAvailable={session.turnAvailable}
@@ -48,8 +48,8 @@ export function App() {
       {isSearching && (
         <SearchingView
           phase={session.phase}
-          onlineCount={session.onlineCount}
-          signalingReady={session.signalingReady}
+          matchingCount={session.matchingCount}
+          poolReachable={session.poolReachable}
           soundEnabled={soundEnabled}
           statusNote={session.statusNote}
           modalOpen={securityOpen}

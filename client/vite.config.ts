@@ -21,6 +21,9 @@ export default defineConfig({
       "/ice": {
         target: "http://127.0.0.1:8787",
       },
+      "/stats": {
+        target: "http://127.0.0.1:8787",
+      },
     },
   },
 });

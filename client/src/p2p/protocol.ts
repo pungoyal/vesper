@@ -10,7 +10,6 @@ export type SessionPhase =
   | "disconnected";
 
 export type SignalingInbound =
-  | { type: "stats"; online: number }
   | { type: "waiting" }
   | { type: "matched"; polite: boolean }
   | { type: "signal"; payload: WebRTCSignalPayload }

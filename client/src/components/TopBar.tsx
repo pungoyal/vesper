@@ -1,8 +1,8 @@
 import { Volume2, VolumeX } from "lucide-react";
 
 interface TopBarProps {
-  onlineCount: number;
-  signalingReady: boolean;
+  matchingCount: number;
+  poolReachable: boolean;
   soundEnabled: boolean;
   onToggleSound: () => void;
   onOpenSecurity: () => void;
@@ -10,13 +10,19 @@ interface TopBarProps {
 }
 
 export function TopBar({
-  onlineCount,
-  signalingReady,
+  matchingCount,
+  poolReachable,
   soundEnabled,
   onToggleSound,
   onOpenSecurity,
   onLogoClick,
 }: TopBarProps) {
+  const statusLabel = !poolReachable
+    ? "offline"
+    : matchingCount > 0
+      ? `${matchingCount} in pool`
+      : "pool ready";
+
   return (
     <header className="w-full shrink-0 z-20 border-b border-white/[0.05] bg-[#0B0C10]/85 backdrop-blur-md">
       <nav className="max-w-5xl mx-auto px-5 sm:px-6 h-16 flex items-center justify-between">
@@ -35,17 +41,17 @@ export function TopBar({
         <div className="flex items-center gap-3 sm:gap-5">
           <div
             className="flex items-center gap-2 px-3 py-1 rounded-full bg-[#12141A] border border-white/[0.07]"
-            title={signalingReady ? "Anonymous matching pool connected" : "Connecting to matching pool"}
+            title="Active chats disconnect from signaling; only strangers currently matching appear here"
           >
             <span
               className={`w-1.5 h-1.5 rounded-full ${
-                signalingReady
+                poolReachable
                   ? "bg-[#34D399] vesper-emerald-glow animate-pulse"
                   : "bg-[#E6A960] animate-pulse"
               }`}
             />
             <span className="font-mono text-[11px] tracking-[0.02em] text-[#8A8F9B] tabular-nums">
-              {signalingReady ? `${onlineCount} online` : "connecting…"}
+              {statusLabel}
             </span>
           </div>
 

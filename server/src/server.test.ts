@@ -59,12 +59,25 @@ describe("Vesper HTTP & WebSocket Server", () => {
     const iceJson = (await iceRes.json()) as { iceServers: Array<{ urls: string }> };
     expect(iceJson.iceServers.length).toBeGreaterThanOrEqual(1);
 
-    // Verify built client HTML is served with no-store
+    // Verify /stats returns short-cached pool count
+    const statsRes = await fetch(`${baseUrl}/stats`);
+    expect(statsRes.status).toBe(200);
+    expect(statsRes.headers.get("cache-control")).toBe("public, max-age=5");
+    expect(await statsRes.json()).toEqual({ matching: 0 });
+
+    // Verify built client HTML is served with no-store and hashed assets are immutable
     const pageRes = await fetch(`${baseUrl}/`);
     expect(pageRes.status).toBe(200);
     expect(pageRes.headers.get("cache-control")).toBe("no-store");
     const html = await pageRes.text();
     expect(html).toContain("vesper");
+
+    const assetMatch = html.match(/\/assets\/[^"']+\.js/);
+    if (assetMatch) {
+      const assetRes = await fetch(`${baseUrl}${assetMatch[0]}`);
+      expect(assetRes.status).toBe(200);
+      expect(assetRes.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+    }
 
     // Connect two live WebSocket peers and verify matching + opaque signaling + peer_left
     const alice = new WebSocket(wsUrl);

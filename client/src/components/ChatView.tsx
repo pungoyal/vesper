@@ -7,6 +7,7 @@ import {
   Eye,
   EyeOff,
   Flame,
+  Keyboard,
   Lock,
   ShieldCheck,
   Volume2,
@@ -69,8 +70,10 @@ export function ChatView({
 }: ChatViewProps) {
   const [draft, setDraft] = useState("");
   const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [privacyVeil, setPrivacyVeil] = useState(false);
   const [confirmNext, setConfirmNext] = useState(false);
+  const [burningOut, setBurningOut] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [showJumpDown, setShowJumpDown] = useState(false);
   const [viewportHeight, setViewportHeight] = useState<number | null>(null);
@@ -198,11 +201,22 @@ export function ChatView({
     }, 3500);
   }, [confirmNext, isConnected, onNextStranger]);
 
+  const handleBurnSmooth = useCallback(() => {
+    setBurningOut(true);
+    window.setTimeout(() => {
+      onBurn();
+    }, 220);
+  }, [onBurn]);
+
   // Global keyboard ergonomics (Esc ×2 for Next, Enter on disconnect, type-anywhere focus)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
+        if (shortcutsOpen) {
+          setShortcutsOpen(false);
+          return;
+        }
         if (inspectorOpen) {
           setInspectorOpen(false);
           return;
@@ -215,7 +229,7 @@ export function ChatView({
         return;
       }
 
-      if (!isConnected && e.key === "Enter" && !inspectorOpen && !e.metaKey && !e.ctrlKey) {
+      if (!isConnected && e.key === "Enter" && !inspectorOpen && !shortcutsOpen && !e.metaKey && !e.ctrlKey) {
         const tag = (e.target as HTMLElement | null)?.tagName;
         if (tag !== "BUTTON") {
           e.preventDefault();
@@ -227,6 +241,7 @@ export function ChatView({
       if (
         isConnected &&
         !inspectorOpen &&
+        !shortcutsOpen &&
         !privacyVeil &&
         !e.metaKey &&
         !e.ctrlKey &&
@@ -240,7 +255,7 @@ export function ChatView({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [inspectorOpen, isConnected, onNextStranger, privacyVeil, triggerNextAction]);
+  }, [inspectorOpen, isConnected, onNextStranger, privacyVeil, shortcutsOpen, triggerNextAction]);
 
   // Auto-resize composer textarea cleanly
   useEffect(() => {
@@ -282,7 +297,9 @@ export function ChatView({
   return (
     <div
       style={viewportHeight ? { height: `${viewportHeight}px` } : undefined}
-      className="h-dvh flex flex-col bg-[#090A0D] text-[#F3F2EE] overflow-hidden animate-fade-in"
+      className={`h-dvh flex flex-col bg-[#090A0D] text-[#F3F2EE] overflow-hidden ${
+        burningOut ? "animate-burn-out" : "animate-fade-in"
+      }`}
     >
       {/* Responsive Floating Header Bar */}
       <header className="w-full shrink-0 z-20 px-3 sm:px-6 pt-3 sm:pt-4 pb-1">
@@ -291,11 +308,14 @@ export function ChatView({
           <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
             <button
               type="button"
-              onClick={onBurn}
+              onClick={handleBurnSmooth}
               title="Burn session & return home"
-              className="flex items-center gap-2 text-[17px] font-medium tracking-[-0.02em] text-[#F3F2EE] lowercase cursor-pointer hover:opacity-85 transition-opacity"
+              className="flex items-center gap-2 cursor-pointer hover:opacity-85 transition-opacity"
             >
-              <span>vesper</span>
+              <span className="w-2 h-2 rounded-full bg-[#E6A960] vesper-ember-glow shrink-0" />
+              <span className="font-serif text-[20px] leading-none tracking-[-0.015em] text-[#F3F2EE] lowercase">
+                vesper
+              </span>
             </button>
 
             <span className="hidden md:block h-3.5 w-px bg-white/[0.1]" />
@@ -370,6 +390,21 @@ export function ChatView({
               className="hidden sm:flex items-center justify-center w-8 h-8 rounded-full text-[#8A8F9B] hover:text-[#F3F2EE] hover:bg-white/[0.06] transition-colors duration-150 cursor-pointer active:scale-95"
             >
               {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShortcutsOpen((v) => !v)}
+              aria-expanded={shortcutsOpen}
+              aria-label="Keyboard shortcuts"
+              title="Keyboard shortcuts"
+              className={`hidden md:flex items-center justify-center w-8 h-8 rounded-full transition-colors duration-150 cursor-pointer active:scale-95 ${
+                shortcutsOpen
+                  ? "text-[#F3F2EE] bg-white/[0.08]"
+                  : "text-[#8A8F9B] hover:text-[#F3F2EE] hover:bg-white/[0.06]"
+              }`}
+            >
+              <Keyboard className="w-4 h-4" />
             </button>
 
             <button
@@ -553,9 +588,42 @@ export function ChatView({
         strangerAtmosphere={strangerAtmosphere}
         verifiedByUser={verifiedByUser}
         onToggleVerified={onToggleVerified}
-        onBurn={onBurn}
+        onBurn={handleBurnSmooth}
         onClose={() => setInspectorOpen(false)}
       />
+
+      {/* Quiet Keyboard Shortcuts Popover */}
+      {shortcutsOpen && (
+        <>
+          <div
+            className="fixed inset-0 z-30"
+            onClick={() => setShortcutsOpen(false)}
+            aria-hidden="true"
+          />
+          <aside
+            role="dialog"
+            aria-label="Keyboard shortcuts"
+            className="fixed z-40 right-6 top-[76px] w-64 rounded-2xl bg-[#16181F]/95 backdrop-blur-xl border border-white/[0.1] p-4 flex flex-col gap-2.5 shadow-2xl animate-panel-in"
+          >
+            <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#666B77]">
+              Keyboard Shortcuts
+            </span>
+            {[
+              ["Send message", "Enter"],
+              ["New line", "Shift + Enter"],
+              ["Next stranger", "Esc ×2"],
+              ["Close overlay", "Esc"],
+            ].map(([label, keys]) => (
+              <div key={label} className="flex items-center justify-between text-[12px]">
+                <span className="text-[#C5C8D0]">{label}</span>
+                <kbd className="px-1.5 py-0.5 rounded bg-[#0D0E12] border border-white/[0.08] font-mono text-[10px] text-[#8A8F9B]">
+                  {keys}
+                </kbd>
+              </div>
+            ))}
+          </aside>
+        </>
+      )}
 
       {/* Bottom Floating Composer or Disconnected Action Bar */}
       <footer className="w-full shrink-0 px-4 sm:px-6 pb-5 sm:pb-6 pt-2 z-20">
@@ -607,7 +675,7 @@ export function ChatView({
 
             <button
               type="button"
-              onClick={onBurn}
+              onClick={handleBurnSmooth}
               className="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-white/[0.1] hover:border-[#F87171]/40 hover:bg-[#F87171]/10 text-[14px] text-[#8A8F9B] hover:text-[#FCA5A5] transition-all duration-150 active:scale-95 cursor-pointer"
             >
               <Flame className="w-4 h-4" />

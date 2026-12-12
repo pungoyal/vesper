@@ -1,10 +1,41 @@
 import { useEffect } from "react";
-import { Flame, GlobeLock, KeyRound, Network, ShieldCheck, X } from "lucide-react";
+import { ArrowRight, Info, Laptop, Smartphone, X } from "lucide-react";
 
 interface SecurityModalProps {
   open: boolean;
   onClose: () => void;
 }
+
+const MATRIX_ROWS = [
+  {
+    property: "Transport",
+    chat: "Direct WebRTC P2P",
+    chatTone: "text-[#F3F2EE]",
+    notes: "RAM AES-256 Vault",
+    notesTone: "text-[#F3F2EE]",
+  },
+  {
+    property: "Encryption",
+    chat: "ECDH P-256 + 256B pad + SAS",
+    chatTone: "text-[#34D399] font-mono text-[12px]",
+    notes: "Ephemeral per-boot key",
+    notesTone: "text-[#E6A960] font-mono text-[12px]",
+  },
+  {
+    property: "Server visibility",
+    chat: "0 messages, 0 duration",
+    chatTone: "text-[#C5C8D0]",
+    notes: "Burned on first read / 24h TTL",
+    notesTone: "text-[#C5C8D0]",
+  },
+  {
+    property: "Persistence",
+    chat: "0 bytes RAM only",
+    chatTone: "text-[#34D399] font-mono text-[12px]",
+    notes: "0 bytes RAM only",
+    notesTone: "text-[#34D399] font-mono text-[12px]",
+  },
+] as const;
 
 export function SecurityModal({ open, onClose }: SecurityModalProps) {
   useEffect(() => {
@@ -23,27 +54,27 @@ export function SecurityModal({ open, onClose }: SecurityModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/70 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/75 backdrop-blur-sm animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-labelledby="security-modal-title"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg max-h-[90dvh] overflow-y-auto vesper-scroll rounded-2xl bg-[#12141A] border border-white/[0.09] p-6 sm:p-8 flex flex-col gap-5 animate-panel-in"
+        className="w-full max-w-[660px] max-h-[92dvh] overflow-y-auto vesper-scroll rounded-2xl bg-[#12141A] border border-white/[0.09] p-6 sm:p-8 flex flex-col gap-6 shadow-[0_32px_96px_-20px_rgba(0,0,0,0.85)] animate-panel-in"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Header */}
         <div className="flex items-start justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-[#34D399] mb-2">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Privacy-First Architecture</span>
+            <div className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#34D399] mb-1.5">
+              Privacy Architecture
             </div>
             <h2
               id="security-modal-title"
-              className="font-serif text-[26px] leading-[1.2] text-[#F3F2EE]"
+              className="font-serif text-[28px] sm:text-[32px] leading-[1.15] text-[#F3F2EE]"
             >
-              How Vesper protects your privacy
+              Built to know nothing about you.
             </h2>
           </div>
 
@@ -57,78 +88,86 @@ export function SecurityModal({ open, onClose }: SecurityModalProps) {
           </button>
         </div>
 
-        <div className="flex flex-col gap-3.5 text-[14px] leading-[1.6] text-[#8A8F9B]">
-          <div className="flex gap-3.5 p-3.5 rounded-xl bg-[#0D0E12] border border-white/[0.06]">
-            <Network className="w-4 h-4 text-[#E6A960] shrink-0 mt-1" />
-            <div>
-              <h3 className="text-[#F3F2EE] font-medium text-[14px] mb-0.5">
-                Direct WebRTC P2P + Signaling Drop-Off
-              </h3>
-              <p className="text-[13px]">
-                A stateless, zero-log signaling server only pairs two sockets and relays initial
-                WebRTC offers. The instant the encrypted P2P channel opens, both browsers{" "}
-                <span className="text-[#F3F2EE]/90">disconnect from signaling</span> — the server
-                cannot observe messages, typing, or even how long you chatted.
-              </p>
+        {/* Visual 3-Node Architecture Flow */}
+        <div className="rounded-xl bg-[#0D0E12] border border-white/[0.06] px-4 sm:px-6 py-5 flex flex-col items-center gap-3.5">
+          <div className="w-full flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#16181F] border border-white/[0.08] text-[13px] text-[#F3F2EE] shrink-0">
+              <Laptop className="w-3.5 h-3.5 text-[#E6A960]" />
+              <span>Your Browser</span>
+            </div>
+
+            <div className="flex flex-col items-center gap-1 flex-1 min-w-[160px] max-w-[230px]">
+              <span className="font-mono text-[10px] tracking-[0.04em] text-[#34D399] uppercase">
+                E2E P2P DTLS + AES-256-GCM
+              </span>
+              <div className="w-full flex items-center">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#34D399] shrink-0" />
+                <span className="h-px flex-1 bg-gradient-to-r from-[#34D399]/70 to-[#34D399]" />
+                <ArrowRight className="w-3.5 h-3.5 text-[#34D399] -ml-1 shrink-0" />
+              </div>
+            </div>
+
+            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#16181F] border border-white/[0.08] text-[13px] text-[#F3F2EE] shrink-0">
+              <Smartphone className="w-3.5 h-3.5 text-[#8A8F9B]" />
+              <span>Stranger&apos;s Browser</span>
             </div>
           </div>
 
-          <div className="flex gap-3.5 p-3.5 rounded-xl bg-[#0D0E12] border border-white/[0.06]">
-            <KeyRound className="w-4 h-4 text-[#34D399] shrink-0 mt-1" />
-            <div>
-              <h3 className="text-[#F3F2EE] font-medium text-[14px] mb-0.5">
-                Double E2E Crypto, 256B Padding &amp; Visual SAS
-              </h3>
-              <p className="text-[13px]">
-                Inside WebRTC DTLS, both browsers generate non-extractable{" "}
-                <span className="font-mono text-[#F3F2EE]/90">ECDH P-256</span> keys, derive an{" "}
-                <span className="font-mono text-[#F3F2EE]/90">AES-256-GCM</span> key via{" "}
-                <span className="font-mono text-[#F3F2EE]/90">HKDF-SHA256</span>, pad every frame
-                to fixed 256-byte buckets to mask message length, and enforce replay protection.
-                Compare the 4-symbol safety code with your stranger to rule out interception.
-              </p>
-            </div>
-          </div>
+          <div className="h-3 border-l border-dashed border-white/[0.14]" aria-hidden="true" />
 
-          <div className="flex gap-3.5 p-3.5 rounded-xl bg-[#0D0E12] border border-white/[0.06]">
-            <Flame className="w-4 h-4 text-[#F87171] shrink-0 mt-1" />
-            <div>
-              <h3 className="text-[#F3F2EE] font-medium text-[14px] mb-0.5">
-                Zero Persistence &amp; Zero Third-Party Requests
-              </h3>
-              <p className="text-[13px]">
-                All fonts and assets are self-hosted under a strict Content-Security-Policy. No
-                accounts, cookies, localStorage, analytics, camera, or microphone. Keys and messages
-                exist only in volatile RAM and are destroyed on exit.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex gap-3.5 p-3.5 rounded-xl bg-[#0D0E12] border border-[#E6A960]/20">
-            <GlobeLock className="w-4 h-4 text-[#E6A960] shrink-0 mt-1" />
-            <div>
-              <h3 className="text-[#F3F2EE] font-medium text-[14px] mb-0.5">
-                Honest Notes on P2P IPs &amp; Async Notes
-              </h3>
-              <p className="text-[13px]">
-                Direct WebRTC exposes your public IP to the matched stranger&apos;s browser — use a
-                VPN (or TURN relay mode when configured) for IP anonymity. Asynchronous{" "}
-                <span className="text-[#F3F2EE]/90">Leave a Message</span> notes cannot be P2P since
-                the reader isn&apos;t online yet; they are encrypted in server RAM with an ephemeral
-                per-boot AES-256-GCM key, burned on first read, and expire after 24 hours.
-              </p>
-            </div>
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#16181F]/80 border border-white/[0.07] font-mono text-[11px] text-[#8A8F9B]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#666B77]" />
+            <span>Signaling Server · Drops off on connect</span>
           </div>
         </div>
 
-        <div className="flex items-center justify-between pt-2 border-t border-white/[0.07]">
+        {/* Scannable 2-Mode Threat Model Matrix */}
+        <div className="rounded-xl bg-[#0D0E12]/70 border border-white/[0.06] overflow-x-auto">
+          <table className="w-full text-left border-collapse min-w-[460px]">
+            <thead>
+              <tr className="border-b border-white/[0.07]">
+                <th className="py-3 px-4 font-mono text-[10px] uppercase tracking-[0.08em] text-[#666B77] font-medium">
+                  Property
+                </th>
+                <th className="py-3 px-4 text-[13px] font-medium text-[#F3F2EE]">
+                  Live P2P Chat
+                </th>
+                <th className="py-3 px-4 text-[13px] font-medium text-[#E6A960]">
+                  Async Dead-Drop Notes
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/[0.05] text-[13px]">
+              {MATRIX_ROWS.map((row) => (
+                <tr key={row.property}>
+                  <td className="py-3 px-4 text-[#8A8F9B]">{row.property}</td>
+                  <td className={`py-3 px-4 ${row.chatTone}`}>{row.chat}</td>
+                  <td className={`py-3 px-4 ${row.notesTone}`}>{row.notes}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Honest IP Disclosure Callout */}
+        <div className="flex gap-3 p-4 rounded-xl bg-[#E6A960]/[0.06] border border-[#E6A960]/25 text-[13px] leading-[1.55]">
+          <Info className="w-4 h-4 text-[#E6A960] shrink-0 mt-0.5" />
+          <p className="text-[#C5C8D0]">
+            <strong className="font-medium text-[#F4BE7C]">Honest IP disclosure:</strong> Direct
+            WebRTC shares your public IP with your matched peer — use a VPN or TURN relay mode for
+            IP anonymity.
+          </p>
+        </div>
+
+        {/* Footer */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <span className="font-mono text-[11px] text-[#666B77]">
-            Self-Hosted · Strict CSP · 0 Bytes Stored
+            Zero 3rd-party requests · Strict CSP · Self-hosted fonts
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-full bg-[#1D2029] hover:bg-[#262A36] text-[13px] font-medium text-[#F3F2EE] transition-colors cursor-pointer"
+            className="px-5 py-2 rounded-full bg-[#E6A960] hover:bg-[#F4BE7C] text-[#090A0D] text-[13px] font-medium transition-colors cursor-pointer active:scale-95"
           >
             Got it
           </button>

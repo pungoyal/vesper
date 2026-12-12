@@ -87,9 +87,10 @@ async function main() {
     await atmoSwitchA.click();
     assert.equal(await atmoSwitchA.getAttribute("aria-checked"), "true");
 
-    // Open Security modal briefly on Tab A and verify honest IP & async notes disclosure
+    // Open Security modal briefly on Tab A and verify visual threat matrix & honest IP disclosure
     await pageA.getByRole("button", { name: "Security" }).click();
-    await pageA.getByText("Honest Notes on P2P IPs & Async Notes").waitFor({ state: "visible" });
+    await pageA.getByText("Built to know nothing about you.").waitFor({ state: "visible" });
+    await pageA.getByText("Honest IP disclosure:").waitFor({ state: "visible" });
     await pageA.getByRole("button", { name: "Got it" }).click();
 
     // Test asynchronous "Leave a Message" burn-after-reading dead-drop across Tab A & Tab B

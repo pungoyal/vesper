@@ -398,12 +398,14 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-dvh flex flex-col bg-[#090A0D] text-[#F3F2EE] animate-fade-in">
-      <header className="w-full border-b border-white/[0.06] bg-[#0B0C10]/90 backdrop-blur-md sticky top-0 z-20">
-        <div className="max-w-6xl mx-auto px-5 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <header className="w-full sticky top-0 z-20 px-4 sm:px-6 pt-4 pb-1">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-4 bg-[#12141A]/85 backdrop-blur-md border border-white/[0.07] rounded-full px-5 py-2.5">
           <div className="flex items-center gap-3 min-w-0">
             <a href="/" className="flex items-center gap-2.5">
               <span className="w-2 h-2 rounded-full bg-[#E6A960] vesper-ember-glow" />
-              <span className="text-[17px] font-medium tracking-[-0.02em] lowercase">vesper</span>
+              <span className="font-serif text-[20px] leading-none tracking-[-0.015em] lowercase">
+                vesper
+              </span>
             </a>
             <span className="h-3.5 w-px bg-white/[0.1]" />
             <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#34D399]">

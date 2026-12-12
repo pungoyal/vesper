@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, BookOpen, Check, Feather, Flame, Lock, MessageSquare, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Feather, Flame, Sparkles } from "lucide-react";
 import {
   buildLocalAtmosphere,
   formatAtmosphere,
@@ -33,6 +33,7 @@ export function NotesView({
 }: NotesViewProps) {
   const [draft, setDraft] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [burning, setBurning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Strictly in-memory receipt IDs for this tab so drawing never returns your own note.
   const [myReceiptIds, setMyReceiptIds] = useState<string[]>([]);
@@ -89,6 +90,7 @@ export function NotesView({
 
       setDraft("");
       setSealedNotice(true);
+      setBurning(false);
       if (soundEnabled) chimes.playMatched();
 
       if (data.received && typeof data.received.text === "string") {
@@ -136,6 +138,7 @@ export function NotesView({
       }
 
       if (data.note && typeof data.note.text === "string") {
+        setBurning(false);
         if (soundEnabled) chimes.playIncoming();
         setRevealed({
           text: data.note.text,
@@ -156,113 +159,72 @@ export function NotesView({
   };
 
   const handleBurnFromScreen = () => {
-    setRevealed(null);
-    setSealedNotice(false);
-    setEmptyVaultNotice(null);
-    setError(null);
+    setBurning(true);
+    window.setTimeout(() => {
+      setRevealed(null);
+      setSealedNotice(false);
+      setEmptyVaultNotice(null);
+      setError(null);
+      setBurning(false);
+    }, 240);
   };
 
   const revealedAtmo = revealed?.atmosphere ? formatAtmosphere(revealed.atmosphere) : null;
 
   return (
     <div className="min-h-dvh flex flex-col justify-between bg-[#090A0D] text-[#F3F2EE] animate-fade-in">
-      <header className="w-full shrink-0 border-b border-white/[0.05] bg-[#0B0C10]/85 backdrop-blur-md">
-        <div className="max-w-5xl mx-auto px-5 sm:px-6 h-16 flex items-center justify-between gap-3">
+      {/* Unified Floating Pill Header */}
+      <header className="w-full shrink-0 z-20 px-4 sm:px-6 pt-4 pb-1">
+        <div className="max-w-5xl mx-auto flex items-center justify-between gap-3 bg-[#12141A]/80 backdrop-blur-md border border-white/[0.07] rounded-full px-4 sm:px-5 py-2.5">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-2 text-[14px] text-[#8A8F9B] hover:text-[#F3F2EE] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 text-[13px] text-[#8A8F9B] hover:text-[#F3F2EE] transition-colors cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back</span>
-            <kbd className="hidden sm:inline-flex px-1.5 py-0.5 rounded bg-[#16181F] font-mono text-[10px] text-[#8A8F9B] border border-white/[0.07]">
+            <kbd className="hidden sm:inline-flex px-1.5 py-0.5 rounded bg-[#1A1D26] font-mono text-[10px] text-[#8A8F9B] border border-white/[0.06]">
               Esc
             </kbd>
           </button>
 
+          <div className="flex items-center gap-2">
+            <span className="font-serif text-[20px] leading-none tracking-[-0.015em] text-[#F3F2EE] lowercase">
+              vesper
+            </span>
+            <span className="text-[#666B77]">·</span>
+            <span className="font-mono text-[11px] text-[#8A8F9B]">dead-drop</span>
+          </div>
+
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#34D399]/[0.08] border border-[#34D399]/25">
-            <Lock className="w-3 h-3 text-[#34D399]" />
-            <span className="font-mono text-[11px] text-[#34D399] tracking-[0.04em]">
-              <span className="hidden sm:inline">RAM AES-256 VAULT · BURN AFTER READING · 24H TTL</span>
-              <span className="sm:hidden">BURN AFTER READING</span>
+            <span className="w-1.5 h-1.5 rounded-full bg-[#34D399] vesper-emerald-glow shrink-0" />
+            <span className="font-mono text-[10px] sm:text-[11px] text-[#34D399] tracking-[0.04em]">
+              <span className="hidden md:inline">RAM AES-256 · BURN ON READ · 24H TTL</span>
+              <span className="md:hidden">BURN ON READ</span>
             </span>
           </div>
         </div>
       </header>
 
-      <main className="flex-1 flex items-center justify-center px-5 sm:px-6 py-10 vesper-hero-halo">
-        <div className="w-full max-w-[600px] flex flex-col gap-6">
-          {/* Revealed Stranger Note Card */}
-          {revealed ? (
-            <div className="rounded-2xl bg-[#12141A] border border-[#E6A960]/25 p-6 sm:p-8 flex flex-col gap-6 animate-panel-in">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-[#E6A960]">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Note from a stranger</span>
-                </span>
-                <span className="font-mono text-[11px] text-[#8A8F9B]">{revealed.coarseAge}</span>
-              </div>
-
-              <blockquote className="font-serif text-[22px] sm:text-[25px] leading-[1.48] text-[#F3F2EE] whitespace-pre-wrap break-words py-2">
-                {revealed.text}
-              </blockquote>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/[0.07]">
-                <span className="font-mono text-[11px] text-[#34D399]">
-                  Burned from vault · Visible only here
-                </span>
-                {revealedAtmo && (
-                  <span className="font-mono text-[11px] text-[#E6A960]/90">{revealedAtmo}</span>
-                )}
-              </div>
-
-              {sealedNotice && (
-                <p className="font-mono text-[11px] text-[#8A8F9B] bg-[#0D0E12] border border-white/[0.06] rounded-xl px-3.5 py-2.5">
-                  Your own note is sealed in RAM for the next stranger who arrives.
-                </p>
-              )}
-
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={handleBurnFromScreen}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#E6A960] hover:bg-[#F4BE7C] text-[#090A0D] text-[14px] font-medium transition-colors cursor-pointer active:scale-95"
-                >
-                  <Flame className="w-4 h-4" />
-                  <span>Burn &amp; Leave Another</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={onStartChat}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-white/[0.1] hover:border-white/[0.22] text-[14px] text-[#C5C8D0] hover:text-[#F3F2EE] transition-colors cursor-pointer"
-                >
-                  <MessageSquare className="w-4 h-4" />
-                  <span>Meet a Stranger Live</span>
-                </button>
-              </div>
-            </div>
-          ) : (
-            /* Compose & Exchange Card */
-            <div className="rounded-2xl bg-[#12141A] border border-white/[0.08] p-6 sm:p-8 flex flex-col gap-5 animate-panel-in">
+      {/* Dual-Pane Editorial Dead-Drop Canvas */}
+      <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-10 vesper-hero-halo">
+        <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+          {/* Left Pane: Compose & Seal */}
+          <section className="rounded-2xl bg-[#12141A] border border-white/[0.08] p-6 sm:p-8 flex flex-col justify-between gap-6">
+            <div className="flex flex-col gap-5">
               <div className="flex flex-col gap-2">
-                <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.06em] text-[#E6A960]">
-                  <Feather className="w-3.5 h-3.5" />
-                  <span>Anonymous Dead-Drop</span>
-                </div>
-                <h1 className="font-serif text-[30px] sm:text-[34px] leading-[1.18] text-[#F3F2EE]">
-                  Leave a note for a <em className="italic">stranger.</em>
+                <h1 className="font-serif text-[30px] sm:text-[34px] leading-[1.16] tracking-[-0.015em] text-[#F3F2EE]">
+                  Leave a note in the dark.
                 </h1>
                 <p className="text-[14px] leading-[1.6] text-[#8A8F9B]">
-                  Encrypted in volatile memory with an ephemeral key. Delivered once to a future
-                  stranger, then burned forever — and you&apos;ll receive one left before you.
+                  Encrypted in RAM. Read once by a random stranger, then burned forever.
                 </p>
               </div>
 
-              <form onSubmit={handleExchange} className="flex flex-col gap-4">
+              <form id="dead-drop-form" onSubmit={handleExchange} className="flex flex-col gap-4">
                 <div className="relative">
                   <textarea
-                    rows={5}
+                    rows={6}
                     value={draft}
                     onChange={(e) => setDraft(e.target.value.slice(0, MAX_NOTE_CHARS))}
                     onKeyDown={(e) => {
@@ -271,40 +233,39 @@ export function NotesView({
                         void handleExchange();
                       }
                     }}
-                    placeholder="Write something honest for someone you'll never meet…"
+                    placeholder="Write something honest for whoever wanders in next…"
                     aria-label="Your anonymous note for a stranger"
                     autoFocus
-                    className="w-full rounded-xl bg-[#0D0E12] border border-white/[0.09] focus:border-[#E6A960]/55 outline-none resize-none p-4 text-[15px] sm:text-[16px] leading-[1.6] text-[#F3F2EE] placeholder:text-[#666B77] transition-colors vesper-scroll"
+                    className="w-full rounded-xl bg-[#0D0E12] border border-white/[0.08] focus:border-[#E6A960]/50 outline-none resize-none p-4 pb-8 text-[15px] leading-[1.65] text-[#F3F2EE] placeholder:text-[#666B77] transition-colors vesper-scroll"
                   />
                   <span className="absolute bottom-3 right-3.5 font-mono text-[11px] text-[#666B77] tabular-nums">
                     {draft.length}/{MAX_NOTE_CHARS}
                   </span>
                 </div>
 
-                {/* Opt-in coarse region & local time */}
-                <div className="flex items-center justify-between flex-wrap gap-3">
+                <div className="flex items-center justify-between gap-2">
                   <button
                     type="button"
                     role="switch"
                     aria-checked={shareAtmosphere}
                     onClick={onToggleShareAtmosphere}
-                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-[12px] transition-colors cursor-pointer ${
+                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border font-mono text-[11px] transition-colors cursor-pointer ${
                       shareAtmosphere
-                        ? "bg-[#E6A960]/[0.09] border-[#E6A960]/35 text-[#F3F2EE]"
-                        : "bg-transparent border-white/[0.08] text-[#8A8F9B] hover:border-white/[0.16]"
+                        ? "bg-[#E6A960]/[0.09] border-[#E6A960]/35 text-[#F4BE7C]"
+                        : "bg-[#0D0E12] border-white/[0.07] text-[#8A8F9B] hover:border-white/[0.15]"
                     }`}
                   >
                     <span
-                      className={`w-3.5 h-3.5 rounded-[4px] border flex items-center justify-center transition-colors ${
-                        shareAtmosphere
-                          ? "bg-[#E6A960] border-[#E6A960] text-[#090A0D]"
-                          : "border-white/25"
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        shareAtmosphere ? "bg-[#E6A960]" : "bg-[#666B77]"
                       }`}
-                    >
-                      {shareAtmosphere && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-                    </span>
-                    <span>Attach coarse region &amp; local time</span>
+                    />
+                    <span>Attach coarse vibe: {shareAtmosphere ? "On" : "Off"}</span>
                   </button>
+
+                  <span className="hidden sm:inline font-mono text-[10px] text-[#666B77]">
+                    ⌘/Ctrl + Enter
+                  </span>
                 </div>
 
                 {error && (
@@ -312,42 +273,131 @@ export function NotesView({
                     {error}
                   </p>
                 )}
+              </form>
+            </div>
 
-                {emptyVaultNotice && (
-                  <div className="rounded-xl bg-[#0D0E12] border border-[#34D399]/25 px-4 py-3 text-[13px] text-[#C5C8D0]">
-                    {emptyVaultNotice}
+            <div className="flex flex-wrap items-center gap-3 pt-5 border-t border-white/[0.06]">
+              <button
+                type="submit"
+                form="dead-drop-form"
+                disabled={submitting || draft.trim().length === 0}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#E6A960] hover:bg-[#F4BE7C] disabled:bg-[#1E212B] disabled:text-[#666B77] text-[#090A0D] text-[14px] font-medium transition-all active:scale-[0.98] cursor-pointer disabled:cursor-default"
+              >
+                <Feather className="w-3.5 h-3.5" />
+                <span>{submitting ? "Sealing…" : "Seal & Exchange"}</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => void handleDrawOnly()}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/[0.1] hover:border-white/[0.2] text-[13px] text-[#8A8F9B] hover:text-[#F3F2EE] transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <span>Read a stranger&apos;s note</span>
+              </button>
+            </div>
+          </section>
+
+          {/* Right Pane: Revealed Stranger Note or Calm Empty Envelope */}
+          {revealed ? (
+            <section
+              className={`rounded-2xl vesper-ember-card border border-[#E6A960]/25 p-6 sm:p-8 flex flex-col justify-between gap-6 ${
+                burning ? "animate-burn-out" : "animate-panel-in"
+              }`}
+            >
+              <div className="flex flex-col gap-6">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[#E6A960]">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Note from a stranger</span>
+                  </span>
+                  <span className="font-mono text-[11px] text-[#8A8F9B]">{revealed.coarseAge}</span>
+                </div>
+
+                <blockquote className="font-serif text-[23px] sm:text-[26px] leading-[1.45] text-[#F3F2EE] whitespace-pre-wrap break-words py-2">
+                  &ldquo;{revealed.text}&rdquo;
+                </blockquote>
+              </div>
+
+              <div className="flex flex-col gap-4">
+                <div className="rounded-xl bg-[#0D0E12]/90 border border-white/[0.06] px-4 py-3.5 flex flex-col gap-2">
+                  <div className="inline-flex items-center gap-2 font-mono text-[11px] text-[#34D399]">
+                    <Flame className="w-3.5 h-3.5 shrink-0" />
+                    <span>Burned from vault · Visible only here</span>
                   </div>
-                )}
+                  {revealedAtmo && (
+                    <span className="self-start px-2.5 py-0.5 rounded-full bg-[#E6A960]/[0.08] border border-[#E6A960]/25 font-mono text-[11px] text-[#E6A960]">
+                      {revealedAtmo}
+                    </span>
+                  )}
+                  {sealedNotice && (
+                    <span className="font-mono text-[11px] text-[#8A8F9B]">
+                      Your note is sealed in RAM for the next stranger.
+                    </span>
+                  )}
+                </div>
 
-                <div className="flex flex-wrap items-center gap-3 pt-1">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <button
-                    type="submit"
-                    disabled={submitting || draft.trim().length === 0}
-                    className="inline-flex items-center gap-2.5 px-6 py-3 rounded-full bg-[#E6A960] hover:bg-[#F4BE7C] disabled:bg-[#1E212B] disabled:text-[#666B77] text-[#090A0D] text-[14px] font-medium transition-all active:scale-[0.98] cursor-pointer disabled:cursor-default"
+                    type="button"
+                    onClick={handleBurnFromScreen}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-white/[0.09] hover:border-[#F87171]/40 hover:bg-[#F87171]/10 text-[13px] text-[#8A8F9B] hover:text-[#FCA5A5] transition-colors cursor-pointer active:scale-95"
                   >
-                    <Feather className="w-4 h-4" />
-                    <span>{submitting ? "Sealing…" : "Seal & Exchange"}</span>
+                    <Flame className="w-3.5 h-3.5" />
+                    <span>Burn from Screen</span>
                   </button>
 
                   <button
                     type="button"
-                    disabled={submitting}
-                    onClick={() => void handleDrawOnly()}
-                    className="inline-flex items-center gap-2 px-4 py-3 rounded-full border border-white/[0.1] hover:border-white/[0.2] text-[13px] text-[#8A8F9B] hover:text-[#F3F2EE] transition-colors cursor-pointer disabled:opacity-50"
+                    onClick={onStartChat}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/[0.1] hover:border-[#E6A960]/45 hover:bg-[#E6A960]/[0.08] text-[13px] text-[#F3F2EE] transition-colors cursor-pointer active:scale-95"
                   >
-                    <BookOpen className="w-4 h-4" />
-                    <span>Read a stranger&apos;s note</span>
+                    <span>Meet a Stranger Live</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-[#E6A960]" />
                   </button>
                 </div>
-              </form>
-            </div>
+              </div>
+            </section>
+          ) : (
+            <section className="rounded-2xl bg-[#0D0E12]/80 border border-dashed border-white/[0.09] p-6 sm:p-8 flex flex-col items-center justify-center text-center gap-4 min-h-[300px]">
+              <div className="w-11 h-11 rounded-full bg-[#12141A] border border-white/[0.08] flex items-center justify-center">
+                <Sparkles className="w-4 h-4 text-[#E6A960]/80" />
+              </div>
+
+              {emptyVaultNotice ? (
+                <div className="max-w-sm flex flex-col gap-2.5 animate-fade-in">
+                  <h2 className="font-serif text-[22px] text-[#F3F2EE]">
+                    {sealedNotice ? "Sealed in the dark." : "The vault is quiet."}
+                  </h2>
+                  <p className="text-[13px] leading-[1.6] text-[#8A8F9B]">{emptyVaultNotice}</p>
+                  <button
+                    type="button"
+                    onClick={onStartChat}
+                    className="mt-2 self-center inline-flex items-center gap-2 px-4 py-2 rounded-full border border-white/[0.1] hover:border-[#E6A960]/45 text-[13px] text-[#C5C8D0] hover:text-[#F3F2EE] transition-colors cursor-pointer"
+                  >
+                    <span>Meet a Stranger Live</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-[#E6A960]" />
+                  </button>
+                </div>
+              ) : (
+                <div className="max-w-xs flex flex-col gap-2">
+                  <h2 className="font-serif italic text-[22px] text-[#F3F2EE]/85">
+                    A stranger&apos;s note appears here.
+                  </h2>
+                  <p className="text-[13px] leading-[1.6] text-[#666B77]">
+                    Seal a note on the left to exchange, or draw an unread note directly. Each note
+                    is burned from RAM the instant it&apos;s opened.
+                  </p>
+                </div>
+              )}
+            </section>
           )}
         </div>
       </main>
 
       <footer className="w-full shrink-0 border-t border-white/[0.05] bg-[#0B0C10]/60">
-        <div className="max-w-5xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-[#666B77]">
-          <span>Zero disk · Zero accounts · Zero IPs · Self-delivery impossible by design</span>
+        <div className="max-w-5xl mx-auto px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 font-mono text-[11px] text-[#666B77]">
+          <span>Zero disk · Zero accounts · Zero IPs · Self-delivery impossible</span>
           <span>Unread notes auto-burn after 24h or restart</span>
         </div>
       </footer>

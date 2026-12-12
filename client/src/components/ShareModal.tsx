@@ -2,7 +2,7 @@ import { Check, Copy, Download, Share2, ShieldCheck, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "../i18n";
-import type { ChatMessage } from "../p2p/protocol";
+import type { TimelineItem } from "../p2p/protocol";
 import {
   buildTwitterIntentUrl,
   buildWhatsAppIntentUrl,
@@ -20,7 +20,7 @@ import {
 export type ShareSource =
   | {
       kind: "chat";
-      messages: ChatMessage[];
+      items: TimelineItem[];
       atmosphereLabel: string | null;
     }
   | {
@@ -79,7 +79,7 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
       setCopiedState(false);
       setDownloadedState(false);
       if (source.kind === "chat") {
-        setSelectedIds(selectDefaultMessageIds(source.messages));
+        setSelectedIds(selectDefaultMessageIds(source.items));
       } else {
         setSelectedIds([]);
       }
@@ -127,11 +127,11 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
     }, 4000);
   }, []);
 
-  const selectedMessages = useMemo(() => {
+  const selectedItems = useMemo(() => {
     if (source?.kind !== "chat") return [];
     const idSet = new Set(selectedIds);
-    const filtered = source.messages.filter((m) => idSet.has(m.id));
-    return filtered.length > 0 ? filtered : source.messages.slice(-1);
+    const filtered = source.items.filter((m) => idSet.has(m.id));
+    return filtered.length > 0 ? filtered : source.items.slice(-1);
   }, [selectedIds, source]);
 
   const cardLabels = useMemo(
@@ -141,6 +141,11 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
       footer: t("shareCardFooter"),
       noteMeta: t("shareCardNoteMeta"),
       e2eBadge: t("e2eVerifiedShort"),
+      blindReveal: t("ritualBlindReveal"),
+      threeWordStory: t("ritualThreeWordStory"),
+      sharedCanvas: t("ritualSharedCanvas"),
+      sameWavelength: t("ritualSameWavelength"),
+      differentWorlds: t("ritualDifferentWorlds"),
     }),
     [t],
   );
@@ -155,7 +160,7 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
       const result =
         source.kind === "chat"
           ? await renderChatCard({
-              messages: selectedMessages,
+              items: selectedItems,
               format,
               atmosphereLabel: atmo,
               showTimestamps,
@@ -190,7 +195,7 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
     locale,
     meta.dir,
     open,
-    selectedMessages,
+    selectedItems,
     showTimestamps,
     showVibe,
     source,
@@ -292,7 +297,34 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
 
   if (!open || !source) return null;
 
-  const totalMessages = source.kind === "chat" ? source.messages.length : 0;
+  const totalMessages = source.kind === "chat" ? source.items.length : 0;
+
+  const describeItem = (item: TimelineItem): { tag: string; isAmber: boolean; preview: string } => {
+    switch (item.kind) {
+      case "message":
+        return {
+          tag: item.sender === "me" ? t("shareCardYou") : t("shareCardStranger"),
+          isAmber: item.sender === "me",
+          preview: item.text,
+        };
+      case "question":
+        return { tag: t("ritualQuestionDeck"), isAmber: true, preview: item.prompt };
+      case "dilemma":
+        return {
+          tag: t("ritualBlindReveal"),
+          isAmber: false,
+          preview: `${item.optionA} / ${item.optionB}`,
+        };
+      case "story":
+        return {
+          tag: t("ritualThreeWordStory"),
+          isAmber: false,
+          preview: item.segments.map((s) => s.text).join(" "),
+        };
+      case "artwork":
+        return { tag: t("ritualSharedCanvas"), isAmber: true, preview: item.prompt };
+    }
+  };
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2 sm:p-5">
@@ -437,7 +469,7 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-[11px] text-[#8A8F9B]">
                       {t("shareSelectMessages", {
-                        selected: selectedMessages.length,
+                        selected: selectedItems.length,
                         total: totalMessages,
                       })}
                     </span>
@@ -445,7 +477,7 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
                       {totalMessages > 6 && (
                         <button
                           type="button"
-                          onClick={() => setSelectedIds(selectDefaultMessageIds(source.messages))}
+                          onClick={() => setSelectedIds(selectDefaultMessageIds(source.items))}
                           className="px-2 py-0.5 rounded-md bg-[#0D0E12] border border-white/[0.08] font-mono text-[10.5px] text-[#8A8F9B] hover:text-[#F3F2EE] cursor-pointer"
                         >
                           {t("shareSelectRecent")}
@@ -453,7 +485,7 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
                       )}
                       <button
                         type="button"
-                        onClick={() => setSelectedIds(source.messages.map((m) => m.id))}
+                        onClick={() => setSelectedIds(source.items.map((m) => m.id))}
                         className="px-2 py-0.5 rounded-md bg-[#0D0E12] border border-white/[0.08] font-mono text-[10.5px] text-[#8A8F9B] hover:text-[#F3F2EE] cursor-pointer"
                       >
                         {t("shareSelectAll")}
@@ -462,14 +494,14 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
                   </div>
 
                   <div className="max-h-36 overflow-y-auto vesper-scroll rounded-xl bg-[#0D0E12] border border-white/[0.07] p-1.5 flex flex-col gap-1">
-                    {source.messages.map((msg) => {
-                      const active = selectedIds.includes(msg.id);
-                      const isMe = msg.sender === "me";
+                    {source.items.map((item) => {
+                      const active = selectedIds.includes(item.id);
+                      const desc = describeItem(item);
                       return (
                         <button
-                          key={msg.id}
+                          key={item.id}
                           type="button"
-                          onClick={() => toggleMessageId(msg.id)}
+                          onClick={() => toggleMessageId(item.id)}
                           aria-pressed={active}
                           className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-start text-[12px] transition-colors cursor-pointer ${
                             active
@@ -488,13 +520,13 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
                           </span>
                           <span
                             className={`font-mono text-[10px] shrink-0 ${
-                              isMe ? "text-[#E6A960]" : "text-[#8A8F9B]"
+                              desc.isAmber ? "text-[#E6A960]" : "text-[#8A8F9B]"
                             }`}
                           >
-                            {isMe ? t("shareCardYou") : t("shareCardStranger")}
+                            {desc.tag}
                           </span>
                           <span dir="auto" className="truncate flex-1 min-w-0">
-                            {msg.text}
+                            {desc.preview}
                           </span>
                         </button>
                       );

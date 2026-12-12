@@ -1,8 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { chimes } from "../audio/chimes";
+import { soundscape } from "../audio/soundscape";
 import { E2ESession, type KeyExchangePayload } from "../crypto/e2ee";
 import type { TranslationKey } from "../i18n/en";
 import type { LocaleCode } from "../i18n/languages";
+import {
+  type AmbientScene,
+  type CanvasInkColor,
+  type CanvasStroke,
+  type RitualEvent,
+  sanitizeRitualEvent,
+} from "../rituals/types";
 import { buildLocalAtmosphere, type StrangerAtmosphere, sanitizeAtmosphere } from "./atmosphere";
 import type {
   ChatMessage,
@@ -11,6 +19,7 @@ import type {
   DecryptedPayload,
   SessionPhase,
   SignalingInbound,
+  TimelineItem,
   TransportKey,
   WebRTCSignalPayload,
 } from "./protocol";
@@ -24,9 +33,23 @@ const FALLBACK_ICE_SERVERS: RTCIceServer[] = [
 const CIPHER_SUITE = "ECDH P-256 · HKDF-SHA256 · AES-256-GCM (256B pad) over DTLS";
 const NEGOTIATION_TIMEOUT_MS = 18_000;
 const MAX_DC_FRAME_BYTES = 16 * 1024;
-const MAX_DC_FRAMES_PER_SEC = 30;
+const MAX_DC_FRAMES_PER_SEC = 45;
 const MAX_QUEUED_ENC_FRAMES = 16;
 const MAX_MESSAGES_IN_RAM = 500;
+const MAX_CANVAS_STROKES = 200;
+
+export interface RemoteCursorState {
+  x: number;
+  y: number;
+  color: CanvasInkColor;
+  active: boolean;
+}
+
+export interface ChimePulse {
+  id: number;
+  note: number;
+  sender: "me" | "stranger";
+}
 
 function getSignalingUrl(): string {
   const custom = import.meta.env.VITE_SIGNALING_URL as string | undefined;
@@ -48,16 +71,23 @@ export interface UseVesperSessionResult {
   notesWaiting: boolean;
   poolReachable: boolean;
   turnAvailable: boolean;
-  messages: ChatMessage[];
+  timeline: TimelineItem[];
   strangerTyping: boolean;
   strangerAtmosphere: StrangerAtmosphere | null;
   telemetry: ConnectionTelemetry;
   statusNote: TranslationKey | null;
   verifiedByUser: boolean;
+  canvasStrokes: CanvasStroke[];
+  canvasPromptIdx: number;
+  remoteCursor: RemoteCursorState | null;
+  peerCanvasActive: boolean;
+  ambientScene: AmbientScene;
+  lastChime: ChimePulse | null;
   setVerifiedByUser: (v: boolean) => void;
   findStranger: () => void;
   cancelSearch: () => void;
   sendMessage: (text: string) => Promise<void>;
+  sendRitual: (event: RitualEvent) => Promise<void>;
   notifyTyping: (active: boolean) => void;
   nextStranger: () => void;
   burnAndDisconnect: () => void;
@@ -71,11 +101,17 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
   const [notesWaiting, setNotesWaiting] = useState<boolean>(false);
   const [poolReachable, setPoolReachable] = useState<boolean>(true);
   const [turnAvailable, setTurnAvailable] = useState<boolean>(false);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [timeline, setTimeline] = useState<TimelineItem[]>([]);
   const [strangerTyping, setStrangerTyping] = useState<boolean>(false);
   const [strangerAtmosphere, setStrangerAtmosphere] = useState<StrangerAtmosphere | null>(null);
   const [statusNote, setStatusNote] = useState<TranslationKey | null>(null);
   const [verifiedByUser, setVerifiedByUser] = useState<boolean>(false);
+  const [canvasStrokes, setCanvasStrokes] = useState<CanvasStroke[]>([]);
+  const [canvasPromptIdx, setCanvasPromptIdx] = useState<number>(0);
+  const [remoteCursor, setRemoteCursor] = useState<RemoteCursorState | null>(null);
+  const [peerCanvasActive, setPeerCanvasActive] = useState<boolean>(false);
+  const [ambientScene, setAmbientScene] = useState<AmbientScene>("off");
+  const [lastChime, setLastChime] = useState<ChimePulse | null>(null);
   const [telemetry, setTelemetry] = useState<ConnectionTelemetry>({
     transport: "transportDirect",
     rttMs: null,
@@ -136,6 +172,21 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
   const remoteTypingTimeoutRef = useRef<number | null>(null);
   const lastTypingSentRef = useRef<{ active: boolean; at: number }>({ active: false, at: 0 });
   const localTypingStopRef = useRef<number | null>(null);
+  const remoteCursorTimerRef = useRef<number | null>(null);
+  const ritualCounterRef = useRef<number>(0);
+  const chimeCounterRef = useRef<number>(0);
+  const canvasStrokesRef = useRef<CanvasStroke[]>([]);
+  canvasStrokesRef.current = canvasStrokes;
+
+  // Keep procedural Web Audio soundscape synchronized with room scene, sound mute, and connection state
+  useEffect(() => {
+    soundscape.setScene(ambientScene, soundEnabled && phase === "connected");
+    return () => {
+      if (phase !== "connected") {
+        soundscape.stop();
+      }
+    };
+  }, [ambientScene, phase, soundEnabled]);
 
   // Fetch ICE configuration once on mount (enables optional TURN relay when configured on server)
   useEffect(() => {
@@ -248,6 +299,233 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
       window.clearTimeout(localTypingStopRef.current);
       localTypingStopRef.current = null;
     }
+    if (remoteCursorTimerRef.current !== null) {
+      window.clearTimeout(remoteCursorTimerRef.current);
+      remoteCursorTimerRef.current = null;
+    }
+  }, []);
+
+  const resetRitualsState = useCallback(() => {
+    soundscape.stop();
+    ritualCounterRef.current = 0;
+    canvasStrokesRef.current = [];
+    setCanvasStrokes([]);
+    setCanvasPromptIdx(0);
+    setRemoteCursor(null);
+    setPeerCanvasActive(false);
+    setAmbientScene("off");
+    setLastChime(null);
+  }, []);
+
+  const applyRitualEvent = useCallback((event: RitualEvent, origin: "me" | "stranger") => {
+    const now = Date.now();
+
+    switch (event.op) {
+      case "question": {
+        ritualCounterRef.current += 1;
+        const num = ritualCounterRef.current;
+        setTimeline((prev) => {
+          const next: TimelineItem[] = [
+            ...prev,
+            {
+              kind: "question",
+              id: event.id,
+              ritualNumber: num,
+              tier: event.tier,
+              prompt: event.prompt,
+              by: origin,
+              timestamp: now,
+            },
+          ];
+          return next.length > MAX_MESSAGES_IN_RAM ? next.slice(-MAX_MESSAGES_IN_RAM) : next;
+        });
+        if (origin === "stranger" && soundRef.current) chimes.playIncoming();
+        break;
+      }
+
+      case "dilemma": {
+        setTimeline((prev) => {
+          const next: TimelineItem[] = [
+            ...prev,
+            {
+              kind: "dilemma",
+              id: event.id,
+              optionA: event.optionA,
+              optionB: event.optionB,
+              myPick: null,
+              peerPick: null,
+              by: origin,
+              timestamp: now,
+            },
+          ];
+          return next.length > MAX_MESSAGES_IN_RAM ? next.slice(-MAX_MESSAGES_IN_RAM) : next;
+        });
+        if (origin === "stranger" && soundRef.current) chimes.playIncoming();
+        break;
+      }
+
+      case "dilemma_vote": {
+        setTimeline((prev) =>
+          prev.map((item) => {
+            if (item.kind !== "dilemma" || item.id !== event.id) return item;
+            if (origin === "me") {
+              return item.myPick ? item : { ...item, myPick: event.pick };
+            }
+            return item.peerPick ? item : { ...item, peerPick: event.pick };
+          }),
+        );
+        if (origin === "stranger" && soundRef.current) chimes.playIncoming();
+        break;
+      }
+
+      case "story_start": {
+        setTimeline((prev) => {
+          const next: TimelineItem[] = [
+            ...prev,
+            {
+              kind: "story",
+              id: event.id,
+              segments: [{ sender: "seed", text: event.seed }],
+              // Initiator adds the first 3-word continuation right away so momentum starts immediately
+              nextTurn: origin,
+              finished: false,
+              timestamp: now,
+            },
+          ];
+          return next.length > MAX_MESSAGES_IN_RAM ? next.slice(-MAX_MESSAGES_IN_RAM) : next;
+        });
+        if (origin === "stranger" && soundRef.current) chimes.playIncoming();
+        break;
+      }
+
+      case "story_turn": {
+        setTimeline((prev) =>
+          prev.map((item) => {
+            if (item.kind !== "story" || item.id !== event.id || item.finished) return item;
+            if (item.nextTurn !== origin) return item;
+            if (item.segments.length >= 24) return { ...item, finished: true };
+            return {
+              ...item,
+              segments: [...item.segments, { sender: origin, text: event.words }],
+              nextTurn: origin === "me" ? "stranger" : "me",
+            };
+          }),
+        );
+        if (origin === "stranger" && soundRef.current) chimes.playIncoming();
+        break;
+      }
+
+      case "story_end": {
+        setTimeline((prev) =>
+          prev.map((item) =>
+            item.kind === "story" && item.id === event.id ? { ...item, finished: true } : item,
+          ),
+        );
+        break;
+      }
+
+      case "canvas_open": {
+        setCanvasPromptIdx(event.promptIdx);
+        if (origin === "stranger") setPeerCanvasActive(true);
+        break;
+      }
+
+      case "canvas_prompt": {
+        setCanvasPromptIdx(event.promptIdx);
+        break;
+      }
+
+      case "canvas_stroke": {
+        if (origin === "stranger") setPeerCanvasActive(true);
+        setCanvasStrokes((prev) => {
+          const idx = prev.findIndex((s) => s.id === event.strokeId);
+          if (idx >= 0) {
+            const existing = prev[idx]!;
+            if (existing.points.length >= 600) return prev;
+            const updated: CanvasStroke = {
+              ...existing,
+              points: [...existing.points, ...event.points],
+            };
+            const copy = [...prev];
+            copy[idx] = updated;
+            return copy;
+          }
+          const created: CanvasStroke = {
+            id: event.strokeId,
+            sender: origin,
+            color: event.color,
+            points: [...event.points],
+          };
+          const next = [...prev, created];
+          return next.length > MAX_CANVAS_STROKES ? next.slice(-MAX_CANVAS_STROKES) : next;
+        });
+        break;
+      }
+
+      case "canvas_cursor": {
+        if (origin === "stranger") {
+          setRemoteCursor(
+            event.active ? { x: event.x, y: event.y, color: event.color, active: true } : null,
+          );
+          if (remoteCursorTimerRef.current !== null) {
+            window.clearTimeout(remoteCursorTimerRef.current);
+            remoteCursorTimerRef.current = null;
+          }
+          if (event.active) {
+            remoteCursorTimerRef.current = window.setTimeout(() => {
+              setRemoteCursor(null);
+            }, 2400);
+          }
+        }
+        break;
+      }
+
+      case "canvas_undo": {
+        setCanvasStrokes((prev) => prev.filter((s) => s.id !== event.strokeId));
+        break;
+      }
+
+      case "canvas_clear": {
+        setCanvasStrokes([]);
+        break;
+      }
+
+      case "canvas_drop": {
+        const snapshot = canvasStrokesRef.current.map((s) => ({
+          ...s,
+          points: s.points.map(([x, y]): [number, number] => [x, y]),
+        }));
+        if (snapshot.length === 0) break;
+        setTimeline((prev) => {
+          const next: TimelineItem[] = [
+            ...prev,
+            {
+              kind: "artwork",
+              id: event.id,
+              prompt: event.prompt,
+              strokes: snapshot,
+              by: origin,
+              timestamp: now,
+            },
+          ];
+          return next.length > MAX_MESSAGES_IN_RAM ? next.slice(-MAX_MESSAGES_IN_RAM) : next;
+        });
+        if (origin === "stranger" && soundRef.current) chimes.playIncoming();
+        break;
+      }
+
+      case "ambient": {
+        setAmbientScene(event.scene);
+        break;
+      }
+
+      case "chime": {
+        chimeCounterRef.current += 1;
+        setLastChime({ id: chimeCounterRef.current, note: event.note, sender: origin });
+        if (soundRef.current) soundscape.playChime(event.note);
+        break;
+      }
+    }
   }, []);
 
   const teardownPeerOnly = useCallback(() => {
@@ -296,6 +574,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
     dcRateWindowRef.current = { windowStart: 0, count: 0 };
     lastTypingSentRef.current = { active: false, at: 0 };
     setStrangerTyping(false);
+    soundscape.stop();
   }, [clearTimers]);
 
   const sendEncrypted = useCallback(async (payload: DecryptedPayload): Promise<boolean> => {
@@ -466,8 +745,8 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
                 text: boundedText,
                 timestamp: Date.now(),
               };
-              setMessages((prev) => {
-                const next = [...prev, incoming];
+              setTimeline((prev) => {
+                const next: TimelineItem[] = [...prev, { kind: "message", ...incoming }];
                 return next.length > MAX_MESSAGES_IN_RAM ? next.slice(-MAX_MESSAGES_IN_RAM) : next;
               });
               if (soundRef.current) chimes.playIncoming();
@@ -476,10 +755,18 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
             }
 
             case "ack":
-              setMessages((prev) =>
-                prev.map((m) => (m.id === payload.id ? { ...m, delivered: true } : m)),
+              setTimeline((prev) =>
+                prev.map((m) =>
+                  m.kind === "message" && m.id === payload.id ? { ...m, delivered: true } : m,
+                ),
               );
               break;
+
+            case "ritual": {
+              const safe = sanitizeRitualEvent(payload.event);
+              if (safe) applyRitualEvent(safe, "stranger");
+              break;
+            }
 
             case "typing":
               setStrangerTyping(Boolean(payload.active));
@@ -605,15 +892,16 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
         handlePeerDisconnected();
       };
     },
-    [dropSignalingSocket, handlePeerDisconnected, pollStats, sendEncrypted],
+    [applyRitualEvent, dropSignalingSocket, handlePeerDisconnected, pollStats, sendEncrypted],
   );
 
   const startPeerConnection = useCallback(
     (polite: boolean) => {
       teardownPeerOnly();
+      resetRitualsState();
       const sid = sessionIdRef.current;
       politeRef.current = polite;
-      setMessages([]);
+      setTimeline([]);
       setStrangerAtmosphere(null);
       setVerifiedByUser(false);
       setStatusNote(null);
@@ -684,7 +972,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
         };
       }
     },
-    [attachDataChannel, handlePeerDisconnected, sendSignalWs, teardownPeerOnly],
+    [attachDataChannel, handlePeerDisconnected, resetRitualsState, sendSignalWs, teardownPeerOnly],
   );
 
   const handleIncomingSignal = useCallback(
@@ -841,7 +1129,8 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
 
   const findStranger = useCallback(() => {
     teardownPeerOnly();
-    setMessages([]);
+    resetRitualsState();
+    setTimeline([]);
     setStrangerAtmosphere(null);
     setVerifiedByUser(false);
     setStatusNote(null);
@@ -854,17 +1143,18 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
       pendingJoinRef.current = true;
       ensureSignalingConnected();
     }
-  }, [ensureSignalingConnected, teardownPeerOnly]);
+  }, [ensureSignalingConnected, resetRitualsState, teardownPeerOnly]);
 
   const cancelSearch = useCallback(() => {
     pendingJoinRef.current = false;
     teardownPeerOnly();
+    resetRitualsState();
     closeSignalingSocket("leave");
-    setMessages([]);
+    setTimeline([]);
     setStrangerAtmosphere(null);
     setStatusNote(null);
     setPhase("idle");
-  }, [closeSignalingSocket, teardownPeerOnly]);
+  }, [closeSignalingSocket, resetRitualsState, teardownPeerOnly]);
 
   const burnAndDisconnect = useCallback(() => {
     pendingJoinRef.current = false;
@@ -873,8 +1163,9 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
     }
     window.setTimeout(() => {
       teardownPeerOnly();
+      resetRitualsState();
       closeSignalingSocket("leave");
-      setMessages([]);
+      setTimeline([]);
       setStrangerAtmosphere(null);
       setVerifiedByUser(false);
       setStatusNote(null);
@@ -889,7 +1180,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
       });
       setPhase("idle");
     }, 40);
-  }, [closeSignalingSocket, sendEncrypted, teardownPeerOnly]);
+  }, [closeSignalingSocket, resetRitualsState, sendEncrypted, teardownPeerOnly]);
 
   const nextStranger = useCallback(() => {
     if (phaseRef.current === "connected") {
@@ -897,7 +1188,8 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
     }
     window.setTimeout(() => {
       teardownPeerOnly();
-      setMessages([]);
+      resetRitualsState();
+      setTimeline([]);
       setStrangerAtmosphere(null);
       setVerifiedByUser(false);
       setStatusNote(null);
@@ -911,7 +1203,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
         ensureSignalingConnected();
       }
     }, 40);
-  }, [ensureSignalingConnected, sendEncrypted, teardownPeerOnly]);
+  }, [ensureSignalingConnected, resetRitualsState, sendEncrypted, teardownPeerOnly]);
 
   const notifyTyping = useCallback(
     (active: boolean) => {
@@ -960,8 +1252,8 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
         timestamp: Date.now(),
         delivered: false,
       };
-      setMessages((prev) => {
-        const next = [...prev, message];
+      setTimeline((prev) => {
+        const next: TimelineItem[] = [...prev, { kind: "message", ...message }];
         return next.length > MAX_MESSAGES_IN_RAM ? next.slice(-MAX_MESSAGES_IN_RAM) : next;
       });
       if (soundRef.current) chimes.playOutgoing();
@@ -974,22 +1266,38 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
     [handlePeerDisconnected, notifyTyping, sendEncrypted],
   );
 
+  const sendRitual = useCallback(
+    async (event: RitualEvent) => {
+      if (phaseRef.current !== "connected") return;
+      applyRitualEvent(event, "me");
+      await sendEncrypted({ kind: "ritual", event });
+    },
+    [applyRitualEvent, sendEncrypted],
+  );
+
   return {
     phase,
     matchingCount,
     notesWaiting,
     poolReachable,
     turnAvailable,
-    messages,
+    timeline,
     strangerTyping,
     strangerAtmosphere,
     telemetry,
     statusNote,
     verifiedByUser,
+    canvasStrokes,
+    canvasPromptIdx,
+    remoteCursor,
+    peerCanvasActive,
+    ambientScene,
+    lastChime,
     setVerifiedByUser,
     findStranger,
     cancelSearch,
     sendMessage,
+    sendRitual,
     notifyTyping,
     nextStranger,
     burnAndDisconnect,

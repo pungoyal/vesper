@@ -1,4 +1,5 @@
 import type { EncryptedFrame, KeyExchangePayload, SafetyFingerprint } from "../crypto/e2ee";
+import type { RitualEvent, RitualItem } from "../rituals/types";
 import type { StrangerAtmosphere } from "./atmosphere";
 
 export type SessionPhase =
@@ -28,6 +29,7 @@ export type DecryptedPayload =
   | { kind: "msg"; id: string; text: string }
   | { kind: "ack"; id: string }
   | { kind: "typing"; active: boolean }
+  | { kind: "ritual"; event: RitualEvent }
   | { kind: "bye" };
 
 export interface ChatMessage {
@@ -37,6 +39,8 @@ export interface ChatMessage {
   timestamp: number;
   delivered?: boolean;
 }
+
+export type TimelineItem = ({ kind: "message" } & ChatMessage) | RitualItem;
 
 export type TransportKey = "transportDirect" | "transportNat" | "transportTurn";
 

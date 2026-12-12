@@ -1,6 +1,7 @@
 import {
   ArrowDown,
   ArrowUp,
+  AudioLines,
   Check,
   CheckCheck,
   Eye,
@@ -8,8 +9,11 @@ import {
   Flame,
   Keyboard,
   Lock,
+  Music2,
+  Palette,
   Share2,
   ShieldCheck,
+  Sparkles,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -18,22 +22,35 @@ import { useI18n } from "../i18n";
 import type { TranslationKey } from "../i18n/en";
 import { translateVibe } from "../i18n/helpers";
 import { formatAtmosphere, type StrangerAtmosphere } from "../p2p/atmosphere";
-import type { ChatMessage, ConnectionTelemetry, SessionPhase } from "../p2p/protocol";
+import type { ConnectionTelemetry, SessionPhase, TimelineItem } from "../p2p/protocol";
+import type { ChimePulse, RemoteCursorState } from "../p2p/useVesperSession";
+import { DILEMMA_DECK, pickNextItem, QUESTION_DECK, STORY_SEEDS } from "../rituals/decks";
+import type { AmbientScene, CanvasStroke, QuestionTier, RitualEvent } from "../rituals/types";
 import { CryptoInspector } from "./CryptoInspector";
+import { ArtworkCard, BlindRevealCard, QuestionCard, StoryCard } from "./RitualCards";
+import { RitualsTray } from "./RitualsTray";
+import { SharedCanvasSheet } from "./SharedCanvasSheet";
 import { ShareModal, type ShareSource } from "./ShareModal";
 
 interface ChatViewProps {
   phase: SessionPhase;
-  messages: ChatMessage[];
+  timeline: TimelineItem[];
   strangerTyping: boolean;
   strangerAtmosphere: StrangerAtmosphere | null;
   telemetry: ConnectionTelemetry;
   statusNote: TranslationKey | null;
   soundEnabled: boolean;
   verifiedByUser: boolean;
+  canvasStrokes: CanvasStroke[];
+  canvasPromptIdx: number;
+  remoteCursor: RemoteCursorState | null;
+  peerCanvasActive: boolean;
+  ambientScene: AmbientScene;
+  lastChime: ChimePulse | null;
   onToggleSound: () => void;
   onToggleVerified: () => void;
   onSendMessage: (text: string) => Promise<void>;
+  onSendRitual: (event: RitualEvent) => Promise<void>;
   onTyping: (active: boolean) => void;
   onNextStranger: () => void;
   onBurn: () => void;
@@ -58,16 +75,23 @@ function formatTime(ts: number, locale: string): string {
 
 export function ChatView({
   phase,
-  messages,
+  timeline,
   strangerTyping,
   strangerAtmosphere,
   telemetry,
   statusNote,
   soundEnabled,
   verifiedByUser,
+  canvasStrokes,
+  canvasPromptIdx,
+  remoteCursor,
+  peerCanvasActive,
+  ambientScene,
+  lastChime,
   onToggleSound,
   onToggleVerified,
   onSendMessage,
+  onSendRitual,
   onTyping,
   onNextStranger,
   onBurn,
@@ -77,6 +101,9 @@ export function ChatView({
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [ritualsOpen, setRitualsOpen] = useState(false);
+  const [canvasOpen, setCanvasOpen] = useState(false);
+  const [chimeFlash, setChimeFlash] = useState(false);
   const [privacyVeil, setPrivacyVeil] = useState(false);
   const [confirmNext, setConfirmNext] = useState(false);
   const [burningOut, setBurningOut] = useState(false);
@@ -89,9 +116,20 @@ export function ChatView({
   const confirmTimerRef = useRef<number | null>(null);
   const isNearBottomRef = useRef(true);
   const lastStrangerCountRef = useRef(0);
+  const lastQuestionRef = useRef<string | undefined>(undefined);
+  const lastDilemmaRef = useRef<string | undefined>(undefined);
+  const lastSeedRef = useRef<string | undefined>(undefined);
 
   const isConnected = phase === "connected";
   const fp = telemetry.fingerprint;
+
+  // Brief glowing visual pulse whenever either peer rings a pentatonic chime
+  useEffect(() => {
+    if (!lastChime) return;
+    setChimeFlash(true);
+    const id = window.setTimeout(() => setChimeFlash(false), 1200);
+    return () => window.clearTimeout(id);
+  }, [lastChime]);
 
   // iOS Safari & mobile soft keyboard viewport tracking
   useEffect(() => {
@@ -105,12 +143,14 @@ export function ChatView({
 
   // Background-tab unread title pulse
   useEffect(() => {
-    const strangerCount = messages.filter((m) => m.sender === "stranger").length;
+    const strangerCount = timeline.filter(
+      (m) => m.kind === "message" && m.sender === "stranger",
+    ).length;
     if (strangerCount > lastStrangerCountRef.current && document.hidden) {
       document.title = t("docTitleUnread");
     }
     lastStrangerCountRef.current = strangerCount;
-  }, [messages, t]);
+  }, [timeline, t]);
 
   useEffect(() => {
     const clearTitle = () => {
@@ -165,10 +205,10 @@ export function ChatView({
   useEffect(() => {
     if (isNearBottomRef.current) {
       scrollToBottom(true);
-    } else if (messages.length > 0) {
+    } else if (timeline.length > 0) {
       setShowJumpDown(true);
     }
-  }, [messages.length, strangerTyping, phase, viewportHeight, scrollToBottom]);
+  }, [timeline.length, strangerTyping, phase, viewportHeight, scrollToBottom]);
 
   const handleScroll = () => {
     const el = viewportRef.current;
@@ -194,6 +234,8 @@ export function ChatView({
       setConfirmNext(false);
       setInspectorOpen(false);
       setShareOpen(false);
+      setRitualsOpen(false);
+      setCanvasOpen(false);
       onNextStranger();
       return;
     }
@@ -210,25 +252,76 @@ export function ChatView({
 
   const handleBurnSmooth = useCallback(() => {
     setShareOpen(false);
+    setRitualsOpen(false);
+    setCanvasOpen(false);
     setBurningOut(true);
     window.setTimeout(() => {
       onBurn();
     }, 220);
   }, [onBurn]);
 
+  const makeRitualId = () =>
+    typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `r-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+
+  const handleDealQuestion = useCallback(
+    (tier: QuestionTier) => {
+      const prompt = pickNextItem(QUESTION_DECK[tier], lastQuestionRef.current);
+      lastQuestionRef.current = prompt;
+      void onSendRitual({ op: "question", id: makeRitualId(), tier, prompt });
+    },
+    [onSendRitual],
+  );
+
+  const handleDealDilemma = useCallback(
+    (custom?: { optionA: string; optionB: string }) => {
+      const chosen =
+        custom ??
+        pickNextItem(
+          DILEMMA_DECK,
+          DILEMMA_DECK.find((d) => d.optionA === lastDilemmaRef.current),
+        );
+      lastDilemmaRef.current = chosen.optionA;
+      void onSendRitual({
+        op: "dilemma",
+        id: makeRitualId(),
+        optionA: chosen.optionA,
+        optionB: chosen.optionB,
+      });
+    },
+    [onSendRitual],
+  );
+
+  const handleStartStory = useCallback(() => {
+    const seed = pickNextItem(STORY_SEEDS, lastSeedRef.current);
+    lastSeedRef.current = seed;
+    void onSendRitual({ op: "story_start", id: makeRitualId(), seed });
+  }, [onSendRitual]);
+
+  const handleOpenCanvas = useCallback(() => {
+    setCanvasOpen(true);
+    void onSendRitual({ op: "canvas_open", promptIdx: canvasPromptIdx });
+  }, [canvasPromptIdx, onSendRitual]);
+
   // Global keyboard ergonomics (Esc ×2 for Next, Enter on disconnect, type-anywhere focus)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (shareOpen) {
+      if (shareOpen || canvasOpen) {
         if (e.key === "Escape") {
           e.preventDefault();
           setShareOpen(false);
+          setCanvasOpen(false);
         }
         return;
       }
 
       if (e.key === "Escape") {
         e.preventDefault();
+        if (ritualsOpen) {
+          setRitualsOpen(false);
+          return;
+        }
         if (shortcutsOpen) {
           setShortcutsOpen(false);
           return;
@@ -245,16 +338,22 @@ export function ChatView({
         return;
       }
 
+      const activeTag = (document.activeElement as HTMLElement | null)?.tagName;
+      const inOtherInput =
+        activeTag === "INPUT" ||
+        (activeTag === "TEXTAREA" && document.activeElement !== textareaRef.current);
+
       if (
         !isConnected &&
         e.key === "Enter" &&
         !inspectorOpen &&
         !shortcutsOpen &&
+        !ritualsOpen &&
         !e.metaKey &&
         !e.ctrlKey
       ) {
         const tag = (e.target as HTMLElement | null)?.tagName;
-        if (tag !== "BUTTON") {
+        if (tag !== "BUTTON" && !inOtherInput) {
           e.preventDefault();
           onNextStranger();
         }
@@ -265,7 +364,9 @@ export function ChatView({
         isConnected &&
         !inspectorOpen &&
         !shortcutsOpen &&
+        !ritualsOpen &&
         !privacyVeil &&
+        !inOtherInput &&
         !e.metaKey &&
         !e.ctrlKey &&
         !e.altKey &&
@@ -279,10 +380,12 @@ export function ChatView({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [
+    canvasOpen,
     inspectorOpen,
     isConnected,
     onNextStranger,
     privacyVeil,
+    ritualsOpen,
     shareOpen,
     shortcutsOpen,
     triggerNextAction,
@@ -331,9 +434,21 @@ export function ChatView({
     [locale, strangerAtmosphere, t],
   );
   const shareSource = useMemo<ShareSource | null>(
-    () => (messages.length > 0 ? { kind: "chat", messages, atmosphereLabel: atmoLabel } : null),
-    [atmoLabel, messages],
+    () =>
+      timeline.length > 0 ? { kind: "chat", items: timeline, atmosphereLabel: atmoLabel } : null,
+    [atmoLabel, timeline],
   );
+
+  const activeAmbientLabel =
+    ambientScene === "rain"
+      ? t("ritualSceneRain")
+      : ambientScene === "ember"
+        ? t("ritualSceneEmber")
+        : ambientScene === "space"
+          ? t("ritualSceneSpace")
+          : ambientScene === "cafe"
+            ? t("ritualSceneCafe")
+            : null;
 
   return (
     <div
@@ -406,12 +521,13 @@ export function ChatView({
 
           {/* Right: Share Screenshot, Privacy Veil, Sound Toggle, Next Stranger */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-            {messages.length > 0 && (
+            {timeline.length > 0 && (
               <button
                 type="button"
                 onClick={() => {
                   setInspectorOpen(false);
                   setShortcutsOpen(false);
+                  setRitualsOpen(false);
                   setShareOpen(true);
                 }}
                 aria-label={t("shareScreenshotAria")}
@@ -494,6 +610,63 @@ export function ChatView({
         </div>
       </header>
 
+      {/* Subtle Floating Room Bar (only when Ambient Soundscape, Chime Pulse, or Peer Canvas is active) */}
+      {isConnected && (activeAmbientLabel || (peerCanvasActive && !canvasOpen) || chimeFlash) && (
+        <div className="shrink-0 z-10 px-3 sm:px-6 pt-1.5 flex flex-wrap items-center justify-center gap-2 animate-fade-in">
+          {activeAmbientLabel && (
+            <div
+              className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border font-mono text-[11px] transition-all ${
+                chimeFlash
+                  ? "bg-[#E6A960]/18 border-[#E6A960]/55 text-[#F4BE7C] vesper-ember-glow"
+                  : "bg-[#12141A]/90 border-white/[0.09] text-[#C5C8D0]"
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  if (!soundEnabled) onToggleSound();
+                  else setRitualsOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 hover:text-[#F4BE7C] cursor-pointer"
+              >
+                <AudioLines className="w-3.5 h-3.5 text-[#E6A960]" />
+                <span>{activeAmbientLabel}</span>
+                {!soundEnabled && <span className="text-[#8A8F9B]">· {t("ritualTapUnmute")}</span>}
+              </button>
+              <span className="w-px h-3 bg-white/[0.1]" />
+              <button
+                type="button"
+                onClick={() =>
+                  void onSendRitual({ op: "chime", note: Math.floor(Math.random() * 5) })
+                }
+                className="inline-flex items-center gap-1 text-[#34D399] hover:text-[#6EE7B7] cursor-pointer"
+              >
+                <Music2 className="w-3 h-3" />
+                <span>{t("ritualChimeShort")}</span>
+              </button>
+            </div>
+          )}
+
+          {!activeAmbientLabel && chimeFlash && (
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E6A960]/15 border border-[#E6A960]/45 font-mono text-[11px] text-[#F4BE7C] vesper-ember-glow animate-fade-in">
+              <Music2 className="w-3 h-3" />
+              <span>{t("ritualChimePulse")}</span>
+            </div>
+          )}
+
+          {peerCanvasActive && !canvasOpen && (
+            <button
+              type="button"
+              onClick={handleOpenCanvas}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#34D399]/10 border border-[#34D399]/35 hover:bg-[#34D399]/18 font-mono text-[11px] text-[#34D399] transition-colors cursor-pointer"
+            >
+              <Palette className="w-3.5 h-3.5" />
+              <span>{t("ritualJoinCanvas")}</span>
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Main Message Stream */}
       <main className="relative flex-1 min-h-0 overflow-hidden">
         <div
@@ -524,24 +697,86 @@ export function ChatView({
             </div>
 
             {/* Quiet Empty State */}
-            {messages.length === 0 && isConnected && (
-              <div className="my-16 flex flex-col items-center text-center gap-2 animate-fade-in">
+            {timeline.length === 0 && isConnected && (
+              <div className="my-12 sm:my-16 flex flex-col items-center text-center gap-2.5 animate-fade-in">
                 <p className="font-serif italic text-[22px] text-[#F3F2EE]/85">
                   {t("chatEmptyTitle")}
                 </p>
                 <p className="text-[13px] text-[#666B77]">{t("chatEmptySub")}</p>
+
+                <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleDealQuestion("spark")}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#12141A] border border-white/[0.09] hover:border-[#E6A960]/45 text-[12.5px] text-[#C5C8D0] hover:text-[#F4BE7C] transition-colors cursor-pointer active:scale-95"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-[#E6A960]" />
+                    <span>{t("ritualEmptyQuestion")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDealDilemma()}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#12141A] border border-white/[0.09] hover:border-[#34D399]/45 text-[12.5px] text-[#C5C8D0] hover:text-[#34D399] transition-colors cursor-pointer active:scale-95"
+                  >
+                    <EyeOff className="w-3.5 h-3.5 text-[#34D399]" />
+                    <span>{t("ritualBlindReveal")}</span>
+                  </button>
+                </div>
               </div>
             )}
 
-            {/* Grouped Messages */}
-            {messages.map((msg, idx) => {
-              const prev = messages[idx - 1];
-              const next = messages[idx + 1];
-              const isMe = msg.sender === "me";
+            {/* Grouped Messages & Inline Encrypted Ritual Cards */}
+            {timeline.map((item, idx) => {
+              if (item.kind === "question") {
+                return (
+                  <QuestionCard
+                    key={item.id}
+                    item={item}
+                    isConnected={isConnected}
+                    onDrawAnother={handleDealQuestion}
+                  />
+                );
+              }
+
+              if (item.kind === "dilemma") {
+                return (
+                  <BlindRevealCard
+                    key={item.id}
+                    item={item}
+                    isConnected={isConnected}
+                    onVote={(id, pick) => void onSendRitual({ op: "dilemma_vote", id, pick })}
+                    onNextDilemma={() => handleDealDilemma()}
+                  />
+                );
+              }
+
+              if (item.kind === "story") {
+                return (
+                  <StoryCard
+                    key={item.id}
+                    item={item}
+                    isConnected={isConnected}
+                    onAddTurn={(id, words) => void onSendRitual({ op: "story_turn", id, words })}
+                    onFinish={(id) => void onSendRitual({ op: "story_end", id })}
+                  />
+                );
+              }
+
+              if (item.kind === "artwork") {
+                return <ArtworkCard key={item.id} item={item} />;
+              }
+
+              const prev = timeline[idx - 1];
+              const next = timeline[idx + 1];
+              const isMe = item.sender === "me";
               const sameAsPrev =
-                prev?.sender === msg.sender && msg.timestamp - prev.timestamp < 90_000;
+                prev?.kind === "message" &&
+                prev.sender === item.sender &&
+                item.timestamp - prev.timestamp < 90_000;
               const sameAsNext =
-                next?.sender === msg.sender && next.timestamp - msg.timestamp < 90_000;
+                next?.kind === "message" &&
+                next.sender === item.sender &&
+                next.timestamp - item.timestamp < 90_000;
 
               const bubbleRounding = isMe
                 ? `${sameAsPrev ? "rounded-se-md" : "rounded-se-2xl"} ${sameAsNext ? "rounded-ee-md" : "rounded-ee-sm"} rounded-s-2xl`
@@ -549,7 +784,7 @@ export function ChatView({
 
               return (
                 <div
-                  key={msg.id}
+                  key={item.id}
                   className={`flex flex-col max-w-[85%] sm:max-w-[78%] min-w-0 animate-msg-in ${
                     isMe ? "self-end items-end" : "self-start items-start"
                   } ${sameAsPrev ? "mt-1" : idx === 0 ? "mt-0" : "mt-5"}`}
@@ -562,16 +797,16 @@ export function ChatView({
                         : "bg-[#12141A] border border-white/[0.07]"
                     }`}
                   >
-                    {msg.text}
+                    {item.text}
                   </div>
 
                   {!sameAsNext && (
                     <div className="flex items-center gap-1.5 mt-1.5 px-1">
                       <span className="font-mono text-[11px] text-[#666B77] tabular-nums">
-                        {formatTime(msg.timestamp, locale)}
+                        {formatTime(item.timestamp, locale)}
                       </span>
                       {isMe &&
-                        (msg.delivered ? (
+                        (item.delivered ? (
                           <CheckCheck
                             className="w-3.5 h-3.5 text-[#34D399]"
                             aria-label={t("deliveredAria")}
@@ -657,6 +892,17 @@ export function ChatView({
       {/* Share Screenshot Modal */}
       <ShareModal open={shareOpen} source={shareSource} onClose={() => setShareOpen(false)} />
 
+      {/* Shared Nocturnal Constellation Canvas */}
+      <SharedCanvasSheet
+        open={canvasOpen}
+        isConnected={isConnected}
+        strokes={canvasStrokes}
+        promptIdx={canvasPromptIdx}
+        remoteCursor={remoteCursor}
+        onSendRitual={onSendRitual}
+        onClose={() => setCanvasOpen(false)}
+      />
+
       {/* Quiet Keyboard Shortcuts Popover */}
       {shortcutsOpen && (
         <>
@@ -696,40 +942,77 @@ export function ChatView({
       {/* Bottom Floating Composer or Disconnected Action Bar */}
       <footer className="w-full shrink-0 px-3 sm:px-6 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-6 pt-2 z-20">
         {isConnected ? (
-          <form
-            onSubmit={handleSubmit}
-            className="max-w-[680px] mx-auto flex items-end gap-2.5 sm:gap-3 bg-[#12141A] border border-white/[0.08] focus-within:border-[#E6A960]/50 rounded-[26px] ps-4 sm:ps-5 pe-2 sm:pe-2.5 py-2 transition-colors duration-200"
-          >
-            <textarea
-              ref={textareaRef}
-              rows={1}
-              value={draft}
-              onChange={(e) => handleComposerChange(e.target.value)}
-              onKeyDown={handleComposerKeyDown}
-              placeholder={t("composerPlaceholder")}
-              aria-label={t("composerAria")}
-              dir="auto"
-              enterKeyHint="send"
-              autoComplete="off"
-              spellCheck
-              className="flex-1 min-w-0 bg-transparent border-none outline-none resize-none text-[16px] leading-[1.5] text-[#F3F2EE] placeholder:text-[#666B77] py-1.5 max-h-[136px] vesper-scroll"
+          <div className="relative max-w-[680px] mx-auto">
+            <RitualsTray
+              open={ritualsOpen}
+              ambientScene={ambientScene}
+              peerCanvasActive={peerCanvasActive}
+              onClose={() => setRitualsOpen(false)}
+              onDealQuestion={handleDealQuestion}
+              onDealDilemma={handleDealDilemma}
+              onStartStory={handleStartStory}
+              onOpenCanvas={handleOpenCanvas}
+              onSelectAmbient={(scene) => void onSendRitual({ op: "ambient", scene })}
+              onSendChime={(note) => void onSendRitual({ op: "chime", note })}
             />
 
-            {draft.length > 1600 && (
-              <span className="font-mono text-[10px] text-[#8A8F9B] pb-2.5 tabular-nums shrink-0">
-                {MAX_MESSAGE_LENGTH - draft.length}
-              </span>
-            )}
-
-            <button
-              type="submit"
-              disabled={draft.trim().length === 0}
-              aria-label={t("sendAria")}
-              className="w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-[#E6A960] text-[#090A0D] hover:bg-[#F4BE7C] disabled:bg-[#1E212B] disabled:text-[#666B77] flex items-center justify-center transition-all duration-150 active:scale-95 shrink-0 cursor-pointer disabled:cursor-default"
+            <form
+              onSubmit={handleSubmit}
+              className="flex items-end gap-2 sm:gap-3 bg-[#12141A] border border-white/[0.08] focus-within:border-[#E6A960]/50 rounded-[26px] ps-2 pe-2 sm:pe-2.5 py-2 transition-colors duration-200"
             >
-              <ArrowUp className="w-4 h-4 stroke-[2.25]" />
-            </button>
-          </form>
+              <button
+                type="button"
+                onClick={() => {
+                  setInspectorOpen(false);
+                  setShortcutsOpen(false);
+                  setRitualsOpen((v) => !v);
+                }}
+                aria-expanded={ritualsOpen}
+                aria-label={t("ritualsOpenAria")}
+                title={t("ritualsOpenAria")}
+                className={`relative w-10 h-10 sm:w-9 sm:h-9 rounded-full border flex items-center justify-center transition-all duration-150 active:scale-95 shrink-0 cursor-pointer ${
+                  ritualsOpen
+                    ? "bg-[#E6A960]/22 border-[#E6A960]/60 text-[#F4BE7C]"
+                    : "bg-[#E6A960]/[0.09] border-[#E6A960]/28 text-[#E6A960] hover:bg-[#E6A960]/16"
+                }`}
+              >
+                <Sparkles className="w-4 h-4" />
+                {peerCanvasActive && !canvasOpen && (
+                  <span className="absolute -top-0.5 -end-0.5 w-2.5 h-2.5 rounded-full bg-[#34D399] ring-2 ring-[#12141A]" />
+                )}
+              </button>
+
+              <textarea
+                ref={textareaRef}
+                rows={1}
+                value={draft}
+                onChange={(e) => handleComposerChange(e.target.value)}
+                onKeyDown={handleComposerKeyDown}
+                placeholder={t("composerPlaceholder")}
+                aria-label={t("composerAria")}
+                dir="auto"
+                enterKeyHint="send"
+                autoComplete="off"
+                spellCheck
+                className="flex-1 min-w-0 bg-transparent border-none outline-none resize-none text-[16px] leading-[1.5] text-[#F3F2EE] placeholder:text-[#666B77] py-1.5 max-h-[136px] vesper-scroll"
+              />
+
+              {draft.length > 1600 && (
+                <span className="font-mono text-[10px] text-[#8A8F9B] pb-2.5 tabular-nums shrink-0">
+                  {MAX_MESSAGE_LENGTH - draft.length}
+                </span>
+              )}
+
+              <button
+                type="submit"
+                disabled={draft.trim().length === 0}
+                aria-label={t("sendAria")}
+                className="w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-[#E6A960] text-[#090A0D] hover:bg-[#F4BE7C] disabled:bg-[#1E212B] disabled:text-[#666B77] flex items-center justify-center transition-all duration-150 active:scale-95 shrink-0 cursor-pointer disabled:cursor-default"
+              >
+                <ArrowUp className="w-4 h-4 stroke-[2.25]" />
+              </button>
+            </form>
+          </div>
         ) : (
           <div className="max-w-[680px] mx-auto flex flex-col sm:flex-row sm:flex-wrap items-center justify-center gap-2.5 sm:gap-3">
             <button
@@ -743,7 +1026,7 @@ export function ChatView({
               </kbd>
             </button>
 
-            {messages.length > 0 && (
+            {timeline.length > 0 && (
               <button
                 type="button"
                 onClick={() => setShareOpen(true)}

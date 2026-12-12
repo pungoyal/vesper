@@ -83,16 +83,23 @@ function VesperChatApp() {
       {isChatting && (
         <ChatView
           phase={session.phase}
-          messages={session.messages}
+          timeline={session.timeline}
           strangerTyping={session.strangerTyping}
           strangerAtmosphere={session.strangerAtmosphere}
           telemetry={session.telemetry}
           statusNote={session.statusNote}
           soundEnabled={soundEnabled}
           verifiedByUser={session.verifiedByUser}
+          canvasStrokes={session.canvasStrokes}
+          canvasPromptIdx={session.canvasPromptIdx}
+          remoteCursor={session.remoteCursor}
+          peerCanvasActive={session.peerCanvasActive}
+          ambientScene={session.ambientScene}
+          lastChime={session.lastChime}
           onToggleSound={() => setSoundEnabled((s) => !s)}
           onToggleVerified={() => session.setVerifiedByUser(!session.verifiedByUser)}
           onSendMessage={session.sendMessage}
+          onSendRitual={session.sendRitual}
           onTyping={session.notifyTyping}
           onNextStranger={session.nextStranger}
           onBurn={session.burnAndDisconnect}

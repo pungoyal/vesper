@@ -255,7 +255,71 @@ async function main() {
     await assertResponsive(pageA, "desktop:chat", false);
     await assertResponsive(pageB, "mobile:chat", true);
 
-    // Test Share Screenshot modal on desktop (live chat, format presets, PNG download) and mobile
+    // --- Verify all 5 Encrypted P2P Stranger Rituals live across Desktop A <-> Mobile B ---
+    // 1) Question Deck
+    await pageA.getByRole("button", { name: "Open stranger rituals & activities" }).click();
+    await assertResponsive(pageA, "desktop:rituals-tray", false);
+    await pageA.getByRole("button", { name: "Question Deck" }).click();
+    await pageA.getByText("Ritual · 01").waitFor({ state: "visible", timeout: 5000 });
+    await pageB.getByText("Ritual · 01").waitFor({ state: "visible", timeout: 5000 });
+
+    // 2) Blind Reveal (secret lock-in + simultaneous reveal)
+    await pageA.getByRole("button", { name: "Open stranger rituals & activities" }).click();
+    await pageA.getByRole("button", { name: "Blind Reveal" }).click();
+    await pageB
+      .getByText("Both choices lock secretly before revealing.")
+      .waitFor({ state: "visible", timeout: 5000 });
+    const dilemmaCardA = pageA.locator("article").filter({ hasText: "Blind Reveal" }).last();
+    const dilemmaCardB = pageB.locator("article").filter({ hasText: "Blind Reveal" }).last();
+    await dilemmaCardA.locator("button").first().click();
+    await dilemmaCardA
+      .getByText("Locked in · Waiting…")
+      .waitFor({ state: "visible", timeout: 5000 });
+    await dilemmaCardB.getByText("Stranger locked in").waitFor({ state: "visible", timeout: 5000 });
+    await dilemmaCardB.locator("button").first().click();
+    await dilemmaCardA.getByText("Same wavelength").waitFor({ state: "visible", timeout: 5000 });
+    await dilemmaCardB.getByText("Same wavelength").waitFor({ state: "visible", timeout: 5000 });
+
+    // 3) 3-Word Story Co-Writer
+    await pageA.getByRole("button", { name: "Open stranger rituals & activities" }).click();
+    await pageA.getByRole("button", { name: "3-Word Story" }).click();
+    const storyCardA = pageA.locator("article").filter({ hasText: "3-Word Story" }).last();
+    const storyCardB = pageB.locator("article").filter({ hasText: "3-Word Story" }).last();
+    await storyCardA.getByPlaceholder("Add 3 words…").fill("rain taps softly");
+    await storyCardA.getByRole("button", { name: "Send encrypted message" }).click();
+    await storyCardB.getByText("rain taps softly").waitFor({ state: "visible", timeout: 5000 });
+    await storyCardB.getByPlaceholder("Add 3 words…").fill("against dark glass");
+    await storyCardB.getByRole("button", { name: "Send encrypted message" }).click();
+    await storyCardA.getByText("against dark glass").waitFor({ state: "visible", timeout: 5000 });
+
+    // 4) Shared Nocturnal Canvas (live vector stroke sync + Drop to Chat)
+    await pageA.getByRole("button", { name: "Open stranger rituals & activities" }).click();
+    await pageA.getByRole("button", { name: "Shared Canvas" }).click();
+    const canvasA = pageA.locator("[role='dialog'] canvas");
+    await canvasA.waitFor({ state: "visible", timeout: 5000 });
+    const boxA = await canvasA.boundingBox();
+    assert.ok(boxA, "Expected visible shared canvas bounding box");
+    await pageA.mouse.move(boxA.x + 80, boxA.y + 80);
+    await pageA.mouse.down();
+    await pageA.mouse.move(boxA.x + 220, boxA.y + 140, { steps: 5 });
+    await pageA.mouse.up();
+    await pageB.getByRole("button", { name: "Stranger opened Canvas · Join" }).click();
+    await pageB.locator("[role='dialog'] canvas").waitFor({ state: "visible", timeout: 5000 });
+    await assertResponsive(pageB, "mobile:shared-canvas", true);
+    await pageB.getByRole("button", { name: "Drop to Chat" }).click();
+    await pageA.getByRole("button", { name: "Close shared canvas" }).click();
+    await pageA.locator("article canvas").waitFor({ state: "visible", timeout: 5000 });
+    await pageB.locator("article canvas").waitFor({ state: "visible", timeout: 5000 });
+
+    // 5) Ambient Room soundscape + pentatonic chime sync
+    await pageA.getByRole("button", { name: "Open stranger rituals & activities" }).click();
+    await pageA.getByRole("button", { name: "Ambient Room" }).click();
+    await pageA.getByRole("button", { name: "Midnight Rain" }).click();
+    await pageB.getByText("Midnight Rain").waitFor({ state: "visible", timeout: 5000 });
+    await pageA.getByRole("button", { name: "D", exact: true }).click();
+    await pageA.keyboard.press("Escape");
+
+    // Test Share Screenshot modal on desktop (live chat + rituals, format presets, PNG download) and mobile
     await pageA.getByRole("button", { name: "Share chat as screenshot" }).click();
     const chatPreviewA = pageA.locator("[role='dialog'] img");
     await chatPreviewA.waitFor({ state: "visible", timeout: 5000 });

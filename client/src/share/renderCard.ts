@@ -1,4 +1,5 @@
-import type { ChatMessage } from "../p2p/protocol";
+import { drawNocturnalStrokes } from "../components/RitualCards";
+import type { TimelineItem } from "../p2p/protocol";
 
 export type ShareFormat = "auto" | "square" | "story";
 
@@ -8,10 +9,15 @@ export interface CardLabels {
   footer: string;
   noteMeta: string;
   e2eBadge: string;
+  blindReveal: string;
+  threeWordStory: string;
+  sharedCanvas: string;
+  sameWavelength: string;
+  differentWorlds: string;
 }
 
 export interface ChatCardOptions {
-  messages: ChatMessage[];
+  items: TimelineItem[];
   format: ShareFormat;
   atmosphereLabel: string | null;
   showTimestamps: boolean;
@@ -65,9 +71,9 @@ export function detectTextDirection(text: string, fallback: "ltr" | "rtl"): "ltr
   return fallback;
 }
 
-/** Smart default message selection: up to the latest 6 messages for crisp social cards. */
-export function selectDefaultMessageIds(messages: ChatMessage[], limit = 6): string[] {
-  return messages.slice(-limit).map((m) => m.id);
+/** Smart default selection: up to the latest 6 timeline items for crisp social cards. */
+export function selectDefaultMessageIds(items: ReadonlyArray<{ id: string }>, limit = 6): string[] {
+  return items.slice(-limit).map((m) => m.id);
 }
 
 /** Resolves a clean public attribution host (never leaks localhost/127.0.0.1). */
@@ -405,28 +411,64 @@ function drawCardFooter(
   ctx.restore();
 }
 
-interface LayoutBubble {
-  msg: ChatMessage;
-  lines: string[];
-  textDir: "ltr" | "rtl";
-  bubbleW: number;
-  bubbleH: number;
-  showSenderLabel: boolean;
-  showTimeLabel: boolean;
-  timeText: string;
-  gapBefore: number;
-  sameAsPrev: boolean;
-  sameAsNext: boolean;
-}
+type LayoutEntry =
+  | {
+      kind: "message";
+      item: Extract<TimelineItem, { kind: "message" }>;
+      lines: string[];
+      textDir: "ltr" | "rtl";
+      bubbleW: number;
+      bubbleH: number;
+      showSenderLabel: boolean;
+      showTimeLabel: boolean;
+      timeText: string;
+      gapBefore: number;
+      sameAsPrev: boolean;
+      sameAsNext: boolean;
+    }
+  | {
+      kind: "question";
+      item: Extract<TimelineItem, { kind: "question" }>;
+      lines: string[];
+      textDir: "ltr" | "rtl";
+      cardH: number;
+      gapBefore: number;
+    }
+  | {
+      kind: "dilemma";
+      item: Extract<TimelineItem, { kind: "dilemma" }>;
+      linesA: string[];
+      linesB: string[];
+      cardH: number;
+      gapBefore: number;
+    }
+  | {
+      kind: "story";
+      item: Extract<TimelineItem, { kind: "story" }>;
+      fullText: string;
+      lines: string[];
+      textDir: "ltr" | "rtl";
+      cardH: number;
+      gapBefore: number;
+    }
+  | {
+      kind: "artwork";
+      item: Extract<TimelineItem, { kind: "artwork" }>;
+      artH: number;
+      cardH: number;
+      gapBefore: number;
+    };
 
 function layoutChatBubbles(
   ctx: CanvasRenderingContext2D,
   options: ChatCardOptions,
   contentWidth: number,
   scale: number,
-): { items: LayoutBubble[]; totalHeight: number } {
+): { items: LayoutEntry[]; totalHeight: number } {
   const fontSize = Math.round(30 * scale);
   const lineHeight = Math.round(44 * scale);
+  const serifSize = Math.round(33 * scale);
+  const serifLineHeight = Math.round(47 * scale);
   const padX = Math.round(28 * scale);
   const padY = Math.round(22 * scale);
   const labelHeight = Math.round(28 * scale);
@@ -435,53 +477,131 @@ function layoutChatBubbles(
   const maxTextW = maxBubbleW - padX * 2;
   const minBubbleW = Math.round(92 * scale);
 
-  ctx.font = `400 ${fontSize}px ${FONT_SANS}`;
-  const measure = (s: string) => ctx.measureText(s).width;
-
-  const items: LayoutBubble[] = [];
+  const items: LayoutEntry[] = [];
   let totalHeight = 0;
 
-  options.messages.forEach((msg, idx) => {
-    const prev = options.messages[idx - 1];
-    const next = options.messages[idx + 1];
-    const sameAsPrev = prev?.sender === msg.sender && msg.timestamp - prev.timestamp < 90_000;
-    const sameAsNext = next?.sender === msg.sender && next.timestamp - msg.timestamp < 90_000;
+  options.items.forEach((entry, idx) => {
+    const prev = options.items[idx - 1];
+    const next = options.items[idx + 1];
 
-    const lines = wrapText(msg.text, maxTextW, measure);
-    let widest = 0;
-    for (const line of lines) {
-      widest = Math.max(widest, measure(line));
+    if (entry.kind === "message") {
+      ctx.font = `400 ${fontSize}px ${FONT_SANS}`;
+      const measure = (s: string) => ctx.measureText(s).width;
+      const sameAsPrev =
+        prev?.kind === "message" &&
+        prev.sender === entry.sender &&
+        entry.timestamp - prev.timestamp < 90_000;
+      const sameAsNext =
+        next?.kind === "message" &&
+        next.sender === entry.sender &&
+        next.timestamp - entry.timestamp < 90_000;
+
+      const lines = wrapText(entry.text, maxTextW, measure);
+      let widest = 0;
+      for (const line of lines) widest = Math.max(widest, measure(line));
+
+      const bubbleW = Math.max(minBubbleW, Math.min(maxBubbleW, Math.ceil(widest + padX * 2 + 2)));
+      const bubbleH = Math.max(Math.round(62 * scale), lines.length * lineHeight + padY * 2);
+      const showSenderLabel = !sameAsPrev;
+      const showTimeLabel = options.showTimestamps && !sameAsNext;
+      const gapBefore =
+        idx === 0 ? 0 : sameAsPrev ? Math.round(10 * scale) : Math.round(26 * scale);
+      const timeText = showTimeLabel
+        ? new Date(entry.timestamp).toLocaleTimeString(options.locale, {
+            hour: "2-digit",
+            minute: "2-digit",
+          })
+        : "";
+
+      totalHeight +=
+        gapBefore +
+        (showSenderLabel ? labelHeight : 0) +
+        bubbleH +
+        (showTimeLabel ? timeHeight : 0);
+
+      items.push({
+        kind: "message",
+        item: entry,
+        lines,
+        textDir: detectTextDirection(entry.text, options.dir),
+        bubbleW,
+        bubbleH,
+        showSenderLabel,
+        showTimeLabel,
+        timeText,
+        gapBefore,
+        sameAsPrev,
+        sameAsNext,
+      });
+      return;
     }
 
-    const bubbleW = Math.max(minBubbleW, Math.min(maxBubbleW, Math.ceil(widest + padX * 2 + 2)));
-    const bubbleH = Math.max(Math.round(62 * scale), lines.length * lineHeight + padY * 2);
-    const showSenderLabel = !sameAsPrev;
-    const showTimeLabel = options.showTimestamps && !sameAsNext;
-    const gapBefore = idx === 0 ? 0 : sameAsPrev ? Math.round(10 * scale) : Math.round(26 * scale);
+    const gapBefore = idx === 0 ? 0 : Math.round(28 * scale);
 
-    const timeText = showTimeLabel
-      ? new Date(msg.timestamp).toLocaleTimeString(options.locale, {
-          hour: "2-digit",
-          minute: "2-digit",
-        })
-      : "";
+    if (entry.kind === "question") {
+      ctx.font = `400 ${serifSize}px ${FONT_SERIF}`;
+      const lines = wrapText(
+        entry.prompt,
+        contentWidth - Math.round(64 * scale),
+        (s) => ctx.measureText(s).width,
+      );
+      const cardH =
+        Math.round(76 * scale) + lines.length * serifLineHeight + Math.round(28 * scale);
+      totalHeight += gapBefore + cardH;
+      items.push({
+        kind: "question",
+        item: entry,
+        lines,
+        textDir: detectTextDirection(entry.prompt, options.dir),
+        cardH,
+        gapBefore,
+      });
+      return;
+    }
 
-    totalHeight +=
-      gapBefore + (showSenderLabel ? labelHeight : 0) + bubbleH + (showTimeLabel ? timeHeight : 0);
+    if (entry.kind === "dilemma") {
+      const optFont = Math.round(24 * scale);
+      const optLineH = Math.round(34 * scale);
+      ctx.font = `500 ${optFont}px ${FONT_SANS}`;
+      const colW = Math.floor((contentWidth - Math.round(80 * scale)) / 2) - Math.round(32 * scale);
+      const linesA = wrapText(entry.optionA, colW, (s) => ctx.measureText(s).width);
+      const linesB = wrapText(entry.optionB, colW, (s) => ctx.measureText(s).width);
+      const boxH = Math.max(linesA.length, linesB.length) * optLineH + Math.round(58 * scale);
+      const cardH = Math.round(82 * scale) + boxH + Math.round(24 * scale);
+      totalHeight += gapBefore + cardH;
+      items.push({ kind: "dilemma", item: entry, linesA, linesB, cardH, gapBefore });
+      return;
+    }
 
-    items.push({
-      msg,
-      lines,
-      textDir: detectTextDirection(msg.text, options.dir),
-      bubbleW,
-      bubbleH,
-      showSenderLabel,
-      showTimeLabel,
-      timeText,
-      gapBefore,
-      sameAsPrev,
-      sameAsNext,
-    });
+    if (entry.kind === "story") {
+      const fullText = entry.segments.map((s) => s.text).join(" ");
+      ctx.font = `400 ${serifSize}px ${FONT_SERIF}`;
+      const lines = wrapText(
+        fullText,
+        contentWidth - Math.round(64 * scale),
+        (s) => ctx.measureText(s).width,
+      );
+      const cardH =
+        Math.round(76 * scale) + lines.length * serifLineHeight + Math.round(28 * scale);
+      totalHeight += gapBefore + cardH;
+      items.push({
+        kind: "story",
+        item: entry,
+        fullText,
+        lines,
+        textDir: detectTextDirection(fullText, options.dir),
+        cardH,
+        gapBefore,
+      });
+      return;
+    }
+
+    if (entry.kind === "artwork") {
+      const artH = Math.round((contentWidth - Math.round(32 * scale)) * 0.56);
+      const cardH = Math.round(66 * scale) + artH + Math.round(20 * scale);
+      totalHeight += gapBefore + cardH;
+      items.push({ kind: "artwork", item: entry, artH, cardH, gapBefore });
+    }
   });
 
   return { items, totalHeight };
@@ -577,72 +697,235 @@ export async function renderChatCard(options: ChatCardOptions): Promise<Rendered
   ctx.clip();
 
   let cursorY = startY;
-  for (const item of layout.items) {
-    cursorY += item.gapBefore;
-    const isMe = item.msg.sender === "me";
-    // In LTR: Stranger is left (start), You is right (end). In RTL: mirrored!
-    const alignRight = isRtl ? !isMe : isMe;
-    const bubbleX = alignRight ? contentRight - item.bubbleW : contentLeft;
+  const serifSize = Math.round(33 * scale);
+  const serifLineHeight = Math.round(47 * scale);
 
-    if (item.showSenderLabel) {
+  for (const entry of layout.items) {
+    cursorY += entry.gapBefore;
+
+    if (entry.kind === "message") {
+      const isMe = entry.item.sender === "me";
+      const alignRight = isRtl ? !isMe : isMe;
+      const bubbleX = alignRight ? contentRight - entry.bubbleW : contentLeft;
+
+      if (entry.showSenderLabel) {
+        ctx.save();
+        ctx.font = `500 ${Math.round(18 * scale)}px ${FONT_MONO}`;
+        ctx.direction = options.dir;
+        ctx.fillStyle = isMe ? "rgba(230, 169, 96, 0.85)" : "#8A8F9B";
+        ctx.textBaseline = "alphabetic";
+        ctx.textAlign = alignRight ? "right" : "left";
+        const labelX = alignRight ? contentRight - 6 : contentLeft + 6;
+        ctx.fillText(
+          isMe ? options.labels.you : options.labels.stranger,
+          labelX,
+          cursorY + labelHeight - Math.round(9 * scale),
+        );
+        ctx.restore();
+        cursorY += labelHeight;
+      }
+
+      const radii: [number, number, number, number] = alignRight
+        ? [rLg, entry.sameAsPrev ? rMd : rLg, entry.sameAsNext ? rMd : rTail, rLg]
+        : [entry.sameAsPrev ? rMd : rLg, rLg, rLg, entry.sameAsNext ? rMd : rTail];
+
       ctx.save();
-      ctx.font = `500 ${Math.round(18 * scale)}px ${FONT_MONO}`;
-      ctx.direction = options.dir;
-      ctx.fillStyle = isMe ? "rgba(230, 169, 96, 0.85)" : "#8A8F9B";
-      ctx.textBaseline = "alphabetic";
-      ctx.textAlign = alignRight ? "right" : "left";
-      const labelX = alignRight ? contentRight - 6 : contentLeft + 6;
-      ctx.fillText(
-        isMe ? options.labels.you : options.labels.stranger,
-        labelX,
-        cursorY + labelHeight - Math.round(9 * scale),
-      );
+      drawRoundedRect(ctx, bubbleX, cursorY, entry.bubbleW, entry.bubbleH, radii);
+      ctx.fillStyle = isMe ? "rgba(230, 169, 96, 0.12)" : "#171A23";
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = isMe ? "rgba(230, 169, 96, 0.34)" : "rgba(255, 255, 255, 0.085)";
+      ctx.stroke();
+
+      ctx.font = `400 ${fontSize}px ${FONT_SANS}`;
+      ctx.fillStyle = "#F3F2EE";
+      ctx.textBaseline = "top";
+      ctx.direction = entry.textDir;
+      const textIsRtl = entry.textDir === "rtl";
+      ctx.textAlign = textIsRtl ? "right" : "left";
+      const textX = textIsRtl ? bubbleX + entry.bubbleW - padX : bubbleX + padX;
+      let lineY = cursorY + padY + Math.round((lineHeight - fontSize) / 4);
+      for (const line of entry.lines) {
+        ctx.fillText(line, textX, lineY);
+        lineY += lineHeight;
+      }
       ctx.restore();
-      cursorY += labelHeight;
+
+      cursorY += entry.bubbleH;
+
+      if (entry.showTimeLabel) {
+        ctx.save();
+        ctx.font = `400 ${Math.round(17 * scale)}px ${FONT_MONO}`;
+        ctx.fillStyle = "#666B77";
+        ctx.direction = "ltr";
+        ctx.textBaseline = "top";
+        ctx.textAlign = alignRight ? "right" : "left";
+        const timeX = alignRight ? contentRight - 6 : contentLeft + 6;
+        ctx.fillText(entry.timeText, timeX, cursorY + Math.round(7 * scale));
+        ctx.restore();
+        cursorY += timeHeight;
+      }
+      continue;
     }
 
-    // Bubble corner radii matching ChatView grouping
-    const radii: [number, number, number, number] = alignRight
-      ? [rLg, item.sameAsPrev ? rMd : rLg, item.sameAsNext ? rMd : rTail, rLg]
-      : [item.sameAsPrev ? rMd : rLg, rLg, rLg, item.sameAsNext ? rMd : rTail];
-
+    // Inline Ritual Card Frame
     ctx.save();
-    drawRoundedRect(ctx, bubbleX, cursorY, item.bubbleW, item.bubbleH, radii);
-    ctx.fillStyle = isMe ? "rgba(230, 169, 96, 0.12)" : "#171A23";
+    drawRoundedRect(ctx, contentLeft, cursorY, contentWidth, entry.cardH, Math.round(24 * scale));
+    ctx.fillStyle = "#151822";
     ctx.fill();
     ctx.lineWidth = 1.5;
-    ctx.strokeStyle = isMe ? "rgba(230, 169, 96, 0.34)" : "rgba(255, 255, 255, 0.085)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
     ctx.stroke();
 
-    // Render message lines with per-bubble natural direction
-    ctx.font = `400 ${fontSize}px ${FONT_SANS}`;
-    ctx.fillStyle = "#F3F2EE";
-    ctx.textBaseline = "top";
-    ctx.direction = item.textDir;
-    const textIsRtl = item.textDir === "rtl";
-    ctx.textAlign = textIsRtl ? "right" : "left";
-    const textX = textIsRtl ? bubbleX + item.bubbleW - padX : bubbleX + padX;
-    let lineY = cursorY + padY + Math.round((lineHeight - fontSize) / 4);
-    for (const line of item.lines) {
-      ctx.fillText(line, textX, lineY);
-      lineY += lineHeight;
-    }
-    ctx.restore();
+    const innerPad = Math.round(32 * scale);
 
-    cursorY += item.bubbleH;
-
-    if (item.showTimeLabel) {
-      ctx.save();
-      ctx.font = `400 ${Math.round(17 * scale)}px ${FONT_MONO}`;
-      ctx.fillStyle = "#666B77";
-      ctx.direction = "ltr";
+    if (entry.kind === "question") {
+      ctx.font = `500 ${Math.round(17 * scale)}px ${FONT_MONO}`;
+      ctx.fillStyle = "#E6A960";
       ctx.textBaseline = "top";
-      ctx.textAlign = alignRight ? "right" : "left";
-      const timeX = alignRight ? contentRight - 6 : contentLeft + 6;
-      ctx.fillText(item.timeText, timeX, cursorY + Math.round(7 * scale));
+      ctx.textAlign = isRtl ? "right" : "left";
+      ctx.fillText(
+        entry.item.tier.toUpperCase(),
+        isRtl ? contentRight - innerPad : contentLeft + innerPad,
+        cursorY + Math.round(24 * scale),
+      );
+
+      ctx.font = `400 ${serifSize}px ${FONT_SERIF}`;
+      ctx.fillStyle = "#F3F2EE";
+      ctx.direction = entry.textDir;
+      const tRtl = entry.textDir === "rtl";
+      ctx.textAlign = tRtl ? "right" : "left";
+      let ly = cursorY + Math.round(64 * scale);
+      for (const line of entry.lines) {
+        ctx.fillText(line, tRtl ? contentRight - innerPad : contentLeft + innerPad, ly);
+        ly += serifLineHeight;
+      }
+    } else if (entry.kind === "dilemma") {
+      const revealed = entry.item.myPick !== null && entry.item.peerPick !== null;
+      const matched = revealed && entry.item.myPick === entry.item.peerPick;
+
+      ctx.font = `500 ${Math.round(17 * scale)}px ${FONT_MONO}`;
+      ctx.fillStyle = "#8A8F9B";
+      ctx.textBaseline = "top";
+      ctx.textAlign = isRtl ? "right" : "left";
+      ctx.fillText(
+        options.labels.blindReveal.toUpperCase(),
+        isRtl ? contentRight - innerPad : contentLeft + innerPad,
+        cursorY + Math.round(24 * scale),
+      );
+
+      if (revealed) {
+        ctx.fillStyle = matched ? "#34D399" : "#E6A960";
+        ctx.textAlign = isRtl ? "left" : "right";
+        ctx.fillText(
+          matched ? options.labels.sameWavelength : options.labels.differentWorlds,
+          isRtl ? contentLeft + innerPad : contentRight - innerPad,
+          cursorY + Math.round(24 * scale),
+        );
+      }
+
+      const gap = Math.round(16 * scale);
+      const colW = Math.floor((contentWidth - innerPad * 2 - gap) / 2);
+      const boxY = cursorY + Math.round(66 * scale);
+      const boxH = entry.cardH - Math.round(90 * scale);
+      const optFont = Math.round(24 * scale);
+      const optLineH = Math.round(34 * scale);
+
+      for (const [colIdx, key, optLines] of [
+        [0, "A", entry.linesA],
+        [1, "B", entry.linesB],
+      ] as const) {
+        const bx = contentLeft + innerPad + colIdx * (colW + gap);
+        const byMe = entry.item.myPick === key;
+        const byPeer = revealed && entry.item.peerPick === key;
+        drawRoundedRect(ctx, bx, boxY, colW, boxH, Math.round(16 * scale));
+        ctx.fillStyle =
+          byMe && byPeer
+            ? "rgba(52, 211, 153, 0.14)"
+            : byMe
+              ? "rgba(230, 169, 96, 0.14)"
+              : "#0D0E12";
+        ctx.fill();
+        ctx.strokeStyle =
+          byMe && byPeer
+            ? "rgba(52, 211, 153, 0.45)"
+            : byMe
+              ? "rgba(230, 169, 96, 0.4)"
+              : "rgba(255, 255, 255, 0.08)";
+        ctx.stroke();
+
+        ctx.font = `500 ${optFont}px ${FONT_SANS}`;
+        ctx.fillStyle = "#F3F2EE";
+        ctx.direction = options.dir;
+        ctx.textAlign = isRtl ? "right" : "left";
+        let ly = boxY + Math.round(18 * scale);
+        for (const l of optLines) {
+          ctx.fillText(
+            l,
+            isRtl ? bx + colW - Math.round(16 * scale) : bx + Math.round(16 * scale),
+            ly,
+          );
+          ly += optLineH;
+        }
+
+        const tags: string[] = [];
+        if (byMe) tags.push(options.labels.you);
+        if (byPeer) tags.push(options.labels.stranger);
+        if (tags.length > 0) {
+          ctx.font = `500 ${Math.round(16 * scale)}px ${FONT_MONO}`;
+          ctx.fillStyle = byPeer && !byMe ? "#34D399" : "#F4BE7C";
+          ctx.fillText(
+            tags.join(" · "),
+            isRtl ? bx + colW - Math.round(16 * scale) : bx + Math.round(16 * scale),
+            boxY + boxH - Math.round(28 * scale),
+          );
+        }
+      }
+    } else if (entry.kind === "story") {
+      ctx.font = `500 ${Math.round(17 * scale)}px ${FONT_MONO}`;
+      ctx.fillStyle = "#93C5FD";
+      ctx.textBaseline = "top";
+      ctx.textAlign = isRtl ? "right" : "left";
+      ctx.fillText(
+        options.labels.threeWordStory.toUpperCase(),
+        isRtl ? contentRight - innerPad : contentLeft + innerPad,
+        cursorY + Math.round(24 * scale),
+      );
+
+      ctx.font = `400 ${serifSize}px ${FONT_SERIF}`;
+      ctx.fillStyle = "#F3F2EE";
+      ctx.direction = entry.textDir;
+      const tRtl = entry.textDir === "rtl";
+      ctx.textAlign = tRtl ? "right" : "left";
+      let ly = cursorY + Math.round(64 * scale);
+      for (const line of entry.lines) {
+        ctx.fillText(line, tRtl ? contentRight - innerPad : contentLeft + innerPad, ly);
+        ly += serifLineHeight;
+      }
+    } else if (entry.kind === "artwork") {
+      ctx.font = `500 ${Math.round(17 * scale)}px ${FONT_MONO}`;
+      ctx.fillStyle = "#E6A960";
+      ctx.textBaseline = "top";
+      ctx.textAlign = isRtl ? "right" : "left";
+      ctx.fillText(
+        `${options.labels.sharedCanvas.toUpperCase()} · ${entry.item.prompt}`,
+        isRtl ? contentRight - innerPad : contentLeft + innerPad,
+        cursorY + Math.round(22 * scale),
+      );
+
+      const artX = contentLeft + Math.round(16 * scale);
+      const artY = cursorY + Math.round(58 * scale);
+      const artW = contentWidth - Math.round(32 * scale);
+      ctx.save();
+      drawRoundedRect(ctx, artX, artY, artW, entry.artH, Math.round(16 * scale));
+      ctx.clip();
+      ctx.translate(artX, artY);
+      drawNocturnalStrokes(ctx, artW, entry.artH, entry.item.strokes, 4 * scale);
       ctx.restore();
-      cursorY += timeHeight;
     }
+
+    ctx.restore();
+    cursorY += entry.cardH;
   }
 
   // Soft obsidian bottom fade if fixed-aspect card truncated overflowing messages

@@ -40,12 +40,15 @@ describe("rituals protocol & sanitizers", () => {
       sanitizeRitualEvent({ op: "question", id: "q1", tier: "evil", prompt: "hi" }),
     ).toBeNull();
 
-    // Clamp canvas coordinates and reject invalid colors / oversized point batches
+    // Clamp canvas coordinates and sanitize tool, size, symmetry, and ink palette
     expect(
       sanitizeRitualEvent({
         op: "canvas_stroke",
         strokeId: "s1",
         color: "#E6A960",
+        tool: "stardust",
+        size: "l",
+        sym: 4,
         points: [
           [-0.2, 1.5],
           [0.123456, 0.5],
@@ -55,6 +58,9 @@ describe("rituals protocol & sanitizers", () => {
       op: "canvas_stroke",
       strokeId: "s1",
       color: "#E6A960",
+      tool: "stardust",
+      size: "l",
+      sym: 4,
       points: [
         [0, 1],
         [0.123, 0.5],

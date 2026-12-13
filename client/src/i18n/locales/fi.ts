@@ -300,6 +300,17 @@ const dict: Translations = {
   notesDilemmaComposerHint: "Valitse A tai B salaa — paljastuu, kun tuntematon vastaa.",
   notesStoryPassPlaceholder: "Lisää 3 sanaa ja laita kiertämään…",
   notesStoryPassAria: "Lisää 3 sanaa ja lähetä tarina seuraavalle tuntemattomalle",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "Hehku",
+  canvasToolStardust: "Tähtipöly",
+  canvasToolAurora: "Revontuli",
+  canvasToolLine: "Viiva",
+  canvasToolEraser: "Pyyhekumi",
+  canvasSizeAria: "Siveltimen koko",
+  canvasRedo: "Tee uudelleen",
+  canvasSymmetryTitle: "Peili- / mandalasymmetria",
+  canvasGridAria: "Näytä tai piilota pisteruudukko",
 };
 
 export default dict;

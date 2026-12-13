@@ -298,6 +298,17 @@ const dict: Translations = {
   notesDilemmaComposerHint: "Tajne vyber A alebo B — odhalí sa, keď cudzinec odpovie.",
   notesStoryPassPlaceholder: "Pridaj 3 slová a pošli ďalej…",
   notesStoryPassAria: "Pridaj 3 slová a pošli príbeh ďalšiemu cudzincovi",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "Žiara",
+  canvasToolStardust: "Hviezdny prach",
+  canvasToolAurora: "Polárna žiara",
+  canvasToolLine: "Čiara",
+  canvasToolEraser: "Guma",
+  canvasSizeAria: "Veľkosť štetca",
+  canvasRedo: "Znova",
+  canvasSymmetryTitle: "Zrkadlová / mandalová symetria",
+  canvasGridAria: "Prepnúť bodkovú mriežku",
 };
 
 export default dict;

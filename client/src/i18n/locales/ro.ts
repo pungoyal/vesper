@@ -298,6 +298,17 @@ const dict: Translations = {
   notesDilemmaComposerHint: "Alege A sau B în secret — se dezvăluie când răspunde un străin.",
   notesStoryPassPlaceholder: "Adaugă 3 cuvinte și dă mai departe…",
   notesStoryPassAria: "Adaugă 3 cuvinte și trimite povestea următorului străin",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "Strălucire",
+  canvasToolStardust: "Praf de stele",
+  canvasToolAurora: "Auroră",
+  canvasToolLine: "Linie",
+  canvasToolEraser: "Radieră",
+  canvasSizeAria: "Dimensiune pensulă",
+  canvasRedo: "Refă",
+  canvasSymmetryTitle: "Simetrie oglindă / mandală",
+  canvasGridAria: "Comută grila de puncte",
 };
 
 export default dict;

@@ -298,6 +298,17 @@ const dict: Translations = {
   notesDilemmaComposerHint: "A veya B'yi gizlice seç — bir yabancı yanıtladığında açılır.",
   notesStoryPassPlaceholder: "3 kelime ekle ve devret…",
   notesStoryPassAria: "3 kelime ekle ve öyküyü sıradaki yabancıya devret",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "Parıltı",
+  canvasToolStardust: "Yıldız Tozu",
+  canvasToolAurora: "Aurora",
+  canvasToolLine: "Çizgi",
+  canvasToolEraser: "Silgi",
+  canvasSizeAria: "Fırça boyutu",
+  canvasRedo: "Yinele",
+  canvasSymmetryTitle: "Ayna / Mandala simetrisi",
+  canvasGridAria: "Nokta ızgarasını aç/kapat",
 };
 
 export default dict;

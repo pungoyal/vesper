@@ -293,6 +293,17 @@ const dict: Translations = {
   notesDilemmaComposerHint: "בחרו א׳ או ב׳ בסתר — ייחשף כשזר יענה.",
   notesStoryPassPlaceholder: "הוסיפו 3 מילים והעבירו הלאה…",
   notesStoryPassAria: "הוסיפו 3 מילים והעבירו את הסיפור לזר הבא",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "זוהר",
+  canvasToolStardust: "אבק כוכבים",
+  canvasToolAurora: "זוהר קוטבי",
+  canvasToolLine: "קו",
+  canvasToolEraser: "מחק",
+  canvasSizeAria: "גודל מכחול",
+  canvasRedo: "בצע שוב",
+  canvasSymmetryTitle: "סימטריית מראה / מנדלה",
+  canvasGridAria: "הצגת או הסתרת רשת נקודות",
 };
 
 export default dict;

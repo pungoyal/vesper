@@ -293,6 +293,17 @@ const dict: Translations = {
   notesDilemmaComposerHint: "A లేదా B ని రహస్యంగా ఎంచుకోండి — అపరిచితుడు జవాబిచ్చినప్పుడు వెల్లడవుతుంది.",
   notesStoryPassPlaceholder: "3 పదాలు జోడించి ముందుకు పంపండి…",
   notesStoryPassAria: "3 పదాలు జోడించి కథను తదుపరి అపరిచితుడికి పంపండి",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "మెరుపు",
+  canvasToolStardust: "తారకధూళి",
+  canvasToolAurora: "అరోరా",
+  canvasToolLine: "గీత",
+  canvasToolEraser: "ఎరేజర్",
+  canvasSizeAria: "బ్రష్ పరిమాణం",
+  canvasRedo: "మళ్లీ చేయి",
+  canvasSymmetryTitle: "అద్దం / మండల సమరూపత",
+  canvasGridAria: "చుక్కల గ్రిడ్ మార్చండి",
 };
 
 export default dict;

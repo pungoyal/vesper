@@ -298,6 +298,17 @@ const dict: Translations = {
   notesDilemmaComposerHint: "Chagua A au B kwa siri — hufichuliwa mgeni akijibu.",
   notesStoryPassPlaceholder: "Ongeza maneno 3 na upitishe…",
   notesStoryPassAria: "Ongeza maneno 3 na upitishe hadithi kwa mgeni anayefuata",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "Mwanga",
+  canvasToolStardust: "Vumbi la Nyota",
+  canvasToolAurora: "Aurora",
+  canvasToolLine: "Mstari",
+  canvasToolEraser: "Kifutio",
+  canvasSizeAria: "Ukubwa wa brashi",
+  canvasRedo: "Rudia",
+  canvasSymmetryTitle: "Ulinganifu wa Kioo / Mandala",
+  canvasGridAria: "Washa/zima gridi ya nukta",
 };
 
 export default dict;

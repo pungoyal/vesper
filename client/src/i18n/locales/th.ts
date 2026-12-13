@@ -294,6 +294,17 @@ const dict: Translations = {
   notesDilemmaComposerHint: "เลือก A หรือ B เป็นความลับ — จะเปิดเผยเมื่อคนแปลกหน้ามาตอบ",
   notesStoryPassPlaceholder: "เติม 3 คำแล้วส่งต่อ…",
   notesStoryPassAria: "เติม 3 คำและส่งต่อเรื่องเล่าให้คนแปลกหน้าคนถัดไป",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "เรืองแสง",
+  canvasToolStardust: "ละอองดาว",
+  canvasToolAurora: "แสงเหนือ",
+  canvasToolLine: "เส้นตรง",
+  canvasToolEraser: "ยางลบ",
+  canvasSizeAria: "ขนาดพู่กัน",
+  canvasRedo: "ทำซ้ำ",
+  canvasSymmetryTitle: "สมมาตรกระจก / แมนดาลา",
+  canvasGridAria: "สลับตารางจุด",
 };
 
 export default dict;

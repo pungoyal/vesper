@@ -297,6 +297,17 @@ const dict: Translations = {
   notesDilemmaComposerHint: "Välj A eller B i hemlighet — avslöjas när en främling svarar.",
   notesStoryPassPlaceholder: "Lägg till 3 ord och skicka vidare…",
   notesStoryPassAria: "Lägg till 3 ord och skicka berättelsen till nästa främling",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "Glöd",
+  canvasToolStardust: "Stjärnstoft",
+  canvasToolAurora: "Norrsken",
+  canvasToolLine: "Linje",
+  canvasToolEraser: "Sudd",
+  canvasSizeAria: "Penselstorlek",
+  canvasRedo: "Gör om",
+  canvasSymmetryTitle: "Spegel- / mandalasymmetri",
+  canvasGridAria: "Växla punktrutnät",
 };
 
 export default dict;

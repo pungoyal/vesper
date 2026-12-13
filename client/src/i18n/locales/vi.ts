@@ -300,6 +300,17 @@ const dict: Translations = {
   notesDilemmaComposerHint: "Chọn kín A hoặc B — sẽ hé mở khi một người lạ trả lời.",
   notesStoryPassPlaceholder: "Thêm 3 từ rồi truyền tiếp…",
   notesStoryPassAria: "Thêm 3 từ và truyền câu chuyện cho người lạ tiếp theo",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "Phát sáng",
+  canvasToolStardust: "Bụi sao",
+  canvasToolAurora: "Cực quang",
+  canvasToolLine: "Đường thẳng",
+  canvasToolEraser: "Tẩy",
+  canvasSizeAria: "Cỡ nét vẽ",
+  canvasRedo: "Làm lại",
+  canvasSymmetryTitle: "Đối xứng Gương / Mandala",
+  canvasGridAria: "Bật/tắt lưới chấm",
 };
 
 export default dict;

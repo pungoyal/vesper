@@ -300,6 +300,17 @@ const dict: Translations = {
     "Piliin nang lihim ang A o B — mabubunyag kapag sumagot ang estranghero.",
   notesStoryPassPlaceholder: "Magdagdag ng 3 salita at ipasa…",
   notesStoryPassAria: "Magdagdag ng 3 salita at ipasa ang kuwento sa susunod na estranghero",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "Ningning",
+  canvasToolStardust: "Alikabok ng Bituin",
+  canvasToolAurora: "Aurora",
+  canvasToolLine: "Linya",
+  canvasToolEraser: "Pambura",
+  canvasSizeAria: "Laki ng brush",
+  canvasRedo: "Ulitin",
+  canvasSymmetryTitle: "Simetriyang salamin / mandala",
+  canvasGridAria: "I-toggle ang tuldok na grid",
 };
 
 export default dict;

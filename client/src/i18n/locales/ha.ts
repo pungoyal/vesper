@@ -297,6 +297,17 @@ const dict: Translations = {
   notesDilemmaComposerHint: "Zaɓi A ko B a asirce — zai bayyana idan baƙo ya amsa.",
   notesStoryPassPlaceholder: "Ƙara kalmomi 3 & miƙa gaba…",
   notesStoryPassAria: "Ƙara kalmomi 3 kuma miƙa labarin ga baƙo na gaba",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "Haske",
+  canvasToolStardust: "Ƙurar Taurari",
+  canvasToolAurora: "Aurora",
+  canvasToolLine: "Layi",
+  canvasToolEraser: "Shafewa",
+  canvasSizeAria: "Girman burushi",
+  canvasRedo: "Sake yi",
+  canvasSymmetryTitle: "Daidaiton madubi / Mandala",
+  canvasGridAria: "Kunna ko kashe grid ɗin ɗigo",
 };
 
 export default dict;

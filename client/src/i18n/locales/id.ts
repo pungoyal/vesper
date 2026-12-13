@@ -298,6 +298,17 @@ const dict: Translations = {
   notesDilemmaComposerHint: "Pilih A atau B diam-diam — terungkap saat orang asing menjawab.",
   notesStoryPassPlaceholder: "Tambahkan 3 kata & teruskan…",
   notesStoryPassAria: "Tambahkan 3 kata dan teruskan cerita ke orang asing berikutnya",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "Pendar",
+  canvasToolStardust: "Debu Bintang",
+  canvasToolAurora: "Aurora",
+  canvasToolLine: "Garis",
+  canvasToolEraser: "Penghapus",
+  canvasSizeAria: "Ukuran kuas",
+  canvasRedo: "Ulangi",
+  canvasSymmetryTitle: "Simetri Cermin / Mandala",
+  canvasGridAria: "Alihkan kisi titik",
 };
 
 export default dict;

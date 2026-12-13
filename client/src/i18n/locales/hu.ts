@@ -299,6 +299,17 @@ const dict: Translations = {
     "Válassz titokban A-t vagy B-t — akkor fedődik fel, ha egy idegen válaszol.",
   notesStoryPassPlaceholder: "Adj hozzá 3 szót és add tovább…",
   notesStoryPassAria: "Adj hozzá 3 szót és add tovább a történetet a következő idegennek",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "Ragyogás",
+  canvasToolStardust: "Csillagpor",
+  canvasToolAurora: "Sarki fény",
+  canvasToolLine: "Vonal",
+  canvasToolEraser: "Radír",
+  canvasSizeAria: "Ecsetméret",
+  canvasRedo: "Újra",
+  canvasSymmetryTitle: "Tükör / mandala szimmetria",
+  canvasGridAria: "Pontrács ki/be",
 };
 
 export default dict;

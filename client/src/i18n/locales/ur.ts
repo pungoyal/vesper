@@ -298,6 +298,17 @@ const dict: Translations = {
   notesDilemmaComposerHint: "خفیہ طور پر A یا B چنیں — اجنبی کے جواب دینے پر کھلے گا۔",
   notesStoryPassPlaceholder: "3 الفاظ شامل کریں اور آگے بڑھائیں…",
   notesStoryPassAria: "3 الفاظ شامل کریں اور کہانی اگلے اجنبی کو بھیجیں",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "چمک",
+  canvasToolStardust: "ستارہ گرد",
+  canvasToolAurora: "شفق",
+  canvasToolLine: "لکیر",
+  canvasToolEraser: "ربڑ",
+  canvasSizeAria: "برش کا سائز",
+  canvasRedo: "دوبارہ کریں",
+  canvasSymmetryTitle: "آئینہ / منڈالا تناسب",
+  canvasGridAria: "نقطہ گرڈ ٹوگل کریں",
 };
 
 export default dict;

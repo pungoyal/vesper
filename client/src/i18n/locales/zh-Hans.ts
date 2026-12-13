@@ -293,6 +293,17 @@ const dict: Translations = {
   notesDilemmaComposerHint: "暗中选定 A 或 B——待陌生人作答时一同揭晓。",
   notesStoryPassPlaceholder: "续写 3 个词并传递下去…",
   notesStoryPassAria: "续写 3 个词并将故事传递给下一位陌生人",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "微光",
+  canvasToolStardust: "星尘",
+  canvasToolAurora: "极光",
+  canvasToolLine: "直线",
+  canvasToolEraser: "橡皮",
+  canvasSizeAria: "画笔大小",
+  canvasRedo: "重做",
+  canvasSymmetryTitle: "镜像 / 曼陀罗对称",
+  canvasGridAria: "切换点阵网格",
 };
 
 export default dict;

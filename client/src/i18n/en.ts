@@ -294,6 +294,17 @@ export const en = {
   notesDilemmaComposerHint: "Pick A or B secretly — revealed when a stranger answers.",
   notesStoryPassPlaceholder: "Add 3 words & pass it on…",
   notesStoryPassAria: "Add 3 words and pass story to next stranger",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "Glow",
+  canvasToolStardust: "Stardust",
+  canvasToolAurora: "Aurora",
+  canvasToolLine: "Line",
+  canvasToolEraser: "Eraser",
+  canvasSizeAria: "Brush size",
+  canvasRedo: "Redo",
+  canvasSymmetryTitle: "Mirror / Mandala symmetry",
+  canvasGridAria: "Toggle dot grid",
 } as const;
 
 export type TranslationKey = keyof typeof en;

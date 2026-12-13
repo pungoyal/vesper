@@ -314,17 +314,26 @@ async function main() {
     await storyCardB.getByRole("button", { name: "Send encrypted message" }).click();
     await storyCardA.getByText("against dark glass").waitFor({ state: "visible", timeout: 5000 });
 
-    // 4) Shared Nocturnal Canvas (live vector stroke sync + Drop to Chat)
+    // 4) Shared Nocturnal Canvas (60fps multi-brush: Glow, Stardust, Symmetry, Constellation Line, Undo/Redo + Drop to Chat)
     await pageA.getByRole("button", { name: "Open stranger rituals & activities" }).click();
     await pageA.getByRole("button", { name: "Shared Canvas" }).click();
     const canvasA = pageA.locator("[role='dialog'] canvas");
     await canvasA.waitFor({ state: "visible", timeout: 5000 });
     const boxA = await canvasA.boundingBox();
     assert.ok(boxA, "Expected visible shared canvas bounding box");
+    await pageA.getByRole("button", { name: "Stardust" }).click();
+    await pageA.getByRole("button", { name: "1×" }).click(); // enable 2× mirror symmetry
     await pageA.mouse.move(boxA.x + 80, boxA.y + 80);
     await pageA.mouse.down();
     await pageA.mouse.move(boxA.x + 220, boxA.y + 140, { steps: 5 });
     await pageA.mouse.up();
+    await pageA.getByRole("button", { name: "Line" }).click();
+    await pageA.mouse.move(boxA.x + 120, boxA.y + 180);
+    await pageA.mouse.down();
+    await pageA.mouse.move(boxA.x + 260, boxA.y + 100, { steps: 3 });
+    await pageA.mouse.up();
+    await pageA.getByRole("button", { name: "Undo" }).click();
+    await pageA.getByRole("button", { name: "Redo" }).click();
     await pageB.getByRole("button", { name: "Stranger opened Canvas · Join" }).click();
     await pageB.locator("[role='dialog'] canvas").waitFor({ state: "visible", timeout: 5000 });
     await assertResponsive(pageB, "mobile:shared-canvas", true);

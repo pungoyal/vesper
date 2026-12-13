@@ -299,6 +299,17 @@ const dict: Translations = {
   notesDilemmaComposerHint: "Επίλεξε κρυφά Α ή Β — αποκαλύπτεται όταν απαντήσει ένας άγνωστος.",
   notesStoryPassPlaceholder: "Πρόσθεσε 3 λέξεις και πέρασέ το…",
   notesStoryPassAria: "Πρόσθεσε 3 λέξεις και στείλε την ιστορία στον επόμενο άγνωστο",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "Λάμψη",
+  canvasToolStardust: "Αστρόσκονη",
+  canvasToolAurora: "Σέλας",
+  canvasToolLine: "Γραμμή",
+  canvasToolEraser: "Γόμα",
+  canvasSizeAria: "Μέγεθος πινέλου",
+  canvasRedo: "Επανάληψη",
+  canvasSymmetryTitle: "Συμμετρία καθρέφτη / μάνταλα",
+  canvasGridAria: "Εναλλαγή πλέγματος κουκκίδων",
 };
 
 export default dict;

@@ -454,6 +454,9 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
             id: event.strokeId,
             sender: origin,
             color: event.color,
+            tool: event.tool ?? "glow",
+            size: event.size ?? "m",
+            sym: event.sym ?? 1,
             points: [...event.points],
           };
           const next = [...prev, created];

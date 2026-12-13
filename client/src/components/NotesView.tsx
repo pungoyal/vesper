@@ -5,16 +5,23 @@ import {
   AudioLines,
   BookOpen,
   Check,
+  Eraser,
   EyeOff,
   Feather,
   Flame,
+  FlipHorizontal2,
+  Grid2x2,
   Lock,
   Palette,
+  PenTool,
+  Redo2,
   RefreshCw,
   Share2,
+  Slash,
   Sparkles,
   Trash2,
   Undo2,
+  Wand2,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { chimes } from "../audio/chimes";
@@ -27,6 +34,7 @@ import {
   type StrangerAtmosphere,
   sanitizeAtmosphere,
 } from "../p2p/atmosphere";
+import { renderNocturnalCanvas } from "../rituals/canvasEngine";
 import {
   CANVAS_PROMPTS,
   DILEMMA_DECK,
@@ -37,19 +45,30 @@ import {
 import {
   AMBIENT_SCENES,
   type AmbientScene,
+  BRUSH_SIZES,
+  type BrushSize,
   CANVAS_INKS,
   type CanvasInkColor,
   type CanvasStroke,
+  type CanvasTool,
   normalizeStoryWords,
   type QuestionTier,
   type RitualPreset,
+  type SymmetryMode,
   splitWords,
 } from "../rituals/types";
 import { LanguagePicker } from "./LanguagePicker";
-import { drawNocturnalStrokes } from "./RitualCards";
 import { ShareModal, type ShareSource } from "./ShareModal";
 
 export type NoteAmbientScene = Exclude<AmbientScene, "off">;
+
+export interface AsyncSketchStroke {
+  color: CanvasInkColor;
+  tool?: CanvasTool;
+  size?: BrushSize;
+  sym?: SymmetryMode;
+  points: Array<[number, number]>;
+}
 
 export type NoteRitualPayload =
   | { kind: "question"; tier: QuestionTier; prompt: string }
@@ -58,7 +77,7 @@ export type NoteRitualPayload =
   | {
       kind: "sketch";
       prompt: string;
-      strokes: Array<{ color: CanvasInkColor; points: Array<[number, number]> }>;
+      strokes: AsyncSketchStroke[];
     };
 
 interface RevealedNote {
@@ -81,9 +100,9 @@ interface NotesViewProps {
 }
 
 const MAX_NOTE_CHARS = 600;
-const SKETCH_W = 640;
-const SKETCH_H = 380;
-const MAX_ASYNC_STROKES = 40;
+const SKETCH_W = 800;
+const SKETCH_H = 480;
+const MAX_ASYNC_STROKES = 50;
 const MAX_ASYNC_POINTS = 80;
 
 function presetToTab(preset?: RitualPreset | null): ComposeTab {
@@ -94,11 +113,7 @@ function presetToTab(preset?: RitualPreset | null): ComposeTab {
   return "note";
 }
 
-function SketchPreview({
-  strokes,
-}: {
-  strokes: Array<{ color: CanvasInkColor; points: Array<[number, number]> }>;
-}) {
+function SketchPreview({ strokes }: { strokes: AsyncSketchStroke[] }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
     const c = ref.current;
@@ -109,9 +124,12 @@ function SketchPreview({
       id: `sk-${i}`,
       sender: "stranger",
       color: s.color,
+      tool: s.tool ?? "glow",
+      size: s.size ?? "m",
+      sym: s.sym ?? 1,
       points: s.points,
     }));
-    drawNocturnalStrokes(ctx, SKETCH_W, SKETCH_H, mapped, 3.6);
+    renderNocturnalCanvas(ctx, SKETCH_W, SKETCH_H, mapped, { baseLineWidth: 4.0 });
   }, [strokes]);
 
   return (
@@ -154,12 +172,17 @@ export function NotesView({
   const [storySeed, setStorySeed] = useState<string>(() => pickNextItem(STORY_SEEDS));
   const [storyWords, setStoryWords] = useState("");
 
-  // Async Nocturnal Sketch composer
+  // Async Nocturnal Sketch composer (full multi-brush studio parity)
   const [sketchPromptIdx, setSketchPromptIdx] = useState(0);
+  const [sketchTool, setSketchTool] = useState<CanvasTool>("glow");
+  const [sketchLastDrawTool, setSketchLastDrawTool] =
+    useState<Exclude<CanvasTool, "eraser">>("glow");
+  const [sketchSize, setSketchSize] = useState<BrushSize>("m");
+  const [sketchSym, setSketchSym] = useState<SymmetryMode>(1);
+  const [sketchGrid, setSketchGrid] = useState(false);
   const [sketchInk, setSketchInk] = useState<CanvasInkColor>(CANVAS_INKS[0]!);
-  const [sketchStrokes, setSketchStrokes] = useState<
-    Array<{ color: CanvasInkColor; points: Array<[number, number]> }>
-  >([]);
+  const [sketchStrokes, setSketchStrokes] = useState<AsyncSketchStroke[]>([]);
+  const [sketchRedo, setSketchRedo] = useState<AsyncSketchStroke[]>([]);
   const sketchCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const sketchDrawingRef = useRef<boolean>(false);
 
@@ -216,10 +239,17 @@ export function NotesView({
       id: `local-${i}`,
       sender: "me",
       color: s.color,
+      tool: s.tool ?? "glow",
+      size: s.size ?? "m",
+      sym: s.sym ?? 1,
       points: s.points,
     }));
-    drawNocturnalStrokes(ctx, SKETCH_W, SKETCH_H, mapped, 3.6);
-  }, [sketchStrokes, tab]);
+    renderNocturnalCanvas(ctx, SKETCH_W, SKETCH_H, mapped, {
+      baseLineWidth: 4.0,
+      guideSymmetry: sketchSym,
+      showGrid: sketchGrid,
+    });
+  }, [sketchGrid, sketchStrokes, sketchSym, tab]);
 
   const toSketchPoint = (e: React.PointerEvent<HTMLCanvasElement>): [number, number] => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -232,8 +262,12 @@ export function NotesView({
     e.currentTarget.setPointerCapture(e.pointerId);
     sketchDrawingRef.current = true;
     const pt = toSketchPoint(e);
+    setSketchRedo([]);
     setSketchStrokes((prev) => {
-      const next = [...prev, { color: sketchInk, points: [pt] }];
+      const next: AsyncSketchStroke[] = [
+        ...prev,
+        { color: sketchInk, tool: sketchTool, size: sketchSize, sym: sketchSym, points: [pt] },
+      ];
       return next.length > MAX_ASYNC_STROKES ? next.slice(-MAX_ASYNC_STROKES) : next;
     });
   };
@@ -244,10 +278,14 @@ export function NotesView({
     setSketchStrokes((prev) => {
       if (prev.length === 0) return prev;
       const last = prev[prev.length - 1]!;
+      const copy = [...prev];
+      if (last.tool === "line") {
+        copy[copy.length - 1] = { ...last, points: [last.points[0]!, pt] };
+        return copy;
+      }
       if (last.points.length >= MAX_ASYNC_POINTS) return prev;
       const prevPt = last.points[last.points.length - 1];
-      if (prevPt && Math.hypot(pt[0] - prevPt[0], pt[1] - prevPt[1]) < 0.008) return prev;
-      const copy = [...prev];
+      if (prevPt && Math.hypot(pt[0] - prevPt[0], pt[1] - prevPt[1]) < 0.006) return prev;
       copy[copy.length - 1] = { ...last, points: [...last.points, pt] };
       return copy;
     });
@@ -615,6 +653,9 @@ export function NotesView({
             id: `a-${idx}`,
             sender: "stranger",
             color: s.color,
+            tool: s.tool ?? "glow",
+            size: s.size ?? "m",
+            sym: s.sym ?? 1,
             points: s.points,
           })),
           by: "stranger",
@@ -908,10 +949,10 @@ export function NotesView({
                   </div>
                 )}
 
-                {/* Tab: Async Nocturnal Sketch Drop */}
+                {/* Tab: Async Nocturnal Sketch Drop (Full Multi-Brush Studio) */}
                 {tab === "sketch" && (
                   <div className="flex flex-col gap-2.5">
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <button
                         type="button"
                         onClick={() => setSketchPromptIdx((i) => (i + 1) % CANVAS_PROMPTS.length)}
@@ -925,19 +966,68 @@ export function NotesView({
                       <div className="flex items-center gap-1 shrink-0">
                         <button
                           type="button"
+                          onClick={() => setSketchSym((s) => (s === 1 ? 2 : s === 2 ? 4 : 1))}
+                          aria-pressed={sketchSym > 1}
+                          title={t("canvasSymmetryTitle")}
+                          className={`inline-flex items-center gap-1 px-2 h-7 rounded-full border font-mono text-[10.5px] cursor-pointer ${
+                            sketchSym > 1
+                              ? "bg-[#E6A960]/15 border-[#E6A960]/45 text-[#F4BE7C]"
+                              : "bg-[#0D0E12] border-white/[0.08] text-[#8A8F9B]"
+                          }`}
+                        >
+                          <FlipHorizontal2 className="w-3 h-3" />
+                          <span dir="ltr">{sketchSym}×</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSketchGrid((g) => !g)}
+                          aria-pressed={sketchGrid}
+                          aria-label={t("canvasGridAria")}
+                          className={`w-7 h-7 rounded-full border flex items-center justify-center cursor-pointer ${
+                            sketchGrid
+                              ? "bg-[#34D399]/12 border-[#34D399]/40 text-[#34D399]"
+                              : "bg-[#0D0E12] border-white/[0.08] text-[#8A8F9B]"
+                          }`}
+                        >
+                          <Grid2x2 className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
                           disabled={sketchStrokes.length === 0}
-                          onClick={() => setSketchStrokes((prev) => prev.slice(0, -1))}
+                          onClick={() => {
+                            const last = sketchStrokes[sketchStrokes.length - 1];
+                            if (!last) return;
+                            setSketchRedo((r) => [...r.slice(-19), last]);
+                            setSketchStrokes((prev) => prev.slice(0, -1));
+                          }}
                           aria-label={t("ritualCanvasUndo")}
-                          className="w-7 h-7 rounded-full bg-[#0D0E12] border border-white/[0.08] flex items-center justify-center text-[#8A8F9B] hover:text-[#F3F2EE] disabled:opacity-40 cursor-pointer"
+                          className="w-7 h-7 rounded-full bg-[#0D0E12] border border-white/[0.08] flex items-center justify-center text-[#8A8F9B] hover:text-[#F3F2EE] disabled:opacity-35 cursor-pointer"
                         >
                           <Undo2 className="w-3.5 h-3.5" />
                         </button>
                         <button
                           type="button"
+                          disabled={sketchRedo.length === 0}
+                          onClick={() => {
+                            const restored = sketchRedo[sketchRedo.length - 1];
+                            if (!restored) return;
+                            setSketchRedo((r) => r.slice(0, -1));
+                            setSketchStrokes((prev) => [...prev, restored]);
+                          }}
+                          aria-label={t("canvasRedo")}
+                          className="w-7 h-7 rounded-full bg-[#0D0E12] border border-white/[0.08] flex items-center justify-center text-[#8A8F9B] hover:text-[#F3F2EE] disabled:opacity-35 cursor-pointer"
+                        >
+                          <Redo2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
                           disabled={sketchStrokes.length === 0}
-                          onClick={() => setSketchStrokes([])}
+                          onClick={() => {
+                            setSketchRedo([]);
+                            setSketchStrokes([]);
+                          }}
                           aria-label={t("ritualCanvasClear")}
-                          className="w-7 h-7 rounded-full bg-[#0D0E12] border border-white/[0.08] flex items-center justify-center text-[#8A8F9B] hover:text-[#FCA5A5] disabled:opacity-40 cursor-pointer"
+                          className="w-7 h-7 rounded-full bg-[#0D0E12] border border-white/[0.08] flex items-center justify-center text-[#8A8F9B] hover:text-[#FCA5A5] disabled:opacity-35 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -957,22 +1047,84 @@ export function NotesView({
                       className="w-full h-auto rounded-xl border border-white/[0.08] bg-[#0A0B0F] cursor-crosshair select-none block"
                     />
 
-                    <div className="flex items-center justify-center gap-2.5 pt-0.5">
-                      {CANVAS_INKS.map((color) => (
-                        <button
-                          key={color}
-                          type="button"
-                          onClick={() => setSketchInk(color)}
-                          aria-label={color}
-                          aria-pressed={sketchInk === color}
-                          style={{ backgroundColor: color }}
-                          className={`w-6 h-6 rounded-full transition-transform cursor-pointer ${
-                            sketchInk === color
-                              ? "ring-2 ring-offset-2 ring-offset-[#12141A] ring-[#F3F2EE] scale-110"
-                              : "opacity-75 hover:opacity-100"
-                          }`}
-                        />
-                      ))}
+                    {/* Compact Brush + Size + 8-Ink Dock */}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="inline-flex items-center gap-0.5 p-0.5 rounded-full bg-[#0D0E12] border border-white/[0.08]">
+                        {(
+                          [
+                            ["glow", t("canvasToolGlow"), PenTool],
+                            ["stardust", t("canvasToolStardust"), Sparkles],
+                            ["aurora", t("canvasToolAurora"), Wand2],
+                            ["line", t("canvasToolLine"), Slash],
+                            ["eraser", t("canvasToolEraser"), Eraser],
+                          ] as const
+                        ).map(([key, label, Icon]) => (
+                          <button
+                            key={key}
+                            type="button"
+                            onClick={() => {
+                              setSketchTool(key);
+                              if (key !== "eraser") setSketchLastDrawTool(key);
+                            }}
+                            aria-pressed={sketchTool === key}
+                            aria-label={label}
+                            title={label}
+                            className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                              sketchTool === key
+                                ? "bg-[#E6A960]/20 text-[#F4BE7C]"
+                                : "text-[#8A8F9B] hover:text-[#F3F2EE]"
+                            }`}
+                          >
+                            <Icon className="w-3.5 h-3.5" />
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="inline-flex items-center gap-0.5 p-0.5 rounded-full bg-[#0D0E12] border border-white/[0.08]">
+                        {BRUSH_SIZES.map((sz) => {
+                          const dot =
+                            sz === "s" ? "w-1.5 h-1.5" : sz === "m" ? "w-2 h-2" : "w-3 h-3";
+                          return (
+                            <button
+                              key={sz}
+                              type="button"
+                              onClick={() => setSketchSize(sz)}
+                              aria-pressed={sketchSize === sz}
+                              aria-label={`${t("canvasSizeAria")} ${sz.toUpperCase()}`}
+                              className={`w-6 h-6 rounded-full flex items-center justify-center cursor-pointer ${
+                                sketchSize === sz
+                                  ? "bg-white/[0.12] text-[#F3F2EE]"
+                                  : "text-[#8A8F9B]"
+                              }`}
+                            >
+                              <span className={`rounded-full bg-current ${dot}`} />
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {CANVAS_INKS.map((color) => (
+                          <button
+                            key={color}
+                            type="button"
+                            onClick={() => {
+                              setSketchInk(color);
+                              if (sketchTool === "eraser") setSketchTool(sketchLastDrawTool);
+                            }}
+                            aria-label={color}
+                            aria-pressed={sketchInk === color && sketchTool !== "eraser"}
+                            style={{ backgroundColor: color }}
+                            className={`w-5 h-5 rounded-full transition-transform cursor-pointer ${
+                              sketchInk === color && sketchTool !== "eraser"
+                                ? "ring-2 ring-offset-2 ring-offset-[#12141A] ring-[#F3F2EE] scale-110"
+                                : sketchTool === "eraser"
+                                  ? "opacity-45"
+                                  : "opacity-80 hover:opacity-100"
+                            }`}
+                          />
+                        ))}
+                      </div>
                     </div>
                   </div>
                 )}

@@ -299,6 +299,17 @@ const dict: Translations = {
   notesDilemmaComposerHint: "Тайно выберите A или B — откроется, когда ответит незнакомец.",
   notesStoryPassPlaceholder: "Добавьте 3 слова и передайте дальше…",
   notesStoryPassAria: "Добавьте 3 слова и передайте историю следующему незнакомцу",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "Свечение",
+  canvasToolStardust: "Звёздная пыль",
+  canvasToolAurora: "Сияние",
+  canvasToolLine: "Линия",
+  canvasToolEraser: "Ластик",
+  canvasSizeAria: "Размер кисти",
+  canvasRedo: "Повторить",
+  canvasSymmetryTitle: "Зеркальная / мандала-симметрия",
+  canvasGridAria: "Переключить точечную сетку",
 };
 
 export default dict;

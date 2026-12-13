@@ -295,6 +295,17 @@ const dict: Translations = {
   notesDilemmaComposerHint: "ਗੁਪਤ ਰੂਪ ਵਿੱਚ A ਜਾਂ B ਚੁਣੋ — ਅਜਨਬੀ ਦੇ ਜਵਾਬ ਤੇ ਜ਼ਾਹਰ ਹੋਵੇਗਾ।",
   notesStoryPassPlaceholder: "3 ਸ਼ਬਦ ਜੋੜੋ ਤੇ ਅੱਗੇ ਭੇਜੋ…",
   notesStoryPassAria: "3 ਸ਼ਬਦ ਜੋੜੋ ਅਤੇ ਕਹਾਣੀ ਅਗਲੇ ਅਜਨਬੀ ਨੂੰ ਭੇਜੋ",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "ਚਮਕ",
+  canvasToolStardust: "ਤਾਰਾ-ਧੂੜ",
+  canvasToolAurora: "ਅਰੋਰਾ",
+  canvasToolLine: "ਰੇਖਾ",
+  canvasToolEraser: "ਰਬੜ",
+  canvasSizeAria: "ਬੁਰਸ਼ ਦਾ ਆਕਾਰ",
+  canvasRedo: "ਮੁੜ ਕਰੋ",
+  canvasSymmetryTitle: "ਸ਼ੀਸ਼ਾ / ਮੰਡਲ ਸਮਰੂਪਤਾ",
+  canvasGridAria: "ਬਿੰਦੂ ਗਰਿੱਡ ਚਾਲੂ/ਬੰਦ ਕਰੋ",
 };
 
 export default dict;

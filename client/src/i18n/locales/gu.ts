@@ -294,6 +294,17 @@ const dict: Translations = {
   notesDilemmaComposerHint: "ગુપ્ત રીતે A અથવા B પસંદ કરો — અજાણ્યા જવાબ આપે ત્યારે ખુલશે.",
   notesStoryPassPlaceholder: "3 શબ્દો ઉમેરો અને આગળ મોકલો…",
   notesStoryPassAria: "3 શબ્દો ઉમેરો અને વાર્તા આગલા અજાણ્યાને મોકલો",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "તેજ",
+  canvasToolStardust: "તારારજ",
+  canvasToolAurora: "અરોરા",
+  canvasToolLine: "રેખા",
+  canvasToolEraser: "રબર",
+  canvasSizeAria: "બ્રશનું કદ",
+  canvasRedo: "ફરી કરો",
+  canvasSymmetryTitle: "દર્પણ / મંડળ સમમિતિ",
+  canvasGridAria: "બિંદુ ગ્રિડ ચાલુ/બંધ કરો",
 };
 
 export default dict;

@@ -295,6 +295,17 @@ const dict: Translations = {
   notesDilemmaComposerHint: "A അല്ലെങ്കിൽ B രഹസ്യമായി തിരഞ്ഞെടുക്കൂ — അപരിചിതൻ മറുപടി നൽകുമ്പോൾ വെളിപ്പെടും.",
   notesStoryPassPlaceholder: "3 വാക്കുകൾ ചേർത്ത് കൈമാറൂ…",
   notesStoryPassAria: "3 വാക്കുകൾ ചേർത്ത് കഥ അടുത്ത അപരിചിതന് കൈമാറുക",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "പ്രകാശം",
+  canvasToolStardust: "നക്ഷത്രധൂളി",
+  canvasToolAurora: "അറോറ",
+  canvasToolLine: "വര",
+  canvasToolEraser: "റബ്ബർ",
+  canvasSizeAria: "ബ്രഷിന്റെ വലിപ്പം",
+  canvasRedo: "വീണ്ടും ചെയ്യുക",
+  canvasSymmetryTitle: "കണ്ണാടി / മണ്ഡല സമമിതി",
+  canvasGridAria: "ഡോട്ട് ഗ്രിഡ് ഓൺ/ഓഫ് ചെയ്യുക",
 };
 
 export default dict;

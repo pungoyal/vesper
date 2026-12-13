@@ -299,6 +299,17 @@ const dict: Translations = {
   notesDilemmaComposerHint: "Scegli A o B in segreto — si svela quando uno sconosciuto risponde.",
   notesStoryPassPlaceholder: "Aggiungi 3 parole e passala oltre…",
   notesStoryPassAria: "Aggiungi 3 parole e passa la storia al prossimo sconosciuto",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "Bagliore",
+  canvasToolStardust: "Polvere di stelle",
+  canvasToolAurora: "Aurora",
+  canvasToolLine: "Linea",
+  canvasToolEraser: "Gomma",
+  canvasSizeAria: "Dimensione pennello",
+  canvasRedo: "Ripeti",
+  canvasSymmetryTitle: "Simmetria specchio / mandala",
+  canvasGridAria: "Attiva/disattiva griglia a punti",
 };
 
 export default dict;

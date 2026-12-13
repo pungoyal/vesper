@@ -1,6 +1,7 @@
 import { ArrowUp, Check, EyeOff, Lock, Palette, RefreshCw, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../i18n";
+import { renderNocturnalCanvas } from "../rituals/canvasEngine";
 import {
   type CanvasStroke,
   normalizeStoryWords,
@@ -9,93 +10,15 @@ import {
   splitWords,
 } from "../rituals/types";
 
-/** Shared deterministic starfield coordinates for the nocturnal constellation canvas & snapshots. */
-export const STARFIELD_DOTS: ReadonlyArray<readonly [number, number, number]> = [
-  [0.09, 0.14, 1.3],
-  [0.21, 0.08, 1.0],
-  [0.37, 0.19, 1.4],
-  [0.54, 0.11, 1.1],
-  [0.73, 0.15, 1.5],
-  [0.88, 0.09, 1.0],
-  [0.14, 0.42, 1.1],
-  [0.46, 0.36, 1.0],
-  [0.84, 0.39, 1.3],
-  [0.07, 0.71, 1.2],
-  [0.29, 0.64, 1.0],
-  [0.62, 0.72, 1.4],
-  [0.91, 0.67, 1.1],
-  [0.18, 0.89, 1.2],
-  [0.49, 0.86, 1.0],
-  [0.78, 0.91, 1.3],
-];
-
-/** Renders glowing bioluminescent strokes on a nocturnal starry Canvas 2D surface. */
+/** Renders glowing bioluminescent multi-brush strokes on a nocturnal starry Canvas 2D surface. */
 export function drawNocturnalStrokes(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
   strokes: readonly CanvasStroke[],
-  lineWidth = 3.2,
+  lineWidth = 3.6,
 ): void {
-  ctx.fillStyle = "#0A0B0F";
-  ctx.fillRect(0, 0, width, height);
-
-  // Subtle ambient vignette
-  const grad = ctx.createRadialGradient(
-    width * 0.5,
-    height * 0.45,
-    10,
-    width * 0.5,
-    height * 0.45,
-    Math.max(width, height) * 0.7,
-  );
-  grad.addColorStop(0, "rgba(230, 169, 96, 0.045)");
-  grad.addColorStop(0.6, "rgba(52, 211, 153, 0.015)");
-  grad.addColorStop(1, "rgba(10, 11, 15, 0)");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, width, height);
-
-  // Subtle starlight pinpricks
-  for (const [sx, sy, sr] of STARFIELD_DOTS) {
-    ctx.fillStyle = "rgba(243, 242, 238, 0.22)";
-    ctx.beginPath();
-    ctx.arc(sx * width, sy * height, sr, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  for (const stroke of strokes) {
-    if (stroke.points.length === 0) continue;
-    ctx.save();
-    ctx.strokeStyle = stroke.color;
-    ctx.fillStyle = stroke.color;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.lineWidth = lineWidth;
-    ctx.shadowColor = stroke.color;
-    ctx.shadowBlur = lineWidth * 3.5;
-
-    if (stroke.points.length === 1) {
-      const [x, y] = stroke.points[0]!;
-      ctx.beginPath();
-      ctx.arc(x * width, y * height, lineWidth * 0.65, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      ctx.beginPath();
-      const [x0, y0] = stroke.points[0]!;
-      ctx.moveTo(x0 * width, y0 * height);
-      for (let i = 1; i < stroke.points.length; i++) {
-        const [px, py] = stroke.points[i - 1]!;
-        const [cx, cy] = stroke.points[i]!;
-        const mx = ((px + cx) / 2) * width;
-        const my = ((py + cy) / 2) * height;
-        ctx.quadraticCurveTo(px * width, py * height, mx, my);
-      }
-      const [lx, ly] = stroke.points[stroke.points.length - 1]!;
-      ctx.lineTo(lx * width, ly * height);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
+  renderNocturnalCanvas(ctx, width, height, strokes, { baseLineWidth: lineWidth });
 }
 
 interface QuestionCardProps {

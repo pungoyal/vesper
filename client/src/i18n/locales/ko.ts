@@ -296,6 +296,17 @@ const dict: Translations = {
   notesDilemmaComposerHint: "A 또는 B를 비밀리에 고르세요 — 낯선 이가 답하면 함께 공개됩니다.",
   notesStoryPassPlaceholder: "세 단어를 보태어 넘기기…",
   notesStoryPassAria: "세 단어를 보태고 다음 낯선 이에게 이야기 넘기기",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "글로우",
+  canvasToolStardust: "별빛 가루",
+  canvasToolAurora: "오로라",
+  canvasToolLine: "직선",
+  canvasToolEraser: "지우개",
+  canvasSizeAria: "브러시 크기",
+  canvasRedo: "다시 실행",
+  canvasSymmetryTitle: "거울 / 만다라 대칭",
+  canvasGridAria: "점 격자 켜기/끄기",
 };
 
 export default dict;

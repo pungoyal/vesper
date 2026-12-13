@@ -297,6 +297,17 @@ const dict: Translations = {
   notesDilemmaComposerHint: "Yan A tàbí B ní ìkọ̀kọ̀ — yóò hàn nígbà tí àjèjì bá dáhùn.",
   notesStoryPassPlaceholder: "Fi ọ̀rọ̀ 3 kún un kí o sì fi ránṣẹ́ síwájú…",
   notesStoryPassAria: "Fi ọ̀rọ̀ 3 kún un kí o sì fi ìtàn náà ránṣẹ́ sí àjèjì tókàn",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "Ìtànṣán",
+  canvasToolStardust: "Eruku Ìràwọ̀",
+  canvasToolAurora: "Aurora",
+  canvasToolLine: "Ìlà",
+  canvasToolEraser: "Ìparẹ́",
+  canvasSizeAria: "Ìwọ̀n búrọ́ọ̀ṣì",
+  canvasRedo: "Tún ṣe",
+  canvasSymmetryTitle: "Ìdọ́gba dígí / Mandala",
+  canvasGridAria: "Tan tàbí pa àwọ̀n àmì",
 };
 
 export default dict;

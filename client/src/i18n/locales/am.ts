@@ -293,6 +293,17 @@ const dict: Translations = {
   notesDilemmaComposerHint: "ሀ ወይም ለን በሚስጥር ምረጥ — እንግዳ ሲመልስ ይገለጣል።",
   notesStoryPassPlaceholder: "3 ቃላት ጨምርና አሳልፍ…",
   notesStoryPassAria: "3 ቃላት ጨምርና ታሪኩን ለቀጣዩ እንግዳ አሳልፍ",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "ብርሃን",
+  canvasToolStardust: "የኮከብ ብናኝ",
+  canvasToolAurora: "አውሮራ",
+  canvasToolLine: "መስመር",
+  canvasToolEraser: "ማጥፊያ",
+  canvasSizeAria: "የብሩሽ መጠን",
+  canvasRedo: "ድገም",
+  canvasSymmetryTitle: "የመስታወት / ማንዳላ ሚዛን",
+  canvasGridAria: "የነጥብ ፍርግርግ ቀይር",
 };
 
 export default dict;

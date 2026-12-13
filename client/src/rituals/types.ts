@@ -4,7 +4,19 @@ export type RitualPreset = "question" | "dilemma" | "story" | "canvas" | "ambien
 
 export type AmbientScene = "off" | "rain" | "ember" | "space" | "cafe";
 
-export type CanvasInkColor = "#E6A960" | "#34D399" | "#F3F2EE" | "#93C5FD" | "#FDA4AF";
+export type CanvasInkColor =
+  | "#E6A960"
+  | "#34D399"
+  | "#F3F2EE"
+  | "#93C5FD"
+  | "#FDA4AF"
+  | "#C4B5FD"
+  | "#FDE047"
+  | "#FB923C";
+
+export type CanvasTool = "glow" | "stardust" | "aurora" | "line" | "eraser";
+export type BrushSize = "s" | "m" | "l";
+export type SymmetryMode = 1 | 2 | 4;
 
 export const CANVAS_INKS: readonly CanvasInkColor[] = [
   "#E6A960", // Warm Amber
@@ -12,7 +24,20 @@ export const CANVAS_INKS: readonly CanvasInkColor[] = [
   "#F3F2EE", // Moonlight Ivory
   "#93C5FD", // Starlight Blue
   "#FDA4AF", // Rose Ember
+  "#C4B5FD", // Twilight Violet
+  "#FDE047", // Solar Gold
+  "#FB923C", // Sunset Coral
 ] as const;
+
+export const CANVAS_TOOLS: readonly CanvasTool[] = [
+  "glow",
+  "stardust",
+  "aurora",
+  "line",
+  "eraser",
+] as const;
+
+export const BRUSH_SIZES: readonly BrushSize[] = ["s", "m", "l"] as const;
 
 export const AMBIENT_SCENES: readonly AmbientScene[] = [
   "off",
@@ -26,6 +51,9 @@ export interface CanvasStroke {
   id: string;
   sender: "me" | "stranger";
   color: CanvasInkColor;
+  tool?: CanvasTool;
+  size?: BrushSize;
+  sym?: SymmetryMode;
   /** Normalized 0..1 coordinates so strokes align identically across desktop & mobile canvases. */
   points: Array<[number, number]>;
 }
@@ -86,6 +114,9 @@ export type RitualEvent =
       op: "canvas_stroke";
       strokeId: string;
       color: CanvasInkColor;
+      tool?: CanvasTool;
+      size?: BrushSize;
+      sym?: SymmetryMode;
       points: Array<[number, number]>;
     }
   | { op: "canvas_cursor"; x: number; y: number; color: CanvasInkColor; active: boolean }
@@ -97,6 +128,8 @@ export type RitualEvent =
 
 const ALLOWED_TIERS = new Set<string>(["spark", "deeper", "midnight"]);
 const ALLOWED_INKS = new Set<string>(CANVAS_INKS);
+const ALLOWED_TOOLS = new Set<string>(CANVAS_TOOLS);
+const ALLOWED_SIZES = new Set<string>(BRUSH_SIZES);
 const ALLOWED_SCENES = new Set<string>(AMBIENT_SCENES);
 
 function cleanString(val: unknown, maxLen: number): string | null {
@@ -203,7 +236,22 @@ export function sanitizeRitualEvent(raw: unknown): RitualEvent | null {
         if (x === null || y === null) return null;
         points.push([x, y]);
       }
-      return { op: "canvas_stroke", strokeId, color: obj.color as CanvasInkColor, points };
+      const tool: CanvasTool =
+        typeof obj.tool === "string" && ALLOWED_TOOLS.has(obj.tool)
+          ? (obj.tool as CanvasTool)
+          : "glow";
+      const size: BrushSize =
+        typeof obj.size === "string" && ALLOWED_SIZES.has(obj.size) ? (obj.size as BrushSize) : "m";
+      const sym: SymmetryMode = obj.sym === 2 || obj.sym === 4 ? obj.sym : 1;
+      return {
+        op: "canvas_stroke",
+        strokeId,
+        color: obj.color as CanvasInkColor,
+        tool,
+        size,
+        sym,
+        points,
+      };
     }
 
     case "canvas_cursor": {

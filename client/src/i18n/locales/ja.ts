@@ -295,6 +295,17 @@ const dict: Translations = {
   notesDilemmaComposerHint: "AかBを秘密裏に選択 — 誰かが答えた瞬間に開示されます。",
   notesStoryPassPlaceholder: "3語を加えて次へ渡す…",
   notesStoryPassAria: "3語を加えて次の誰かへ物語を渡す",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "発光",
+  canvasToolStardust: "星屑",
+  canvasToolAurora: "オーロラ",
+  canvasToolLine: "直線",
+  canvasToolEraser: "消しゴム",
+  canvasSizeAria: "ブラシサイズ",
+  canvasRedo: "やり直す",
+  canvasSymmetryTitle: "ミラー / 曼荼羅対称",
+  canvasGridAria: "ドットグリッドを切り替え",
 };
 
 export default dict;

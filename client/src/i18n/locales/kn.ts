@@ -294,6 +294,17 @@ const dict: Translations = {
   notesDilemmaComposerHint: "A ಅಥವಾ B ಅನ್ನು ರಹಸ್ಯವಾಗಿ ಆರಿಸಿ — ಅಪರಿಚಿತರು ಉತ್ತರಿಸಿದಾಗ ಬಹಿರಂಗವಾಗುತ್ತದೆ.",
   notesStoryPassPlaceholder: "3 ಪದಗಳನ್ನು ಸೇರಿಸಿ ಮುಂದಕ್ಕೆ ಕಳುಹಿಸಿ…",
   notesStoryPassAria: "3 ಪದಗಳನ್ನು ಸೇರಿಸಿ ಕಥೆಯನ್ನು ಮುಂದಿನ ಅಪರಿಚಿತರಿಗೆ ಕಳುಹಿಸಿ",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "ಹೊಳಪು",
+  canvasToolStardust: "ನಕ್ಷತ್ರಧೂಳು",
+  canvasToolAurora: "ಅರೋರಾ",
+  canvasToolLine: "ರೇಖೆ",
+  canvasToolEraser: "ರಬ್ಬರ್",
+  canvasSizeAria: "ಬ್ರಷ್ ಗಾತ್ರ",
+  canvasRedo: "ಮರುಮಾಡು",
+  canvasSymmetryTitle: "ಕನ್ನಡಿ / ಮಂಡಲ ಸಮ್ಮಿತಿ",
+  canvasGridAria: "ಚುಕ್ಕೆ ಗ್ರಿಡ್ ಆನ್/ಆಫ್ ಮಾಡಿ",
 };
 
 export default dict;

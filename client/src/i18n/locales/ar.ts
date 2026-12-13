@@ -295,6 +295,17 @@ const dict: Translations = {
   notesDilemmaComposerHint: "اختر A أو B سراً — يُكشف عندما يجيب غريب.",
   notesStoryPassPlaceholder: "أضف 3 كلمات ومرّرها…",
   notesStoryPassAria: "أضف 3 كلمات ومرّر القصة إلى الغريب التالي",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "توهّج",
+  canvasToolStardust: "غبار نجوم",
+  canvasToolAurora: "شفق",
+  canvasToolLine: "خط",
+  canvasToolEraser: "ممحاة",
+  canvasSizeAria: "حجم الفرشاة",
+  canvasRedo: "إعادة",
+  canvasSymmetryTitle: "تناظر مرآة / ماندالا",
+  canvasGridAria: "تبديل شبكة النقاط",
 };
 
 export default dict;

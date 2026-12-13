@@ -297,6 +297,17 @@ const dict: Translations = {
   notesDilemmaComposerHint: "A அல்லது B-ஐ ரகசியமாகத் தேர்ந்தெடு — அந்நியர் பதிலளிக்கும்போது வெளிப்படும்.",
   notesStoryPassPlaceholder: "3 சொற்களைச் சேர்த்து அனுப்பு…",
   notesStoryPassAria: "3 சொற்களைச் சேர்த்து கதையை அடுத்த அந்நியருக்கு அனுப்பு",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "ஒளிர்வு",
+  canvasToolStardust: "விண்மீன் துகள்",
+  canvasToolAurora: "அரோரா",
+  canvasToolLine: "கோடு",
+  canvasToolEraser: "அழிப்பான்",
+  canvasSizeAria: "தூரிகை அளவு",
+  canvasRedo: "மீண்டும் செய்",
+  canvasSymmetryTitle: "கண்ணாடி / மண்டல சமச்சீர்",
+  canvasGridAria: "புள்ளி கட்டத்தை மாற்று",
 };
 
 export default dict;

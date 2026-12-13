@@ -297,6 +297,17 @@ const dict: Translations = {
   notesDilemmaComposerHint: "Tajno odaberi A ili B — otkriva se kad stranac odgovori.",
   notesStoryPassPlaceholder: "Dodaj 3 riječi i proslijedi dalje…",
   notesStoryPassAria: "Dodaj 3 riječi i proslijedi priču sljedećem strancu",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "Sjaj",
+  canvasToolStardust: "Zvjezdana prašina",
+  canvasToolAurora: "Aurora",
+  canvasToolLine: "Linija",
+  canvasToolEraser: "Gumica",
+  canvasSizeAria: "Veličina kista",
+  canvasRedo: "Ponovi",
+  canvasSymmetryTitle: "Zrcalna / mandala simetrija",
+  canvasGridAria: "Uključi/isključi točkastu mrežu",
 };
 
 export default dict;

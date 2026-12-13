@@ -23,6 +23,14 @@ export interface NoteAtmosphere {
 
 export type NoteAmbientScene = "rain" | "ember" | "space" | "cafe";
 
+export interface SketchStroke {
+  color: string;
+  tool?: "glow" | "stardust" | "aurora" | "line" | "eraser";
+  size?: "s" | "m" | "l";
+  sym?: 1 | 2 | 4;
+  points: Array<[number, number]>;
+}
+
 export type NoteRitual =
   | { kind: "question"; tier: "spark" | "deeper" | "midnight"; prompt: string }
   | { kind: "dilemma"; optionA: string; optionB: string; authorPick: "A" | "B" }
@@ -30,7 +38,7 @@ export type NoteRitual =
   | {
       kind: "sketch";
       prompt: string;
-      strokes: Array<{ color: string; points: Array<[number, number]> }>;
+      strokes: SketchStroke[];
     };
 
 export interface StoredNotePayload {
@@ -65,8 +73,19 @@ const DEDUP_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
 const ALLOWED_VIBES = new Set(["Late night", "Dawn", "Morning", "Afternoon", "Evening", "Night"]);
 const ALLOWED_TIERS = new Set(["spark", "deeper", "midnight"]);
 const ALLOWED_AMBIENTS = new Set(["rain", "ember", "space", "cafe"]);
-const ALLOWED_INKS = new Set(["#E6A960", "#34D399", "#F3F2EE", "#93C5FD", "#FDA4AF"]);
-const MAX_SKETCH_STROKES = 40;
+const ALLOWED_INKS = new Set([
+  "#E6A960",
+  "#34D399",
+  "#F3F2EE",
+  "#93C5FD",
+  "#FDA4AF",
+  "#C4B5FD",
+  "#FDE047",
+  "#FB923C",
+]);
+const ALLOWED_TOOLS = new Set(["glow", "stardust", "aurora", "line", "eraser"]);
+const ALLOWED_SIZES = new Set(["s", "m", "l"]);
+const MAX_SKETCH_STROKES = 50;
 const MAX_SKETCH_POINTS_PER_STROKE = 80;
 const MAX_STORY_SEGMENTS = 8;
 
@@ -125,7 +144,7 @@ export function sanitizeNoteRitual(raw: unknown): NoteRitual | null {
     case "sketch": {
       const prompt = cleanLine(obj.prompt, 140);
       if (!prompt || !Array.isArray(obj.strokes) || obj.strokes.length === 0) return null;
-      const strokes: Array<{ color: string; points: Array<[number, number]> }> = [];
+      const strokes: SketchStroke[] = [];
       for (const s of obj.strokes.slice(0, MAX_SKETCH_STROKES)) {
         if (!s || typeof s !== "object") return null;
         const so = s as Record<string, unknown>;
@@ -139,7 +158,16 @@ export function sanitizeNoteRitual(raw: unknown): NoteRitual | null {
           if (x === null || y === null) return null;
           points.push([x, y]);
         }
-        strokes.push({ color: so.color, points });
+        const tool =
+          typeof so.tool === "string" && ALLOWED_TOOLS.has(so.tool)
+            ? (so.tool as SketchStroke["tool"])
+            : "glow";
+        const size =
+          typeof so.size === "string" && ALLOWED_SIZES.has(so.size)
+            ? (so.size as SketchStroke["size"])
+            : "m";
+        const sym = so.sym === 2 || so.sym === 4 ? so.sym : 1;
+        strokes.push({ color: so.color, tool, size, sym, points });
       }
       return strokes.length > 0 ? { kind: "sketch", prompt, strokes } : null;
     }

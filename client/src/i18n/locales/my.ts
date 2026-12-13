@@ -296,6 +296,17 @@ const dict: Translations = {
   notesDilemmaComposerHint: "A သို့မဟုတ် B ကို လျှို့ဝှက်ရွေးချယ်ပါ — သူစိမ်းဖြေဆိုမှ ဖွင့်ပြမည်။",
   notesStoryPassPlaceholder: "စကားလုံး ၃ လုံး ထည့်ပြီး လက်ဆင့်ကမ်းပါ…",
   notesStoryPassAria: "စကားလုံး ၃ လုံး ထည့်ပြီး နောက်သူစိမ်းထံ ပုံပြင်လက်ဆင့်ကမ်းရန်",
+
+  // Canvas Studio Tools
+  canvasToolGlow: "အလင်းဖြာ",
+  canvasToolStardust: "ကြယ်မှုန်",
+  canvasToolAurora: "အော်ရိုရာ",
+  canvasToolLine: "မျဉ်း",
+  canvasToolEraser: "ခဲဖျက်",
+  canvasSizeAria: "စုတ်တံအရွယ်အစား",
+  canvasRedo: "ပြန်လုပ်",
+  canvasSymmetryTitle: "မှန် / မန္တလာ ညီညာမှု",
+  canvasGridAria: "အစက်ဇယားကွက် ဖွင့်/ပိတ်",
 };
 
 export default dict;

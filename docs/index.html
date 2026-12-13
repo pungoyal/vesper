@@ -5,15 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#090A0D" />
-    <title>vesper — Private E2E P2P Stranger Chat &amp; Burn-After-Reading Notes</title>
+    <title>vesper — Private E2E P2P Stranger Chat, Rituals &amp; Burn-After-Reading Notes</title>
     <meta
       name="description"
-      content="Open-source, privacy-first WebRTC P2P text chat with double E2E encryption, signaling drop-off, visual SAS verification, and RAM-only burn-after-reading stranger notes."
+      content="Open-source, privacy-first WebRTC P2P stranger chat and RAM-only burn-after-reading Dead-Drop vault with 5 encrypted rituals, local PNG screenshot sharing, and 50 languages."
     />
     <meta property="og:title" content="vesper — Speak freely with a stranger." />
     <meta
       property="og:description"
-      content="Open-source, end-to-end encrypted P2P stranger text chat and RAM-only burn-after-reading notes. Zero accounts, zero storage, zero third-party requests."
+      content="Direct browser-to-browser encrypted chat, 5 interactive stranger rituals (live &amp; async), burn-after-reading RAM notes, and 50 languages. Zero accounts, zero logs."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://pungoyal.github.io/vesper/" />
@@ -31,279 +31,442 @@
           <span>vesper</span>
         </a>
         <div class="nav-links">
-          <a href="#modes">Modes</a>
+          <a href="#rituals">Rituals</a>
+          <a href="#modes">Live vs. Async</a>
           <a href="#architecture">Architecture</a>
-          <a href="#threat-model">Threat Model</a>
           <a href="#self-host">Self-Host</a>
-          <a class="nav-cta" href="https://github.com/pungoyal/vesper">GitHub &rarr;</a>
+          <a class="nav-cta" href="https://vesper.vaari.dev">Open Vesper &rarr;</a>
         </div>
       </nav>
     </header>
 
     <main>
+      <!-- Hero -->
       <section class="hero">
         <div class="wrap">
-          <div class="pill-badge">Open Source · MIT · WebRTC P2P · ECDH AES-256 · Zero Logs</div>
-          <h1>Speak freely with a <em>stranger.</em></h1>
-          <p class="hero-sub">
-            A privacy-first, text-only space for unhurried human conversation. Direct
-            browser-to-browser encrypted chat that drops signaling once connected, paired with
-            burn-after-reading anonymous notes in volatile RAM.
-          </p>
-          <div class="cta-row">
-            <a class="btn btn-primary" href="#self-host">Self-Host in 60s</a>
-            <a class="btn btn-ghost" href="https://github.com/pungoyal/vesper">View Source on GitHub</a>
+          <div class="pill-badge">
+            <span class="dot emerald" aria-hidden="true"></span>
+            <span>Open Source · MIT · 50 Languages · Zero Logs</span>
           </div>
 
-          <div class="preview-grid" aria-label="Product interface preview">
-            <div class="preview-card">
-              <div class="preview-head">
-                <span>LIVE P2P CHAT · SIGNALING CLOSED</span>
-                <span class="sas-chip">E2E · 🌙 🔑 🌿 🔥 · 4F8A-9C2E</span>
+          <h1>Speak freely with a <em>stranger.</em></h1>
+
+          <p class="hero-sub">
+            Direct browser-to-browser WebRTC encrypted chat and burn-after-reading RAM dead-drops.
+            No accounts, no avatars, no tracking&mdash;just unhurried, ephemeral human connection.
+          </p>
+
+          <div class="cta-row">
+            <a class="btn btn-primary" href="https://vesper.vaari.dev">Launch Vesper Live &rarr;</a>
+            <a class="btn btn-ghost" href="#self-host">Self-Host in 60s</a>
+            <a class="btn btn-ghost" href="https://github.com/pungoyal/vesper">GitHub</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6-Card Bento Showcase -->
+      <section class="band" id="rituals">
+        <div class="wrap">
+          <div class="band-head">
+            <div>
+              <div class="eyebrow">Interface &amp; Rituals</div>
+              <h2>Designed for late-night candor.</h2>
+            </div>
+            <p class="band-aside">
+              Six quiet surfaces engineered for text-only presence, cryptographic verification,
+              shared rituals, and metadata-free sharing.
+            </p>
+          </div>
+
+          <div class="bento">
+            <!-- 01 Live P2P Chat -->
+            <article class="bento-card span-7">
+              <div class="bento-top">
+                <span class="meta-label">01 · LIVE P2P CHAT</span>
+                <span class="sas-chip">🌙 🔑 🌿 🔥 · 4F8A-9C2E</span>
               </div>
               <div class="bubble-stack">
                 <div class="bubble stranger">
-                  It&rsquo;s strange how quiet the internet feels at 2 AM when you strip away all
-                  the feeds and profiles.
+                  It&rsquo;s 2:14 AM here and the rain hasn&rsquo;t stopped since dusk. What&rsquo;s
+                  keeping you awake?
                 </div>
                 <div class="bubble me">
-                  Agreed. Direct browser-to-browser, no accounts, nothing saved.
-                </div>
-                <div class="bubble stranger">
-                  Compare those four emojis &mdash; ours match. Nobody in between can read a word.
+                  Finishing a book I didn&rsquo;t want to end. Feels rare to talk without a profile
+                  attached.
                 </div>
               </div>
-            </div>
+              <div class="bento-foot">
+                <span>WebRTC DataChannel · 256B Padded</span>
+                <span class="emerald">SAS Verified</span>
+              </div>
+            </article>
 
-            <div class="preview-card ember-top">
-              <div class="preview-head">
-                <span class="amber">✦ NOTE FROM A STRANGER</span>
-                <span>left within the hour</span>
+            <!-- 02 Blind Reveal -->
+            <article class="bento-card span-5">
+              <div class="bento-top">
+                <span class="meta-label">02 · BLIND REVEAL</span>
+                <span class="status-pill emerald">Same wavelength</span>
               </div>
-              <p class="quote-text">
-                &ldquo;If you&rsquo;re still awake at 2 AM wondering whether things will quiet
-                down&mdash;they will. Drink some water and let tonight be enough.&rdquo;
+              <p class="card-prompt">&ldquo;Which silence feels heavier?&rdquo;</p>
+              <div class="reveal-grid">
+                <div class="reveal-choice matched">
+                  <span class="reveal-tag amber">You</span>
+                  <span>After a goodbye</span>
+                </div>
+                <div class="reveal-choice matched">
+                  <span class="reveal-tag emerald">Stranger</span>
+                  <span>After a goodbye</span>
+                </div>
+              </div>
+              <div class="bento-foot">
+                <span>Simultaneous lock &amp; reveal</span>
+                <span class="amber">Live &amp; Async</span>
+              </div>
+            </article>
+
+            <!-- 03 3-Word Story -->
+            <article class="bento-card span-4">
+              <div class="bento-top">
+                <span class="meta-label">03 · 3-WORD STORY</span>
+                <span class="meta-dim">12/24</span>
+              </div>
+              <p class="story-prose">
+                <span class="amber">Midnight trains carry</span> forgotten letters across
+                <span class="amber">quiet coastal towns</span> until dawn breaks.
               </p>
-              <div class="seal-box">
-                <span>Burned from RAM vault · Visible only here</span>
-                <span class="amber">Zero disk · Zero IPs · Self-delivery impossible</span>
+              <div class="bento-foot">
+                <span>Turn-based · 3 words each</span>
               </div>
-            </div>
+            </article>
+
+            <!-- 04 Shared Canvas -->
+            <article class="bento-card span-4">
+              <div class="bento-top">
+                <span class="meta-label">04 · SHARED CANVAS</span>
+                <span class="meta-sky">Nocturnal</span>
+              </div>
+              <div class="canvas-stage" aria-hidden="true">
+                <svg viewBox="0 0 320 156" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <defs>
+                    <filter id="glow-amber" x="-40%" y="-40%" width="180%" height="180%">
+                      <feGaussianBlur stdDeviation="3.5" result="b" />
+                      <feMerge>
+                        <feMergeNode in="b" />
+                        <feMergeNode in="SourceGraphic" />
+                      </feMerge>
+                    </filter>
+                    <filter id="glow-emerald" x="-40%" y="-40%" width="180%" height="180%">
+                      <feGaussianBlur stdDeviation="3.5" result="b" />
+                      <feMerge>
+                        <feMergeNode in="b" />
+                        <feMergeNode in="SourceGraphic" />
+                      </feMerge>
+                    </filter>
+                  </defs>
+                  <circle cx="32" cy="24" r="1.2" fill="#F3F2EE" opacity="0.28" />
+                  <circle cx="110" cy="18" r="1" fill="#F3F2EE" opacity="0.22" />
+                  <circle cx="242" cy="26" r="1.3" fill="#F3F2EE" opacity="0.3" />
+                  <circle cx="292" cy="116" r="1.1" fill="#F3F2EE" opacity="0.25" />
+                  <circle cx="48" cy="134" r="1.2" fill="#F3F2EE" opacity="0.2" />
+                  <polyline
+                    points="64,112 114,56 154,96 206,68 252,44"
+                    stroke="#E6A960"
+                    stroke-width="2"
+                    stroke-dasharray="4 4"
+                    opacity="0.7"
+                    filter="url(#glow-amber)"
+                  />
+                  <path
+                    d="M174 114 Q 214 96 254 116"
+                    stroke="#34D399"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    filter="url(#glow-emerald)"
+                  />
+                  <circle cx="64" cy="112" r="3" fill="#E6A960" filter="url(#glow-amber)" />
+                  <circle cx="114" cy="56" r="3.5" fill="#E6A960" filter="url(#glow-amber)" />
+                  <circle cx="154" cy="96" r="3" fill="#F3F2EE" />
+                  <circle cx="206" cy="68" r="3" fill="#93C5FD" />
+                  <circle cx="252" cy="44" r="3.5" fill="#E6A960" filter="url(#glow-amber)" />
+                  <circle cx="254" cy="116" r="3.5" fill="#34D399" filter="url(#glow-emerald)" />
+                </svg>
+              </div>
+              <div class="bento-foot">
+                <span>Live vector strokes · 5 inks</span>
+              </div>
+            </article>
+
+            <!-- 05 Async Dead-Drop -->
+            <article class="bento-card span-4 ember-top">
+              <div class="bento-top">
+                <span class="meta-label">05 · ASYNC DEAD-DROP</span>
+                <span class="meta-rose">Burned</span>
+              </div>
+              <blockquote class="drop-quote">
+                &ldquo;If you&rsquo;re reading this, the key is already gone from RAM. Take care of
+                yourself tonight.&rdquo;
+              </blockquote>
+              <div class="bento-foot">
+                <span>1-read RAM vault · Zero disk</span>
+              </div>
+            </article>
+
+            <!-- 06 Shareable Artifact -->
+            <article class="bento-card span-12 share-card">
+              <div class="share-copy">
+                <span class="meta-label">06 · SHAREABLE ARTIFACT · 1080PX PNG</span>
+                <h3>Export a nocturnal card for X &amp; WhatsApp.</h3>
+                <p>
+                  Turn any conversation, Blind Reveal, 3-Word Story, or constellation sketch into a
+                  retina PNG rendered 100% locally in browser RAM. Pick exact messages, toggle
+                  timestamps off, choose <strong>Auto</strong>, <strong>1:1 Post</strong>, or
+                  <strong>9:16 Story</strong>, and share directly via native share sheets or
+                  clipboard&mdash;never uploaded anywhere.
+                </p>
+              </div>
+              <div class="mini-export" aria-hidden="true">
+                <div class="mini-export-head">
+                  <span class="mini-brand"><span class="ember small"></span>vesper</span>
+                  <span class="meta-dim">1080px · PNG</span>
+                </div>
+                <p class="mini-export-quote">
+                  &ldquo;Midnight trains carry forgotten letters across quiet coastal towns until
+                  dawn breaks.&rdquo;
+                </p>
+                <div class="mini-export-foot">
+                  <span class="emerald">● End-to-end encrypted</span>
+                  <span class="amber">vesper.vaari.dev</span>
+                </div>
+              </div>
+            </article>
           </div>
         </div>
       </section>
 
+      <!-- Dual-Mode Rituals Matrix -->
       <section class="band" id="modes">
         <div class="wrap">
-          <div class="eyebrow">Two Modes, One Design Language</div>
-          <h2>Real-time serendipity or quiet notes left in the dark.</h2>
+          <div class="eyebrow amber">Dual-Mode Rituals</div>
+          <h2>Live P2P vs. Async Dead-Drop.</h2>
           <p class="band-lead">
-            No accounts, no algorithms, no tags, no media permissions. Open Vesper and choose whether
-            to talk live or exchange a single burn-after-reading note.
-          </p>
-          <div class="grid-2">
-            <article class="card">
-              <h3>1. Meet a Stranger &mdash; Direct E2E P2P Chat</h3>
-              <p>
-                One click opens a lazy WebSocket solely for WebRTC Perfect Negotiation. Both
-                browsers exchange non-extractable <code class="inline-code">ECDH P-256</code> keys
-                directly inside DTLS, derive an <code class="inline-code">AES-256-GCM</code> key
-                via <code class="inline-code">HKDF-SHA256</code>, pad every frame to fixed 256-byte
-                buckets, and <strong>close the signaling socket</strong>.
-              </p>
-            </article>
-            <article class="card">
-              <h3>2. Leave a Message &mdash; RAM Dead-Drop Notes</h3>
-              <p>
-                Write an anonymous note (1&ndash;600 chars) encrypted in server RAM under an
-                ephemeral per-boot <code class="inline-code">AES-256-GCM</code> key. Atomic
-                exchange pops and burns an earlier stranger&rsquo;s note <em>before</em> sealing
-                yours &mdash; mathematically preventing self-delivery with zero cookies or IPs.
-              </p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section class="band" id="architecture">
-        <div class="wrap">
-          <div class="eyebrow">Cryptography &amp; Minimal Signaling</div>
-          <h2>Built to know nothing about you.</h2>
-          <p class="band-lead">
-            Idle visitors open zero WebSockets, third-party HTTP requests are blocked by a strict
-            <code class="inline-code">Content-Security-Policy</code> with self-hosted fonts, and
-            active chats leave the signaling server entirely.
-          </p>
-
-          <div class="arch-box">
-            <div class="arch-flow">
-              <div class="node">Your Browser</div>
-              <div class="wire">
-                <div class="wire-label">E2E P2P · DTLS + ECDH P-256 + AES-256-GCM (256B PAD)</div>
-                <div class="wire-line"></div>
-              </div>
-              <div class="node">Stranger&rsquo;s Browser</div>
-            </div>
-            <div class="signaling-drop">
-              <div class="dash-stem"></div>
-              <div class="signaling-pill">
-                Stateless Signaling Server (~30 MB RAM, 1 dep) · Opens on click, drops on P2P connect
-              </div>
-            </div>
-          </div>
-
-          <div class="grid-3">
-            <div class="card">
-              <h3>Visual MITM Verification (SAS)</h3>
-              <p>
-                Both peers independently derive the same 4-emoji + 8-hex Short Authentication String
-                from the canonical ECDH transcript. Any active signaling MITM changes the code.
-              </p>
-            </div>
-            <div class="card">
-              <h3>256-Byte Bucket Padding</h3>
-              <p>
-                Every message, typing event, and delivery receipt is padded with random bytes to
-                fixed 256-byte multiples before AES-GCM encryption, masking message lengths on the
-                wire.
-              </p>
-            </div>
-            <div class="card">
-              <h3>50 Languages &amp; Same-Language Priority</h3>
-              <p>
-                Infers your language locally from the browser across the top 50 global languages
-                (including full RTL for Arabic, Urdu, Persian, and Hebrew), lets you switch anytime,
-                and prefers same-language strangers before gracefully falling back to everyone.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="band" id="threat-model">
-        <div class="wrap">
-          <div class="eyebrow">Transparent Threat Model</div>
-          <h2>Honest about every guarantee and trade-off.</h2>
-          <p class="band-lead">
-            Real privacy engineering never hides limitations behind marketing slogans. Here is
-            exactly how both modes behave under inspection.
+            Every ritual launches in one click from the homepage&mdash;either real-time over an
+            encrypted WebRTC tunnel or asynchronously through the burn-after-reading RAM vault.
           </p>
 
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Property</th>
-                  <th>Live P2P Chat</th>
-                  <th class="amber">Async Dead-Drop Notes</th>
+                  <th>Ritual</th>
+                  <th class="emerald">Live P2P (WebRTC)</th>
+                  <th class="amber">Async Dead-Drop (RAM Vault)</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td data-label="Property">Transport</td>
-                  <td data-label="Live P2P Chat">Direct WebRTC DataChannel (P2P)</td>
-                  <td data-label="Async Dead-Drop Notes">HTTPS to RAM AES-256-GCM Vault</td>
+                  <td data-label="Ritual" class="strong">Question Deck</td>
+                  <td data-label="Live P2P (WebRTC)">
+                    Deal graded Spark, Deeper, or Midnight prompts live into both peers&rsquo; streams.
+                  </td>
+                  <td data-label="Async Dead-Drop (RAM Vault)">
+                    Answer a prompt anonymously and seal Q + A for a stranger to unwrap once.
+                  </td>
                 </tr>
                 <tr>
-                  <td data-label="Property">Encryption</td>
-                  <td data-label="Live P2P Chat" class="mono emerald">DTLS + ECDH P-256 + HKDF + AES-256-GCM (256B pad)</td>
-                  <td data-label="Async Dead-Drop Notes" class="mono amber">Ephemeral per-boot AES-256-GCM key</td>
+                  <td data-label="Ritual" class="strong">Blind Reveal</td>
+                  <td data-label="Live P2P (WebRTC)">
+                    Both strangers lock A or B secretly; choices flip open simultaneously.
+                  </td>
+                  <td data-label="Async Dead-Drop (RAM Vault)">
+                    Sender&rsquo;s pick stays sealed until the recipient votes, triggering an instant reveal.
+                  </td>
                 </tr>
                 <tr>
-                  <td data-label="Property">Server visibility</td>
-                  <td data-label="Live P2P Chat">0 messages, 0 typing, 0 chat duration</td>
-                  <td data-label="Async Dead-Drop Notes">RAM-only until 1st read, 24h TTL, or restart</td>
+                  <td data-label="Ritual" class="strong">3-Word Story</td>
+                  <td data-label="Live P2P (WebRTC)">
+                    Alternating live turns with a strict 3-word counter and amber/ivory serif prose.
+                  </td>
+                  <td data-label="Async Dead-Drop (RAM Vault)">
+                    Pass-it-on chain across up to 8 strangers, burned from RAM on every handoff.
+                  </td>
                 </tr>
                 <tr>
-                  <td data-label="Property">Persistence &amp; storage</td>
-                  <td data-label="Live P2P Chat" class="mono emerald">0 bytes disk · 0 cookies · 0 localStorage</td>
-                  <td data-label="Async Dead-Drop Notes" class="mono emerald">0 bytes disk · 0 cookies · 0 localStorage</td>
+                  <td data-label="Ritual" class="strong">Shared Canvas</td>
+                  <td data-label="Live P2P (WebRTC)">
+                    Real-time dual-cursor constellation sketching with glowing strokes &amp; chat drops.
+                  </td>
+                  <td data-label="Async Dead-Drop (RAM Vault)">
+                    Seal a glowing nocturnal vector sketch in RAM for the next wanderer to open.
+                  </td>
                 </tr>
                 <tr>
-                  <td data-label="Property">Third-party requests</td>
-                  <td data-label="Live P2P Chat" class="mono emerald">0 (self-hosted fonts + strict CSP)</td>
-                  <td data-label="Async Dead-Drop Notes" class="mono emerald">0 (self-hosted fonts + strict CSP)</td>
+                  <td data-label="Ritual" class="strong">Ambient Room</td>
+                  <td data-label="Live P2P (WebRTC)">
+                    Synced procedural Web Audio (Midnight Rain, Ember, Deep Space, Cafe) + pentatonic chimes.
+                  </td>
+                  <td data-label="Async Dead-Drop (RAM Vault)">
+                    Listen while writing &amp; stamp your note so the reader can tune into the same rain.
+                  </td>
                 </tr>
               </tbody>
             </table>
           </div>
-
-          <div class="callout">
-            <strong>Honest IP disclosure:</strong> Direct browser-to-browser WebRTC requires ICE
-            network candidates, which exposes your public IP address to the matched stranger&rsquo;s
-            browser. Use a VPN &mdash; or configure <code class="inline-code">TURN_URL</code> to
-            enable Vesper&rsquo;s opt-in <em>Hide IP via TURN relay</em> mode &mdash; when you need
-            IP-level anonymity from your peer.
-          </div>
         </div>
       </section>
 
-      <section class="band" id="self-host">
+      <!-- Cryptographic Architecture & Threat Model -->
+      <section class="band" id="architecture">
         <div class="wrap">
-          <div class="eyebrow">Self-Host &amp; Production</div>
-          <h2>One hardened, read-only container.</h2>
+          <div class="eyebrow emerald">Cryptographic Architecture</div>
+          <h2>Zero-knowledge by construction.</h2>
           <p class="band-lead">
-            Runs natively on <code class="inline-code">linux/arm64</code> with
-            <code class="inline-code">read_only: true</code>,
-            <code class="inline-code">cap_drop: [ALL]</code>, zero volumes, RAM-preloaded static
-            assets, and an optional token-gated <code class="inline-code">/admin</code> zero-PII
-            observability dashboard.
+            Idle visitors open zero WebSockets, third-party requests are blocked by a strict
+            <code class="inline-code">Content-Security-Policy</code> with self-hosted fonts, and
+            active chats leave the signaling server completely.
           </p>
 
-          <div class="grid-2">
-            <div class="card">
-              <h3>Local Development</h3>
-              <pre><code>git clone https://github.com/pungoyal/vesper.git
-cd vesper
-pnpm install
-pnpm dev</code></pre>
-              <p>
-                Open two tabs at <code class="inline-code">http://localhost:5173</code> to test live
-                WebRTC P2P chat and Dead-Drop notes locally.
-              </p>
+          <div class="arch-box">
+            <div class="arch-flow">
+              <div class="node">
+                <strong>Your Browser</strong>
+                <span>WebCrypto API · Non-extractable keys</span>
+              </div>
+              <div class="wire">
+                <div class="wire-pill">DTLS + ECDH P-256 + AES-256-GCM · 256B pad</div>
+                <div class="wire-line"></div>
+                <span class="wire-caption">Direct Peer-to-Peer DataChannel</span>
+              </div>
+              <div class="node">
+                <strong>Stranger&rsquo;s Browser</strong>
+                <span>Zero disk · RAM-only session</span>
+              </div>
             </div>
 
-            <div class="card">
-              <h3>Hardened Docker Compose</h3>
-              <pre><code>docker build -t vesper:dev .
-docker network create edge
-cp .env.example .env
-docker compose up -d --wait</code></pre>
-              <p>
-                Put Caddy or Nginx in front of <code class="inline-code">vesper:8787</code>.
-                Optional env vars: <code class="inline-code">TURN_URL</code> and
-                <code class="inline-code">ADMIN_TOKEN</code> (returns 404 when unset).
-              </p>
+            <div class="signaling-bar">
+              <div>
+                <strong>Signaling Server Drop-Off</strong>
+                <span>
+                  Stateless Node.js matcher (~30 MB RAM, 1 runtime dep) relays SDP handshake only,
+                  then disconnects completely on connect.
+                </span>
+              </div>
+              <span class="status-pill muted">0 message visibility</span>
             </div>
+          </div>
+
+          <div class="threat-grid" id="threat-model">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Threat Vector</th>
+                    <th>Mitigation</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td data-label="Threat Vector" class="strong">Server Compromise</td>
+                    <td data-label="Mitigation">
+                      Live chat E2E keys never leave browsers; async dead-drops live encrypted in
+                      volatile RAM with an ephemeral per-boot AES-256-GCM key and zero disk writes.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td data-label="Threat Vector" class="strong">Traffic Analysis</td>
+                    <td data-label="Mitigation">
+                      Every encrypted DataChannel frame is padded with random bytes to fixed
+                      256-byte buckets, masking message, typing, and ritual sizes.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td data-label="Threat Vector" class="strong">Active MITM Handshake</td>
+                    <td data-label="Mitigation">
+                      4-emoji + 8-hex Short Authentication String (SAS) derived from the canonical
+                      ECDH transcript flags any signaling interception immediately.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td data-label="Threat Vector" class="strong">Tracking &amp; Fingerprinting</td>
+                    <td data-label="Mitigation">
+                      0 cookies, 0 localStorage, 0 third-party requests, self-hosted fonts, and
+                      50-language local inference with optional 15m-rounded coarse region.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <aside class="callout">
+              <div class="callout-title">Honest IP Disclosure</div>
+              <p>
+                Direct browser-to-browser WebRTC requires exchanging ICE network candidates, which
+                exposes your public IP address to the matched stranger&rsquo;s browser.
+              </p>
+              <p>
+                Use a trusted VPN, configure <code class="inline-code">TURN_URL</code> to enable
+                Vesper&rsquo;s opt-in <em>TURN IP relay</em> mode, or use Async Dead-Drop when you
+                need IP-level isolation from peers.
+              </p>
+              <span class="callout-foot">No false anonymity claims.</span>
+            </aside>
           </div>
         </div>
       </section>
 
-      <section class="band" id="oss">
+      <!-- Self-Host & Supply Chain -->
+      <section class="band" id="self-host">
         <div class="wrap">
-          <div class="eyebrow">Open-Source Craft &amp; Supply-Chain Security</div>
-          <h2>Auditable from first byte to container digest.</h2>
-          <div class="grid-3">
-            <div class="card">
-              <h3>SHA-Pinned CI &amp; SLSA</h3>
-              <p>
-                Every GitHub Action and Docker base image is pinned by commit SHA or digest, kept
-                fresh via Renovate with 7-day release-age cooling and SLSA build provenance.
-              </p>
+          <div class="self-host-card">
+            <div class="self-host-head">
+              <div>
+                <div class="eyebrow">Self-Host in 60s</div>
+                <h2>Native ARM64 hardened container.</h2>
+              </div>
+              <div class="badge-group">
+                <span class="status-pill emerald">SLSA Provenance</span>
+                <span class="status-pill muted">linux/arm64</span>
+                <span class="status-pill muted">50 Languages</span>
+              </div>
             </div>
-            <div class="card">
-              <h3>Continuous Security Scanning</h3>
-              <p>
-                Automated CodeQL (<code class="inline-code">security-extended</code>), OpenSSF
-                Scorecard, and a hardened Docker Compose smoke test run on every push and PR.
-              </p>
+
+            <p class="band-lead compact">
+              Pull the attested read-only container from GHCR (<code class="inline-code">read_only: true</code>,
+              <code class="inline-code">cap_drop: [ALL]</code>, zero volumes, RAM-preloaded static
+              bundle) or run locally with <code class="inline-code">pnpm dev</code>.
+            </p>
+
+            <div class="cmd-block">
+              <pre><code id="cmd-docker">docker run -d --name vesper --read-only --cap-drop=ALL \
+  --tmpfs /tmp:rw,noexec,nosuid,size=16m -p 8787:8787 \
+  ghcr.io/pungoyal/vesper:latest</code></pre>
+              <button class="copy-btn" type="button" data-copy="cmd-docker">Copy</button>
             </div>
-            <div class="card">
-              <h3>Real 2-Tab WebRTC E2E CI</h3>
-              <p>
-                Playwright launches two isolated Chromium contexts on every build to prove real ICE,
-                matching SAS codes, signaling drop-off, Dead-Drop exchange, and zero 3rd-party calls.
-              </p>
+
+            <div class="grid-3 oss-grid">
+              <div class="mini-card">
+                <h3>SHA-Pinned CI &amp; SLSA</h3>
+                <p>
+                  Every GitHub Action and base image is digest-pinned, verified with
+                  <code class="inline-code">gh attestation verify</code>, and published as immutable
+                  signed releases.
+                </p>
+              </div>
+              <div class="mini-card">
+                <h3>Continuous Security</h3>
+                <p>
+                  Automated CodeQL (<code class="inline-code">security-extended</code>), OpenSSF
+                  Scorecard, Dependabot/Renovate cooling, and hardened Compose smoke tests on every
+                  push.
+                </p>
+              </div>
+              <div class="mini-card">
+                <h3>Real 2-Tab WebRTC E2E</h3>
+                <p>
+                  Playwright runs isolated desktop &amp; mobile Chromium contexts on every build to
+                  prove real ICE, matching SAS, all 5 live &amp; async rituals, PNG export, and zero
+                  storage.
+                </p>
+              </div>
             </div>
           </div>
         </div>
@@ -312,16 +475,33 @@ docker compose up -d --wait</code></pre>
 
     <footer>
       <div class="wrap footer-inner">
-        <span>vesper · MIT License · Copyright &copy; 2026 Puneet Goyal</span>
+        <span>vesper · End-to-end encrypted · MIT License &copy; 2026 Puneet Goyal</span>
         <div class="footer-links">
+          <a href="https://vesper.vaari.dev">Live App</a>
           <a href="https://github.com/pungoyal/vesper">Repository</a>
           <a href="https://github.com/pungoyal/vesper/blob/main/ARCHITECTURE.md">Architecture</a>
           <a href="https://github.com/pungoyal/vesper/blob/main/SECURITY.md">Security</a>
-          <a href="https://github.com/pungoyal/vesper/blob/main/CONTRIBUTING.md">Contributing</a>
           <a href="https://github.com/pungoyal/vesper/blob/main/CHANGELOG.md">Changelog</a>
-          <a href="https://github.com/pungoyal/vesper/blob/main/LICENSE">MIT License</a>
+          <a href="https://github.com/pungoyal/vesper/blob/main/LICENSE">License</a>
         </div>
       </div>
     </footer>
+
+    <script>
+      for (const btn of document.querySelectorAll("[data-copy]")) {
+        btn.addEventListener("click", async () => {
+          const target = document.getElementById(btn.getAttribute("data-copy") || "");
+          if (!target || !navigator.clipboard) return;
+          try {
+            await navigator.clipboard.writeText(target.textContent || "");
+            const prev = btn.textContent;
+            btn.textContent = "Copied";
+            setTimeout(() => {
+              btn.textContent = prev;
+            }, 1800);
+          } catch {}
+        });
+      }
+    </script>
   </body>
 </html>

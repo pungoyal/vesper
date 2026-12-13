@@ -163,16 +163,16 @@ export function MusicLoomStudio({
   if (toyMode) {
     return (
       <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-9 h-9 rounded-full bg-wax-soft border border-wax/25 flex items-center justify-center text-wax shrink-0">
               <Music2 className="w-4 h-4" />
             </span>
             <div className="min-w-0">
-              <div className="text-[14.5px] font-medium text-ink leading-tight truncate">
+              <div className="text-[14.5px] font-medium text-ink leading-tight">
                 {t("ritualMusicLoom")}
               </div>
-              <div className="text-[12px] text-slate leading-tight truncate">
+              <div className="text-[12px] text-slate leading-snug">
                 Tap any glowing pebble — every note harmonizes
               </div>
             </div>
@@ -209,11 +209,11 @@ export function MusicLoomStudio({
           </div>
         </div>
 
-        {/* Glowing Jewel Pebble Pad */}
+        {/* Glowing Jewel Pebble Pad (zero overlapping overlays blocking pebbles) */}
         <div
           dir="ltr"
           onPointerMove={handleGridPointerMove}
-          className="relative rounded-2xl bg-night-inlay/90 border border-hairline p-3 sm:p-4 select-none touch-none"
+          className="rounded-2xl bg-night-inlay/90 border border-hairline p-3 sm:p-4 select-none touch-none"
         >
           <div className="flex flex-col gap-2 sm:gap-2.5">
             {TOY_ROWS.map((row) => (
@@ -263,14 +263,18 @@ export function MusicLoomStudio({
             ))}
           </div>
 
-          {/* Gentle live presence tags showing dual-stranger play */}
-          <div className="pointer-events-none hidden sm:flex items-center gap-1.5 absolute top-5 left-5 px-2.5 py-0.5 rounded-full bg-black/45 backdrop-blur-md border border-[#F5B769]/40 text-[10.5px] font-medium text-[#F7F2EB]">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#F5B769]" />
-            <span>{t("shareCardYou")}</span>
-          </div>
-          <div className="pointer-events-none hidden sm:flex items-center gap-1.5 absolute bottom-5 right-6 px-2.5 py-0.5 rounded-full bg-black/55 backdrop-blur-md border border-[#5EEAD4]/40 text-[10.5px] font-medium text-[#F7F2EB]">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#5EEAD4]" />
-            <span>{t("shareCardStranger")}</span>
+          <div className="flex items-center justify-between pt-3 px-0.5 text-[11.5px] text-night-muted">
+            <span>Two strangers jamming together</span>
+            <div className="flex items-center gap-3">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-[#F5B769]" />
+                <span>{t("shareCardYou")}</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-[#5EEAD4]" />
+                <span>{t("shareCardStranger")}</span>
+              </span>
+            </div>
           </div>
         </div>
       </div>

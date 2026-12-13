@@ -626,7 +626,7 @@ export function ChatView({
             ) : (
               <Lock className="w-3.5 h-3.5 shrink-0" />
             )}
-            <span className="hidden lg:inline font-mono text-[11px] tracking-[0.02em]">
+            <span className="hidden lg:inline text-[12px] font-medium">
               {verifiedByUser ? t("verifiedShort") : t("e2eVerifiedShort")} ·
             </span>
             <span className="text-[12px] sm:text-[13px] leading-none tracking-[0.04em] sm:tracking-[0.12em]">
@@ -1153,39 +1153,47 @@ export function ChatView({
                 <span className="w-2.5 h-2.5 rounded-full bg-wax vesper-wax-glow shrink-0" />
               </div>
 
-              {/* Music Loom Tactile Mini-Card */}
+              {/* Music Loom Tactile Mini-Card (reflects live shared cells in real time) */}
               <div className="rounded-2xl bg-paper/55 border border-hairline p-3.5 flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink">
                     <Music2 className="w-3.5 h-3.5 text-wax" />
                     <span>{t("ritualMusicLoom")}</span>
                   </span>
-                  <div className="flex items-center gap-2 text-[10.5px] text-slate">
-                    <span className="inline-flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-wax" />
-                      <span>{t("shareCardYou")}</span>
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-verdigris" />
-                      <span>{t("shareCardStranger")}</span>
-                    </span>
-                  </div>
+                  <span className="text-[11px] text-slate tabular-nums">
+                    {musicPattern.cells.length > 0
+                      ? `${musicPattern.cells.length} notes · live`
+                      : "make a beat"}
+                  </span>
                 </div>
 
-                {/* 6 glowing tactile preview pebbles */}
+                {/* Live 6-segment activity strip showing You (amber) & Stranger (mint) presence */}
                 <div className="grid grid-cols-6 gap-1.5" aria-hidden="true">
-                  {[0, 1, 2, 3, 4, 5].map((i) => (
-                    <span
-                      key={i}
-                      className={`h-6 rounded-lg ${
-                        i === 0 || i === 4
-                          ? "bg-[#F5B769] shadow-[0_0_10px_rgba(245,183,105,0.4)]"
-                          : i === 2 || i === 5
-                            ? "bg-[#5EEAD4] shadow-[0_0_10px_rgba(94,234,212,0.4)]"
-                            : "bg-white/[0.06]"
-                      }`}
-                    />
-                  ))}
+                  {[0, 1, 2, 3, 4, 5].map((bucket) => {
+                    const hasCells = musicPattern.cells.length > 0;
+                    const bucketCells = musicPattern.cells.filter(
+                      (c) => Math.floor((c.col / 16) * 6) === bucket,
+                    );
+                    const hasPeer = bucketCells.some((c) => c.by === "stranger");
+                    const hasMe = bucketCells.some((c) => c.by === "me");
+                    const lit = hasCells
+                      ? hasPeer
+                        ? "bg-[#5EEAD4] shadow-[0_0_10px_rgba(94,234,212,0.45)]"
+                        : hasMe
+                          ? "bg-[#F5B769] shadow-[0_0_10px_rgba(245,183,105,0.45)]"
+                          : "bg-white/[0.05]"
+                      : bucket === 0 || bucket === 4
+                        ? "bg-[#F5B769]/35"
+                        : bucket === 2 || bucket === 5
+                          ? "bg-[#5EEAD4]/35"
+                          : "bg-white/[0.05]";
+                    return (
+                      <span
+                        key={bucket}
+                        className={`h-6 rounded-lg transition-all duration-200 ${lit}`}
+                      />
+                    );
+                  })}
                 </div>
 
                 <button

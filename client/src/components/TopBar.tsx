@@ -94,10 +94,11 @@ export function TopBar({
           <button
             type="button"
             onClick={onOpenSecurity}
-            className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-wax-soft border border-wax/25 hover:border-wax/55 text-ink text-[11.5px] sm:text-[12px] font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0"
+            title={t("securityButton")}
+            className="inline-flex items-center justify-center gap-1.5 w-7 h-7 sm:w-auto sm:h-auto sm:px-3.5 sm:py-1.5 rounded-full bg-wax-soft border border-wax/25 hover:border-wax/55 text-ink text-[12px] font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0"
           >
-            <ShieldCheck className="hidden sm:block w-3.5 h-3.5 text-wax shrink-0" />
-            <span className="max-w-[68px] sm:max-w-none truncate">{t("securityButton")}</span>
+            <ShieldCheck className="w-3.5 h-3.5 text-wax shrink-0" />
+            <span className="sr-only sm:not-sr-only">{t("securityButton")}</span>
           </button>
 
           <ThemeToggle />

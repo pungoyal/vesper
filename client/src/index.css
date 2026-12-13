@@ -238,6 +238,10 @@
   box-shadow: 0 10px 30px -8px var(--v-wax-glow);
 }
 
+.vesper-amber-cta:disabled {
+  box-shadow: none;
+}
+
 .vesper-wax-glow {
   box-shadow: 0 0 14px 2px var(--v-wax-glow);
 }

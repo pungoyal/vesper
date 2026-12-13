@@ -205,33 +205,33 @@ async function main() {
     assert.ok(((await atmoSwitchB.textContent()) ?? "").includes("Hidden"));
 
     // Open Security modal briefly on both desktop and mobile and verify layout & honest IP disclosure
-    await pageA.getByRole("button", { name: "Security" }).click();
+    await pageA.getByRole("button", { name: "Safe & Private" }).click();
     await pageA.getByText("Built to know nothing about you.").waitFor({ state: "visible" });
     await pageA.getByText("Honest IP disclosure:").waitFor({ state: "visible" });
     await assertResponsive(pageA, "desktop:security-modal", false);
     await pageA.getByRole("button", { name: "Got it" }).click();
 
-    await pageB.getByRole("button", { name: "Security" }).click();
+    await pageB.getByRole("button", { name: "Safe & Private" }).click();
     await pageB.getByText("Built to know nothing about you.").waitFor({ state: "visible" });
     await assertResponsive(pageB, "mobile:security-modal", true);
     await pageB.getByRole("button", { name: "Got it" }).click();
 
-    // Test asynchronous "Leave a Message" burn-after-reading dead-drop across Tab A & Tab B
+    // Test asynchronous "Leave a Message" burn-after-reading bottle exchange across Tab A & Tab B
     await pageA.getByRole("button", { name: /Leave a Message/i }).click();
     await pageA
       .getByLabel("Your anonymous note for a stranger")
       .fill("Hope tomorrow treats you kindly.");
     await assertBeforeUnloadGuard(pageA);
-    await pageA.getByRole("button", { name: "Seal & Exchange" }).click();
-    await pageA.getByText(/Your note is sealed in RAM/).waitFor({ state: "visible" });
+    await pageA.getByRole("button", { name: "Seal & Swap Bottle" }).click();
+    await pageA.getByText(/Your bottle is sealed and adrift/).waitFor({ state: "visible" });
 
     await pageB.getByRole("button", { name: /Leave a Message/i }).click();
     await pageB
       .getByLabel("Your anonymous note for a stranger")
       .fill("Reading this at midnight, thank you.");
-    await pageB.getByRole("button", { name: "Seal & Exchange" }).click();
+    await pageB.getByRole("button", { name: "Seal & Swap Bottle" }).click();
     await pageB.getByText("Hope tomorrow treats you kindly.").waitFor({ state: "visible" });
-    await pageB.getByText(/Burned from vault/).waitFor({ state: "visible" });
+    await pageB.getByText(/Opened once · Dissolved/).waitFor({ state: "visible" });
     await assertResponsive(pageB, "mobile:notes", true);
 
     // Share revealed Dead-Drop Note as a local PNG screenshot card on mobile
@@ -253,7 +253,7 @@ async function main() {
     await pageB.getByRole("button", { name: "Close share modal" }).click();
 
     // Tab A draws Tab B's note (and never its own); revealed burned note is guarded against accidental refresh
-    await pageA.getByRole("button", { name: /Read a stranger's note/i }).click();
+    await pageA.getByRole("button", { name: /Open a Stranger's Bottle/i }).click();
     await pageA.getByText("Reading this at midnight, thank you.").waitFor({ state: "visible" });
     await assertBeforeUnloadGuard(pageA);
     await pageA.getByText("Reading this at midnight, thank you.").waitFor({ state: "visible" });
@@ -262,17 +262,17 @@ async function main() {
     await pageA.getByRole("button", { name: /Back/i }).click();
     await pageB.getByRole("button", { name: /Back/i }).click();
 
-    // Test 1-click Homepage Async Ritual spotlight: Dead-Drop mode -> Blind Reveal -> secret pick -> instant reveal!
-    await pageA.getByRole("button", { name: "Dead-Drop", exact: true }).click();
+    // Test 1-click Homepage Async Ritual spotlight: For Later mode -> Blind Reveal -> secret pick -> instant reveal!
+    await pageA.getByRole("button", { name: "For Later", exact: true }).click();
     await pageA.getByRole("tab", { name: "Blind Reveal" }).click();
-    await pageA.getByRole("button", { name: "Blind Reveal · Dead-Drop" }).click();
+    await pageA.getByRole("button", { name: "Blind Reveal · For Later" }).click();
     await pageA.getByRole("button", { name: "A", exact: true }).click();
-    await pageA.getByRole("button", { name: "Seal & Exchange" }).click();
-    await pageA.getByText(/Your note is sealed in RAM/).waitFor({ state: "visible" });
+    await pageA.getByRole("button", { name: "Seal & Swap Bottle" }).click();
+    await pageA.getByText(/Your bottle is sealed and adrift/).waitFor({ state: "visible" });
     await pageA.getByRole("button", { name: /Back/i }).click();
 
     await pageB.getByRole("button", { name: /Leave a Message/i }).click();
-    await pageB.getByRole("button", { name: /Read a stranger's note/i }).click();
+    await pageB.getByRole("button", { name: /Open a Stranger's Bottle/i }).click();
     await pageB.getByText("Stranger locked in").waitFor({ state: "visible" });
     await pageB.getByText("Know the exact date you will die").click();
     await pageB.getByText("Same wavelength").waitFor({ state: "visible" });
@@ -285,19 +285,19 @@ async function main() {
       `Expected 0 WebSockets after Notes & Async Rituals flow, saw ${landingWebSockets}`,
     );
 
-    // Verify Waiting Lounge has a direct "Leave a Message" CTA that transitions cleanly to Dead-Drop
-    await pageA.getByRole("button", { name: "Live P2P", exact: true }).click();
+    // Verify Waiting Lounge has a direct "Leave a Message" CTA that transitions cleanly to Bottle Post
+    await pageA.getByRole("button", { name: "Live Room", exact: true }).click();
     await pageA.getByRole("tab", { name: "Question Deck" }).click();
     await pageA.getByRole("button", { name: "Starting with Question Deck" }).click();
     await pageA.getByText("Finding someone awake right now…").waitFor({ state: "visible" });
     await pageA.getByText("Starting with Question Deck").waitFor({ state: "visible" });
     await assertResponsive(pageA, "desktop:searching", false);
     await pageA.getByRole("button", { name: /Leave a Message/i }).click();
-    await pageA.getByRole("button", { name: "Seal & Exchange" }).waitFor({ state: "visible" });
+    await pageA.getByRole("button", { name: "Seal & Swap Bottle" }).waitFor({ state: "visible" });
     await pageA.getByRole("button", { name: /Back/i }).click();
 
-    // Now start matching on Tab A directly from Homepage with Live P2P Question Deck ritual queued!
-    await pageA.getByRole("button", { name: "Live P2P", exact: true }).click();
+    // Now start matching on Tab A directly from Homepage with Live Room Question Deck ritual queued!
+    await pageA.getByRole("button", { name: "Live Room", exact: true }).click();
     await pageA.getByRole("tab", { name: "Question Deck" }).click();
     await pageA.getByRole("button", { name: "Starting with Question Deck" }).click();
     await pageA.getByText("Finding someone awake right now…").waitFor({ state: "visible" });

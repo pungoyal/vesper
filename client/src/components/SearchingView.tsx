@@ -365,9 +365,9 @@ export function SearchingView({
           {/* Right Column: Cozy Companion Card (Passing Bottle + Warm-up Pebbles) */}
           <section className="lg:col-span-7 rounded-3xl vesper-card p-5 sm:p-7 flex flex-col gap-6">
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-hairline">
-              <h2 className="font-serif text-[22px] text-ink">{t("deadDropTag")}</h2>
-              <span className="font-mono text-[10.5px] uppercase tracking-[0.09em] text-muted">
-                {t("securityColNotesShort")}
+              <h2 className="font-serif text-[23px] leading-tight text-ink">While you wait</h2>
+              <span className="px-2.5 py-0.5 rounded-full bg-wax-soft border border-wax/25 text-[11px] font-medium text-wax">
+                {t("deadDropTag")}
               </span>
             </div>
 
@@ -577,13 +577,13 @@ export function SearchingView({
                 </div>
               </div>
             ) : (
-              <div className="rounded-xl bg-linen-subtle/75 border border-hairline p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="rounded-2xl bg-paper/50 border border-hairline p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="flex flex-col gap-1.5">
-                  <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] text-wax">
+                  <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-wax">
                     <span className="w-1.5 h-1.5 rounded-full bg-wax" />
                     <span>{notesWaiting ? t("notesWaitingTitle") : t("notesBadgeShort")}</span>
                   </span>
-                  <p className="font-serif text-[20px] leading-snug text-ink">
+                  <p className="font-serif text-[21px] leading-snug text-ink">
                     {bridgeEmpty ? t("notesQuietTitle") : t("notesPlaceholderTitle")}
                   </p>
                   <p className="text-[13px] leading-relaxed text-slate max-w-md">
@@ -596,7 +596,7 @@ export function SearchingView({
                     type="button"
                     disabled={drawingNote}
                     onClick={() => void handleDrawWhileWaiting()}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-linen border border-wax/45 hover:bg-wax hover:text-wax-ink text-wax text-[13px] font-medium transition-all cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-wax-soft border border-wax/40 hover:bg-wax hover:text-wax-ink text-wax text-[13px] font-medium transition-all cursor-pointer disabled:opacity-50"
                   >
                     <Feather className="w-3.5 h-3.5" />
                     <span>{t("notesReadStranger")}</span>
@@ -665,8 +665,9 @@ export function SearchingView({
 
               <div className="rounded-2xl bg-night-inlay/80 text-night-ink border border-white/10 p-4 sm:p-5 flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-wax">
-                    {t("ritualQuestionDeck")}
+                  <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-wax">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>{t("ritualQuestionDeck")}</span>
                   </span>
                   <button
                     type="button"

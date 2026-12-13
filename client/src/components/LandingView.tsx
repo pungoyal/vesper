@@ -273,7 +273,7 @@ export function LandingView({
     {
       id: "music",
       label: t("ritualMusicLoom"),
-      caption: t("ritualEncryptedHint"),
+      caption: "Weave a cozy melody together — every note locks in harmony.",
       Icon: Music2,
     },
     {
@@ -433,8 +433,8 @@ export function LandingView({
             </button>
           </div>
 
-          {/* Transparent "Shown to Stranger" Real Sliding Switch */}
-          <div className="flex flex-wrap items-center justify-center gap-2.5">
+          {/* Transparent "Shown to Stranger" Real Sliding Switch (never truncates on 375px mobile) */}
+          <div className="flex flex-wrap items-center justify-center gap-2.5 w-full max-w-md sm:max-w-none">
             <button
               type="button"
               role="switch"
@@ -442,13 +442,15 @@ export function LandingView({
               aria-label={t("prefAtmosphereAria")}
               onClick={onToggleShareAtmosphere}
               title={t("prefAtmosphereTitle")}
-              className="inline-flex items-center gap-2 sm:gap-3 px-3.5 sm:px-4 py-2 rounded-full vesper-card hover:border-wax/45 text-[11.5px] sm:text-[12.5px] transition-colors cursor-pointer max-w-full"
+              className="inline-flex items-center justify-between sm:justify-center gap-3 px-4 py-2.5 sm:py-2 rounded-2xl sm:rounded-full vesper-card hover:border-wax/45 text-[12.5px] transition-colors cursor-pointer w-full sm:w-auto"
             >
-              <span className="text-muted shrink-0">Shown to stranger:</span>
-              <span
-                className={`truncate font-medium ${shareAtmosphere ? "text-ink" : "text-slate"}`}
-              >
-                {shareAtmosphere ? exactAtmospherePreview : "Hidden"}
+              <span className="flex flex-col sm:flex-row sm:items-center sm:gap-2 text-start">
+                <span className="text-[11px] sm:text-[12.5px] text-muted">
+                  Shown to stranger<span className="hidden sm:inline">:</span>
+                </span>
+                <span className={`font-medium ${shareAtmosphere ? "text-ink" : "text-slate"}`}>
+                  {shareAtmosphere ? exactAtmospherePreview : "Hidden — nothing shared"}
+                </span>
               </span>
               <span
                 aria-hidden="true"
@@ -882,27 +884,22 @@ export function LandingView({
                 </h2>
               </div>
 
-              <div className="flex items-center gap-1.5 self-start sm:self-center">
-                <button
-                  type="button"
-                  onClick={() => onOpenNotes(bottleDraft.trim() || undefined)}
-                  className="px-3 py-1 rounded-full bg-wax-soft border border-wax/35 text-[12px] text-wax font-medium cursor-pointer"
-                >
-                  {t("notesTabNote")}
-                </button>
+              <div className="flex items-center gap-1.5 self-start sm:self-center shrink-0">
                 <button
                   type="button"
                   onClick={() => onStartWithRitual("music", "async")}
-                  className="px-3 py-1 rounded-full bg-paper/55 border border-hairline hover:border-wax/45 text-[12px] text-slate hover:text-ink cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-paper/55 border border-hairline hover:border-wax/45 text-[12px] text-slate hover:text-ink transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  {t("ritualMusicLoom")}
+                  <Music2 className="w-3 h-3 text-wax shrink-0" />
+                  <span>{t("ritualMusicLoom")}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onStartWithRitual("canvas", "async")}
-                  className="px-3 py-1 rounded-full bg-paper/55 border border-hairline hover:border-wax/45 text-[12px] text-slate hover:text-ink cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-paper/55 border border-hairline hover:border-wax/45 text-[12px] text-slate hover:text-ink transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  {t("ritualSharedCanvas")}
+                  <Palette className="w-3 h-3 text-verdigris shrink-0" />
+                  <span>{t("ritualSharedCanvas")}</span>
                 </button>
               </div>
             </div>
@@ -927,7 +924,7 @@ export function LandingView({
                 className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-wax hover:bg-wax-hover text-wax-ink text-[13.5px] font-medium transition-all active:scale-95 cursor-pointer vesper-amber-cta shrink-0"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>Send into the Night</span>
+                <span>Seal &amp; Send Bottle</span>
               </button>
             </div>
           </form>

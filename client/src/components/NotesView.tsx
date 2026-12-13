@@ -217,6 +217,26 @@ export function NotesView({
     };
   }, [ambient, soundEnabled]);
 
+  // Warn before accidental refresh/close while drafting an async ritual or viewing a burned note.
+  const hasUnsavedOrRevealed =
+    revealed !== null ||
+    draft.trim().length > 0 ||
+    dilemmaPick !== null ||
+    storyWords.trim().length > 0 ||
+    sketchStrokes.length > 0;
+
+  useEffect(() => {
+    if (!hasUnsavedOrRevealed) return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, [hasUnsavedOrRevealed]);
+
   useEffect(() => {
     if (window.matchMedia("(pointer: fine)").matches && (tab === "note" || tab === "question")) {
       textareaRef.current?.focus();

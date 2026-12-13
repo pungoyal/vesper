@@ -1092,6 +1092,9 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
         wsRef.current = null;
       }
       if (unmountedRef.current || suppressReconnectRef.current) return;
+      if (phaseRef.current === "waiting") {
+        pendingJoinRef.current = true;
+      }
       setPoolReachable(false);
       const delay = Math.min(8000, 600 * 1.6 ** reconnectAttemptRef.current++);
       reconnectTimerRef.current = window.setTimeout(() => {
@@ -1106,11 +1109,25 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
 
   ensureSignalingRef.current = ensureSignalingConnected;
 
+  // Warn before accidental refresh or tab close while actively chatting.
+  // Teardown lives in `pagehide` so canceling the prompt never kills the live DataChannel.
+  useEffect(() => {
+    if (phase !== "connected") return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, [phase]);
+
   // Keep Landing strictly WebSocket-free; only register cleanup handlers on mount.
   useEffect(() => {
     unmountedRef.current = false;
 
-    const handleBeforeUnload = () => {
+    const handlePageHide = () => {
       try {
         if (dcRef.current?.readyState === "open") {
           dcRef.current.close();
@@ -1120,11 +1137,11 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
         // ignore
       }
     };
-    window.addEventListener("beforeunload", handleBeforeUnload);
+    window.addEventListener("pagehide", handlePageHide);
 
     return () => {
       unmountedRef.current = true;
-      window.removeEventListener("beforeunload", handleBeforeUnload);
+      window.removeEventListener("pagehide", handlePageHide);
       if (reconnectTimerRef.current !== null) {
         window.clearTimeout(reconnectTimerRef.current);
       }

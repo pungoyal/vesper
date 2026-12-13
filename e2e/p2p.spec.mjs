@@ -62,6 +62,18 @@ async function assertResponsive(page, label, isMobile) {
   assert.deepEqual(issues, [], `Responsive check failed at ${label}: ${issues.join("; ")}`);
 }
 
+async function assertBeforeUnloadGuard(page) {
+  const [dialogType] = await Promise.all([
+    page.waitForEvent("dialog", { timeout: 5000 }).then(async (dialog) => {
+      const type = dialog.type();
+      await dialog.dismiss();
+      return type;
+    }),
+    page.evaluate(() => window.location.reload()),
+  ]);
+  assert.equal(dialogType, "beforeunload");
+}
+
 async function main() {
   const port = await getFreePort();
   const baseUrl = `http://127.0.0.1:${port}`;
@@ -191,6 +203,7 @@ async function main() {
     await pageA
       .getByLabel("Your anonymous note for a stranger")
       .fill("Hope tomorrow treats you kindly.");
+    await assertBeforeUnloadGuard(pageA);
     await pageA.getByRole("button", { name: "Seal & Exchange" }).click();
     await pageA.getByText(/Your note is sealed in RAM/).waitFor({ state: "visible" });
 
@@ -221,8 +234,10 @@ async function main() {
     await assertResponsive(pageB, "mobile:share-note-modal", true);
     await pageB.getByRole("button", { name: "Close share modal" }).click();
 
-    // Tab A draws Tab B's note (and never its own)
+    // Tab A draws Tab B's note (and never its own); revealed burned note is guarded against accidental refresh
     await pageA.getByRole("button", { name: /Read a stranger's note/i }).click();
+    await pageA.getByText("Reading this at midnight, thank you.").waitFor({ state: "visible" });
+    await assertBeforeUnloadGuard(pageA);
     await pageA.getByText("Reading this at midnight, thank you.").waitFor({ state: "visible" });
 
     // Return both tabs to Landing; still ZERO WebSockets opened!
@@ -442,6 +457,14 @@ async function main() {
     await pageB.locator("[role='dialog'] img").waitFor({ state: "visible", timeout: 5000 });
     await assertResponsive(pageB, "mobile:share-chat-modal", true);
     await pageB.getByRole("button", { name: "Close share modal" }).click();
+
+    // Verify accidental refresh triggers native beforeunload guard and canceling keeps the live P2P session intact
+    await assertBeforeUnloadGuard(pageA);
+    await composerA.fill("Still here after canceling refresh.");
+    await composerA.press("Enter");
+    await pageB
+      .getByText("Still here after canceling refresh.")
+      .waitFor({ state: "visible", timeout: 5000 });
 
     // Inspect Cryptographic Inspector on mobile Tab B (incl. Privacy Veil parity) and desktop Tab A
     await pageB.getByRole("button", { name: "Inspect end-to-end encryption details" }).click();

@@ -240,6 +240,7 @@ const dict: Translations = {
   ritualBlindReveal: "เลือกในความมืด",
   ritualThreeWordStory: "เรื่องเล่า 3 คำ",
   ritualSharedCanvas: "ผืนผ้าใบร่วมกัน",
+  ritualMusicLoom: "กี่ทอเสียงดนตรี",
   ritualAmbientRoom: "ห้องบรรยากาศ",
   ritualEncryptedHint: "เข้ารหัส P2P E2E 100% · เซิร์ฟเวอร์มองไม่เห็นเลย",
   ritualEmptyQuestion: "สุ่มคำถาม",

@@ -245,6 +245,7 @@ const dict: Translations = {
   ritualBlindReveal: "Выбор вслепую",
   ritualThreeWordStory: "История по 3 слова",
   ritualSharedCanvas: "Общий холст",
+  ritualMusicLoom: "Музыкальный ткач",
   ritualAmbientRoom: "Атмосферная комната",
   ritualEncryptedHint: "100% сквозной P2P · Сервер ничего не видит",
   ritualEmptyQuestion: "Вытянуть вопрос",

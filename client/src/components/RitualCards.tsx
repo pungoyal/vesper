@@ -1,5 +1,23 @@
-import { ArrowUp, Check, EyeOff, Lock, Palette, RefreshCw, Sparkles } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import {
+  ArrowUp,
+  Check,
+  EyeOff,
+  Lock,
+  Music2,
+  Palette,
+  Pause,
+  Play,
+  RefreshCw,
+  Sparkles,
+} from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  MUSIC_ROWS,
+  MUSIC_SCALE_INFO,
+  MUSIC_STEPS,
+  MUSIC_VOICE_LABELS,
+  musicEngine,
+} from "../audio/musicEngine";
 import { useI18n } from "../i18n";
 import { renderNocturnalCanvas } from "../rituals/canvasEngine";
 import {
@@ -354,6 +372,120 @@ export function ArtworkCard({ item }: ArtworkCardProps) {
           height={600}
           className="w-full h-auto rounded-xl block"
         />
+      </div>
+    </article>
+  );
+}
+
+interface MusicCardProps {
+  item: Extract<RitualItem, { kind: "music" }>;
+}
+
+export function MusicCard({ item }: MusicCardProps) {
+  const { t } = useI18n();
+  const ownerId = useId();
+  const [playing, setPlaying] = useState(false);
+  const [playhead, setPlayhead] = useState(-1);
+
+  const cellMap = useMemo(() => {
+    const map = new Map<string, "me" | "stranger">();
+    for (const c of item.cells) {
+      map.set(`${c.row}:${c.col}`, c.by);
+    }
+    return map;
+  }, [item.cells]);
+
+  // Stop playback cleanly if the underlying item changes (e.g., new burned Dead-Drop melody) or on unmount
+  useEffect(() => {
+    void item;
+    musicEngine.stop(ownerId);
+    setPlaying(false);
+    setPlayhead(-1);
+    return () => {
+      musicEngine.stop(ownerId);
+    };
+  }, [item, ownerId]);
+
+  const togglePlay = () => {
+    if (playing) {
+      musicEngine.stop(ownerId);
+      return;
+    }
+    setPlaying(true);
+    musicEngine.start(
+      ownerId,
+      { scale: item.scale, voice: item.voice, bpm: item.bpm, cells: item.cells },
+      (step) => setPlayhead(step),
+      () => {
+        setPlaying(false);
+        setPlayhead(-1);
+      },
+    );
+  };
+
+  return (
+    <article className="w-full my-4 rounded-2xl vesper-card overflow-hidden animate-msg-in">
+      <div className="px-4 sm:px-5 py-3 flex items-center justify-between gap-2 border-b border-hairline">
+        <div className="flex items-center gap-2 min-w-0">
+          <Music2 className="w-3.5 h-3.5 text-wax shrink-0" />
+          <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-wax shrink-0">
+            {t("ritualMusicLoom")}
+          </span>
+          <span dir="auto" className="text-[12.5px] font-medium text-ink truncate">
+            · {item.title}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={togglePlay}
+          aria-pressed={playing}
+          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-mono text-[11px] transition-colors cursor-pointer shrink-0 ${
+            playing
+              ? "bg-verdigris text-verdigris-ink font-medium"
+              : "bg-wax hover:bg-wax-hover text-wax-ink font-medium"
+          }`}
+        >
+          {playing ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+          <span>{playing ? "Stop" : "Play"}</span>
+        </button>
+      </div>
+
+      <div className="p-3 sm:p-4 bg-[#0B0D14] flex flex-col gap-2" dir="ltr">
+        <div className="flex flex-col gap-1">
+          {Array.from({ length: MUSIC_ROWS }).map((_, r) => (
+            <div key={r} className="grid grid-cols-16 gap-1">
+              {Array.from({ length: MUSIC_STEPS }).map((__, c) => {
+                const owner = cellMap.get(`${r}:${c}`);
+                const active = owner !== undefined;
+                const isHead = playing && playhead === c;
+                return (
+                  <span
+                    key={c}
+                    className={`h-2.5 sm:h-3 rounded-[3px] transition-all duration-100 ${
+                      active
+                        ? owner === "stranger"
+                          ? `bg-[#34D399] ${isHead ? "scale-110 shadow-[0_0_10px_#34D399]" : ""}`
+                          : `bg-[#E6A960] ${isHead ? "scale-110 shadow-[0_0_10px_#E6A960]" : ""}`
+                        : isHead
+                          ? "bg-white/20"
+                          : c % 4 === 0
+                            ? "bg-white/10"
+                            : "bg-white/[0.04]"
+                    }`}
+                  />
+                );
+              })}
+            </div>
+          ))}
+        </div>
+
+        <div className="flex items-center justify-between pt-1 font-mono text-[10px] text-[#9AA2BA]">
+          <span>
+            {MUSIC_SCALE_INFO[item.scale].label} · {MUSIC_VOICE_LABELS[item.voice]}
+          </span>
+          <span className="tabular-nums">{item.bpm} BPM</span>
+        </div>
       </div>
     </article>
   );

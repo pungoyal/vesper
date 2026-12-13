@@ -244,6 +244,7 @@ const dict: Translations = {
   ritualBlindReveal: "Gizli Seçim",
   ritualThreeWordStory: "3 Kelimelik Öykü",
   ritualSharedCanvas: "Ortak Tuval",
+  ritualMusicLoom: "Müzik Tezgahı",
   ritualAmbientRoom: "Ortam Odası",
   ritualEncryptedHint: "%100 uçtan uca şifreli P2P · Sıfır sunucu görünürlüğü",
   ritualEmptyQuestion: "Bir soru çek",

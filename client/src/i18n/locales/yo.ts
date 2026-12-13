@@ -243,6 +243,7 @@ const dict: Translations = {
   ritualBlindReveal: "Ìṣípayá Nínú Òkùnkùn",
   ritualThreeWordStory: "Ìtàn Ọ̀rọ̀ 3",
   ritualSharedCanvas: "Pátákó Àwòrán Àjọpín",
+  ritualMusicLoom: "Ọ̀fì Orin",
   ritualAmbientRoom: "Yàrá Ìròyìn Ohùn",
   ritualEncryptedHint: "100% E2E P2P tí a fipamọ́ · Sáfà kò rí ohunkóhun",
   ritualEmptyQuestion: "Fa ìbéèrè kan",

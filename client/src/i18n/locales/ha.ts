@@ -243,6 +243,7 @@ const dict: Translations = {
   ritualBlindReveal: "Bayyanawa a Duhu",
   ritualThreeWordStory: "Labarin Kalmomi 3",
   ritualSharedCanvas: "Allon Zane na Tarayya",
+  ritualMusicLoom: "Saƙar Kiɗa",
   ritualAmbientRoom: "Ɗakin Yanayi",
   ritualEncryptedHint: "100% E2E P2P mai ɓoyewa · Babu ganin uwar garke",
   ritualEmptyQuestion: "Ɗauki tambaya",

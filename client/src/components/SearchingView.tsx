@@ -27,6 +27,7 @@ import {
   type RitualPreset,
 } from "../rituals/types";
 import type { AsyncSketchStroke, NoteAmbientScene, NoteRitualPayload } from "./NotesView";
+import { MusicCard } from "./RitualCards";
 import { TopBar } from "./TopBar";
 
 interface SearchingViewProps {
@@ -43,6 +44,7 @@ interface SearchingViewProps {
   onOpenSecurity: () => void;
   onSelectPendingRitual: (preset: RitualPreset) => void;
   onClearPendingRitual: () => void;
+  onLeaveMessage: () => void;
   onCancel: () => void;
 }
 
@@ -123,6 +125,7 @@ export function SearchingView({
   onOpenSecurity,
   onSelectPendingRitual,
   onClearPendingRitual,
+  onLeaveMessage,
   onCancel,
 }: SearchingViewProps) {
   const { locale, meta, t } = useI18n();
@@ -152,9 +155,11 @@ export function SearchingView({
           ? t("ritualThreeWordStory")
           : pendingRitual === "canvas"
             ? t("ritualSharedCanvas")
-            : pendingRitual === "ambient"
-              ? t("ritualAmbientRoom")
-              : null;
+            : pendingRitual === "music"
+              ? t("ritualMusicLoom")
+              : pendingRitual === "ambient"
+                ? t("ritualAmbientRoom")
+                : null;
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -326,16 +331,29 @@ export function SearchingView({
               <p className="font-mono text-[11px] text-slate mb-5 max-w-sm">{t(statusNote)}</p>
             )}
 
-            <button
-              type="button"
-              onClick={onCancel}
-              className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-linen border border-hairline-strong hover:border-ink/40 text-slate hover:text-ink transition-all duration-200 active:scale-95 cursor-pointer"
-            >
-              <span className="text-[14px]">{t("cancelButton")}</span>
-              <kbd className="px-1.5 py-0.5 rounded bg-linen-subtle text-muted font-mono text-[11px] border border-hairline">
-                Esc
-              </kbd>
-            </button>
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5">
+              {phase === "waiting" && (
+                <button
+                  type="button"
+                  onClick={onLeaveMessage}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-wax hover:bg-wax-hover text-wax-ink text-[13.5px] font-medium transition-all duration-200 active:scale-95 cursor-pointer"
+                >
+                  <Feather className="w-3.5 h-3.5 shrink-0" />
+                  <span>{t("ctaLeaveMessage")}</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={onCancel}
+                className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-linen border border-hairline-strong hover:border-ink/40 text-slate hover:text-ink transition-all duration-200 active:scale-95 cursor-pointer"
+              >
+                <span className="text-[14px]">{t("cancelButton")}</span>
+                <kbd className="px-1.5 py-0.5 rounded bg-linen-subtle text-muted font-mono text-[11px] border border-hairline">
+                  Esc
+                </kbd>
+              </button>
+            </div>
           </div>
 
           {/* Right Column: Live <-> Async Bridge (Never a Dead Waiting Screen) */}
@@ -491,6 +509,27 @@ export function SearchingView({
                   </div>
                 )}
 
+                {/* Music Loom Melody */}
+                {bridgeNote.ritual?.kind === "music" && (
+                  <MusicCard
+                    item={{
+                      kind: "music",
+                      id: "bridge-music",
+                      title: bridgeNote.ritual.title,
+                      scale: bridgeNote.ritual.scale,
+                      voice: bridgeNote.ritual.voice,
+                      bpm: bridgeNote.ritual.bpm,
+                      cells: bridgeNote.ritual.cells.map(([row, col]) => ({
+                        row,
+                        col,
+                        by: "stranger",
+                      })),
+                      by: "stranger",
+                      timestamp: Date.now(),
+                    }}
+                  />
+                )}
+
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-hairline">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-[10.5px] text-verdigris">
@@ -546,15 +585,17 @@ export function SearchingView({
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  disabled={drawingNote}
-                  onClick={() => void handleDrawWhileWaiting()}
-                  className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-linen border border-wax/45 hover:bg-wax hover:text-wax-ink text-wax text-[13px] font-medium transition-all cursor-pointer disabled:opacity-50"
-                >
-                  <Feather className="w-3.5 h-3.5" />
-                  <span>{t("notesReadStranger")}</span>
-                </button>
+                <div className="shrink-0 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={drawingNote}
+                    onClick={() => void handleDrawWhileWaiting()}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-linen border border-wax/45 hover:bg-wax hover:text-wax-ink text-wax text-[13px] font-medium transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    <Feather className="w-3.5 h-3.5" />
+                    <span>{t("notesReadStranger")}</span>
+                  </button>
+                </div>
               </div>
             )}
 

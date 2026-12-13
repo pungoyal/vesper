@@ -244,6 +244,7 @@ const dict: Translations = {
   ritualBlindReveal: "Slepé odhalenie",
   ritualThreeWordStory: "Príbeh po 3 slovách",
   ritualSharedCanvas: "Spoločné plátno",
+  ritualMusicLoom: "Hudobný stav",
   ritualAmbientRoom: "Atmosférická izba",
   ritualEncryptedHint: "100 % E2E šifrované P2P · Nulová viditeľnosť servera",
   ritualEmptyQuestion: "Vytiahni otázku",

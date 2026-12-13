@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { chimes } from "../audio/chimes";
+import { musicEngine } from "../audio/musicEngine";
 import { soundscape } from "../audio/soundscape";
 import { E2ESession, type KeyExchangePayload } from "../crypto/e2ee";
 import type { TranslationKey } from "../i18n/en";
@@ -8,6 +9,7 @@ import {
   type AmbientScene,
   type CanvasInkColor,
   type CanvasStroke,
+  type MusicPattern,
   type RitualEvent,
   sanitizeRitualEvent,
 } from "../rituals/types";
@@ -65,6 +67,13 @@ export interface VesperSessionOptions {
   locale: LocaleCode;
 }
 
+const DEFAULT_MUSIC_PATTERN: MusicPattern = {
+  scale: "pentatonic",
+  voice: "rhodes",
+  bpm: 84,
+  cells: [],
+};
+
 export interface UseVesperSessionResult {
   phase: SessionPhase;
   matchingCount: number;
@@ -81,6 +90,8 @@ export interface UseVesperSessionResult {
   canvasPromptIdx: number;
   remoteCursor: RemoteCursorState | null;
   peerCanvasActive: boolean;
+  musicPattern: MusicPattern;
+  peerMusicActive: boolean;
   ambientScene: AmbientScene;
   lastChime: ChimePulse | null;
   setVerifiedByUser: (v: boolean) => void;
@@ -110,6 +121,8 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
   const [canvasPromptIdx, setCanvasPromptIdx] = useState<number>(0);
   const [remoteCursor, setRemoteCursor] = useState<RemoteCursorState | null>(null);
   const [peerCanvasActive, setPeerCanvasActive] = useState<boolean>(false);
+  const [musicPattern, setMusicPattern] = useState<MusicPattern>(DEFAULT_MUSIC_PATTERN);
+  const [peerMusicActive, setPeerMusicActive] = useState<boolean>(false);
   const [ambientScene, setAmbientScene] = useState<AmbientScene>("off");
   const [lastChime, setLastChime] = useState<ChimePulse | null>(null);
   const [telemetry, setTelemetry] = useState<ConnectionTelemetry>({
@@ -177,6 +190,8 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
   const chimeCounterRef = useRef<number>(0);
   const canvasStrokesRef = useRef<CanvasStroke[]>([]);
   canvasStrokesRef.current = canvasStrokes;
+  const musicPatternRef = useRef<MusicPattern>(DEFAULT_MUSIC_PATTERN);
+  musicPatternRef.current = musicPattern;
 
   // Keep procedural Web Audio soundscape synchronized ONLY while connected so Landing/Searching previews stay intact
   useEffect(() => {
@@ -307,13 +322,17 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
   const resetRitualsState = useCallback(() => {
     if (phaseRef.current === "connected") {
       soundscape.stop();
+      musicEngine.stop();
     }
     ritualCounterRef.current = 0;
     canvasStrokesRef.current = [];
+    musicPatternRef.current = DEFAULT_MUSIC_PATTERN;
     setCanvasStrokes([]);
     setCanvasPromptIdx(0);
     setRemoteCursor(null);
     setPeerCanvasActive(false);
+    setMusicPattern(DEFAULT_MUSIC_PATTERN);
+    setPeerMusicActive(false);
     setAmbientScene("off");
     setLastChime(null);
   }, []);
@@ -529,6 +548,85 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
         if (soundRef.current) soundscape.playChime(event.note);
         break;
       }
+
+      case "music_open": {
+        if (origin === "stranger") setPeerMusicActive(true);
+        break;
+      }
+
+      case "music_toggle": {
+        if (origin === "stranger") setPeerMusicActive(true);
+        const prev = musicPatternRef.current;
+        const filtered = prev.cells.filter((c) => !(c.row === event.row && c.col === event.col));
+        const next: MusicPattern = {
+          ...prev,
+          cells: event.on
+            ? [...filtered, { row: event.row, col: event.col, by: origin }]
+            : filtered,
+        };
+        musicPatternRef.current = next;
+        setMusicPattern(next);
+        break;
+      }
+
+      case "music_meta": {
+        if (origin === "stranger") setPeerMusicActive(true);
+        const next: MusicPattern = {
+          ...musicPatternRef.current,
+          scale: event.scale,
+          voice: event.voice,
+          bpm: event.bpm,
+        };
+        musicPatternRef.current = next;
+        setMusicPattern(next);
+        break;
+      }
+
+      case "music_seed": {
+        if (origin === "stranger") setPeerMusicActive(true);
+        const next: MusicPattern = {
+          scale: event.scale,
+          voice: event.voice,
+          bpm: event.bpm,
+          cells: event.cells.map(([row, col]) => ({ row, col, by: origin })),
+        };
+        musicPatternRef.current = next;
+        setMusicPattern(next);
+        break;
+      }
+
+      case "music_clear": {
+        const next: MusicPattern = { ...musicPatternRef.current, cells: [] };
+        musicPatternRef.current = next;
+        setMusicPattern(next);
+        break;
+      }
+
+      case "music_drop": {
+        const current = musicPatternRef.current;
+        if (current.cells.length === 0) break;
+        const snapshotCells = current.cells.map((c) => ({ ...c }));
+        setTimeline((prev) => {
+          if (prev.some((i) => i.id === event.id)) return prev;
+          const next: TimelineItem[] = [
+            ...prev,
+            {
+              kind: "music",
+              id: event.id,
+              title: event.title,
+              scale: current.scale,
+              voice: current.voice,
+              bpm: current.bpm,
+              cells: snapshotCells,
+              by: origin,
+              timestamp: now,
+            },
+          ];
+          return next.length > MAX_MESSAGES_IN_RAM ? next.slice(-MAX_MESSAGES_IN_RAM) : next;
+        });
+        if (origin === "stranger" && soundRef.current) chimes.playIncoming();
+        break;
+      }
     }
   }, []);
 
@@ -580,6 +678,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
     setStrangerTyping(false);
     if (phaseRef.current === "connected") {
       soundscape.stop();
+      musicEngine.stop();
     }
   }, [clearTimers]);
 
@@ -1314,6 +1413,8 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
     canvasPromptIdx,
     remoteCursor,
     peerCanvasActive,
+    musicPattern,
+    peerMusicActive,
     ambientScene,
     lastChime,
     setVerifiedByUser,

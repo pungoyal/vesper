@@ -21,11 +21,11 @@ export const en = {
   languageMatchHint: "Matching prefers your selected language",
 
   // LandingView
-  landingBadge: "A NOCTURNAL RITUAL SALON FOR TWO",
-  landingTitleBefore: "Sit across from a stranger, ",
-  landingTitleAccent: "then let the night erase it.",
+  landingBadge: "DIRECT P2P · END-TO-END ENCRYPTED · ZERO LOGS",
+  landingTitleBefore: "Meet a stranger in private, ",
+  landingTitleAccent: "create something together.",
   landingSubtitle:
-    "Draw constellations, play blind dilemmas, co-write surreal stories, or share midnight rain — direct browser-to-browser, or sealed in RAM for whoever wanders in next.",
+    "Talk directly browser-to-browser with zero accounts or logs. Make music, draw, or play live rituals together — or seal something behind for a future stranger to find.",
   ctaMeetStranger: "Meet a Stranger",
   ctaMeetSub: "Live 1-on-1 E2E P2P text chat",
   ctaLeaveMessage: "Leave a Message",
@@ -241,6 +241,7 @@ export const en = {
   ritualBlindReveal: "Blind Reveal",
   ritualThreeWordStory: "3-Word Story",
   ritualSharedCanvas: "Shared Canvas",
+  ritualMusicLoom: "Music Loom",
   ritualAmbientRoom: "Ambient Room",
   ritualEncryptedHint: "100% E2E encrypted P2P · Zero server visibility",
   ritualEmptyQuestion: "Draw a question",
@@ -281,7 +282,7 @@ export const en = {
   ritualTapUnmute: "Tap to listen",
 
   // Homepage Ritual Launchers & Async Rituals
-  landingRitualsHeading: "Or start with a ritual",
+  landingRitualsHeading: "Interactive rituals",
   landingRitualsModeAria: "Choose live P2P or async dead-drop mode",
   landingRitualsHint: "Auto-launches the moment you connect · 100% E2E P2P",
   landingRitualsAsyncHint: "Seal in RAM for a stranger to unwrap later · Burn on read",

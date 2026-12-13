@@ -5,8 +5,7 @@ import {
   EyeOff,
   Flame,
   Lock,
-  Moon,
-  Sun,
+  Palette,
   Volume2,
   VolumeX,
   X,
@@ -15,7 +14,7 @@ import { useI18n } from "../i18n";
 import { translateVibe } from "../i18n/helpers";
 import { formatAtmosphere, type StrangerAtmosphere } from "../p2p/atmosphere";
 import type { ConnectionTelemetry } from "../p2p/protocol";
-import { useTheme } from "../theme";
+import { THEMES, useTheme } from "../theme";
 
 interface CryptoInspectorProps {
   open: boolean;
@@ -47,8 +46,14 @@ export function CryptoInspector({
   onClose,
 }: CryptoInspectorProps) {
   const { locale, t } = useI18n();
-  const { theme, toggleTheme } = useTheme();
+  const { theme, meta: themeMeta, setTheme } = useTheme();
   if (!open) return null;
+
+  const cycleTheme = () => {
+    const idx = THEMES.findIndex((opt) => opt.id === theme);
+    const next = THEMES[(idx + 1) % THEMES.length]!;
+    setTheme(next.id);
+  };
 
   const fp = telemetry.fingerprint;
 
@@ -190,16 +195,11 @@ export function CryptoInspector({
           </button>
           <button
             type="button"
-            onClick={toggleTheme}
-            aria-pressed={theme === "dark"}
+            onClick={cycleTheme}
             className="col-span-2 inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-hairline bg-paper font-mono text-[11px] text-ink transition-colors cursor-pointer"
           >
-            {theme === "dark" ? (
-              <Sun className="w-3.5 h-3.5 text-wax" />
-            ) : (
-              <Moon className="w-3.5 h-3.5 text-twilight" />
-            )}
-            <span>{theme === "dark" ? "Twilight Paper" : "Celestial Indigo"}</span>
+            <Palette className="w-3.5 h-3.5 text-wax" />
+            <span>{themeMeta.label}</span>
           </button>
         </div>
 

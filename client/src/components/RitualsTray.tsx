@@ -18,11 +18,13 @@ interface RitualsTrayProps {
   open: boolean;
   ambientScene: AmbientScene;
   peerCanvasActive: boolean;
+  peerMusicActive: boolean;
   onClose: () => void;
   onDealQuestion: (tier: QuestionTier) => void;
   onDealDilemma: (custom?: { optionA: string; optionB: string }) => void;
   onStartStory: () => void;
   onOpenCanvas: () => void;
+  onOpenMusic: () => void;
   onSelectAmbient: (scene: AmbientScene) => void;
   onSendChime: (note: number) => void;
 }
@@ -31,11 +33,13 @@ export function RitualsTray({
   open,
   ambientScene,
   peerCanvasActive,
+  peerMusicActive,
   onClose,
   onDealQuestion,
   onDealDilemma,
   onStartStory,
   onOpenCanvas,
+  onOpenMusic,
   onSelectAmbient,
   onSendChime,
 }: RitualsTrayProps) {
@@ -93,7 +97,7 @@ export function RitualsTray({
       >
         {subView === "menu" && (
           <div className="flex flex-col gap-2.5">
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => {
@@ -159,8 +163,27 @@ export function RitualsTray({
 
               <button
                 type="button"
+                onClick={() => {
+                  onOpenMusic();
+                  handleClose();
+                }}
+                className={`relative flex flex-col items-start gap-2 p-3 rounded-xl bg-paper hover:bg-linen-subtle border text-start transition-all cursor-pointer active:scale-[0.98] ${
+                  peerMusicActive ? "border-verdigris/60" : "border-hairline hover:border-wax/50"
+                }`}
+              >
+                <Music2 className="w-4 h-4 text-verdigris" />
+                <span className="text-[12.5px] font-medium text-ink leading-tight">
+                  {t("ritualMusicLoom")}
+                </span>
+                {peerMusicActive && (
+                  <span className="absolute top-2.5 end-2.5 w-2 h-2 rounded-full bg-verdigris vesper-verdigris-glow" />
+                )}
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setSubView("ambient")}
-                className={`col-span-2 sm:col-span-1 flex flex-row sm:flex-col items-center sm:items-start gap-2.5 sm:gap-2 p-3 rounded-xl bg-paper hover:bg-linen-subtle border text-start transition-all cursor-pointer active:scale-[0.98] ${
+                className={`flex flex-col items-start gap-2 p-3 rounded-xl bg-paper hover:bg-linen-subtle border text-start transition-all cursor-pointer active:scale-[0.98] ${
                   ambientScene !== "off"
                     ? "border-twilight/50 text-twilight"
                     : "border-hairline hover:border-twilight/40"

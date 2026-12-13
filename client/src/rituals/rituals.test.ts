@@ -91,5 +91,48 @@ describe("rituals protocol & sanitizers", () => {
       id: "st1",
       words: "against dark glass",
     });
+
+    // Music Loom protocol sanitization
+    expect(sanitizeRitualEvent({ op: "music_open" })).toEqual({ op: "music_open" });
+    expect(sanitizeRitualEvent({ op: "music_toggle", row: 2, col: 8, on: true })).toEqual({
+      op: "music_toggle",
+      row: 2,
+      col: 8,
+      on: true,
+    });
+    expect(sanitizeRitualEvent({ op: "music_toggle", row: 9, col: 0, on: true })).toBeNull();
+    expect(
+      sanitizeRitualEvent({ op: "music_meta", scale: "lofi", voice: "bell", bpm: 92 }),
+    ).toEqual({ op: "music_meta", scale: "lofi", voice: "bell", bpm: 92 });
+    expect(
+      sanitizeRitualEvent({ op: "music_meta", scale: "lofi", voice: "bell", bpm: 999 }),
+    ).toBeNull();
+    expect(
+      sanitizeRitualEvent({
+        op: "music_seed",
+        scale: "pentatonic",
+        voice: "rhodes",
+        bpm: 84,
+        cells: [
+          [0, 2],
+          [0, 2],
+          [5, 0],
+        ],
+      }),
+    ).toEqual({
+      op: "music_seed",
+      scale: "pentatonic",
+      voice: "rhodes",
+      bpm: 84,
+      cells: [
+        [0, 2],
+        [5, 0],
+      ],
+    });
+    expect(sanitizeRitualEvent({ op: "music_drop", id: "m1", title: "Raindrop" })).toEqual({
+      op: "music_drop",
+      id: "m1",
+      title: "Raindrop",
+    });
   });
 });

@@ -244,6 +244,7 @@ const dict: Translations = {
   ritualBlindReveal: "Vak leleplezés",
   ritualThreeWordStory: "3 szavas történet",
   ritualSharedCanvas: "Közös vászon",
+  ritualMusicLoom: "Zeneszövő",
   ritualAmbientRoom: "Hangulatszoba",
   ritualEncryptedHint: "100% E2E titkosított P2P · Nulla szerverláthatóság",
   ritualEmptyQuestion: "Húzz egy kérdést",

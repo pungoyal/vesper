@@ -245,6 +245,7 @@ const dict: Translations = {
   ritualBlindReveal: "Dedah Serentak",
   ritualThreeWordStory: "Cerita 3 Kata",
   ritualSharedCanvas: "Kanvas Bersama",
+  ritualMusicLoom: "Tenun Muzik",
   ritualAmbientRoom: "Ruang Ambien",
   ritualEncryptedHint: "100% P2P tersulit E2E · Sifar keterlihatan pelayan",
   ritualEmptyQuestion: "Tarik satu soalan",

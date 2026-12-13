@@ -242,6 +242,7 @@ const dict: Translations = {
   ritualBlindReveal: "တစ်ပြိုင်နက် ဖွင့်ဟမှု",
   ritualThreeWordStory: "စကားလုံး ၃ လုံး ပုံပြင်",
   ritualSharedCanvas: "အတူဆွဲ ပတ္တူကား",
+  ritualMusicLoom: "ဂီတယက်ကန်း",
   ritualAmbientRoom: "နောက်ခံအသံခန်း",
   ritualEncryptedHint: "100% E2E လျှို့ဝှက်ကုဒ်သွင်း P2P · ဆာဗာမြင်နိုင်မှု သုည",
   ritualEmptyQuestion: "မေးခွန်းတစ်ခု ဆွဲထုတ်ပါ",

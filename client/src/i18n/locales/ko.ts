@@ -242,6 +242,7 @@ const dict: Translations = {
   ritualBlindReveal: "블라인드 선택",
   ritualThreeWordStory: "세 단어 이야기",
   ritualSharedCanvas: "공유 캔버스",
+  ritualMusicLoom: "음악 베틀",
   ritualAmbientRoom: "앰비언트 룸",
   ritualEncryptedHint: "100% 종단간 암호화 P2P · 서버 가시성 제로",
   ritualEmptyQuestion: "질문 뽑기",

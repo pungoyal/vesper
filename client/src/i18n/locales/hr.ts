@@ -243,6 +243,7 @@ const dict: Translations = {
   ritualBlindReveal: "Slijepo otkrivanje",
   ritualThreeWordStory: "Priča u 3 riječi",
   ritualSharedCanvas: "Zajedničko platno",
+  ritualMusicLoom: "Glazbeni razboj",
   ritualAmbientRoom: "Ambijentalna soba",
   ritualEncryptedHint: "100% E2E šifrirani P2P · Nula vidljivosti poslužitelja",
   ritualEmptyQuestion: "Izvuci pitanje",

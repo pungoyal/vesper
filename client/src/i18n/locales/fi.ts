@@ -246,6 +246,7 @@ const dict: Translations = {
   ritualBlindReveal: "Sokkopaljastus",
   ritualThreeWordStory: "3 sanan tarina",
   ritualSharedCanvas: "Yhteinen kangas",
+  ritualMusicLoom: "Musiikkikangas",
   ritualAmbientRoom: "Äänimaisema",
   ritualEncryptedHint: "100 % E2E-salattu P2P · Ei palvelinnäkyvyyttä",
   ritualEmptyQuestion: "Nosta kysymys",

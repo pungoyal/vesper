@@ -314,7 +314,9 @@ export function createVesperServer(options?: { maxConnections?: number; adminTok
               ? ritual.segments.join(" ")
               : ritual?.kind === "sketch"
                 ? ritual.prompt
-                : "";
+                : ritual?.kind === "music"
+                  ? ritual.title
+                  : "";
       const text = sanitizeNoteText(rawText);
       if (!text) {
         res.writeHead(400, {

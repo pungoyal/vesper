@@ -244,6 +244,7 @@ const dict: Translations = {
   ritualBlindReveal: "Dezvăluire oarbă",
   ritualThreeWordStory: "Poveste din 3 cuvinte",
   ritualSharedCanvas: "Pânză comună",
+  ritualMusicLoom: "Război Muzical",
   ritualAmbientRoom: "Cameră ambientală",
   ritualEncryptedHint: "P2P 100% criptat E2E · Vizibilitate zero pe server",
   ritualEmptyQuestion: "Trage o întrebare",

@@ -142,6 +142,73 @@ describe("DeadDropVault", () => {
     const drawn = vault.draw();
     expect(drawn?.ritual).toEqual(dilemma);
     expect(drawn?.ambient).toBe("rain");
+
+    // Music Loom dead-drop ritual validation & roundtrip
+    const music = sanitizeNoteRitual({
+      kind: "music",
+      title: "Raindrop",
+      scale: "pentatonic",
+      voice: "rhodes",
+      bpm: 84,
+      cells: [
+        [0, 2],
+        [0, 2],
+        [4, 0],
+        [5, 8],
+      ],
+    });
+    expect(music).toEqual({
+      kind: "music",
+      title: "Raindrop",
+      scale: "pentatonic",
+      voice: "rhodes",
+      bpm: 84,
+      cells: [
+        [0, 2],
+        [4, 0],
+        [5, 8],
+      ],
+    });
+    expect(
+      sanitizeNoteRitual({
+        kind: "music",
+        title: "Bad",
+        scale: "pentatonic",
+        voice: "rhodes",
+        bpm: 999,
+        cells: [[0, 0]],
+      }),
+    ).toBeNull();
+    vault.exchange({
+      text: "Raindrop",
+      atmosphere: null,
+      ritual: music,
+      ambient: null,
+    });
+    // Reordered cells canonicalize identically so duplicate spam cannot bypass dedup
+    const reorderedMusic = sanitizeNoteRitual({
+      kind: "music",
+      title: "Raindrop",
+      scale: "pentatonic",
+      voice: "rhodes",
+      bpm: 84,
+      cells: [
+        [5, 8],
+        [4, 0],
+        [0, 2],
+      ],
+    });
+    expect(reorderedMusic).toEqual(music);
+    const dupCheck = vault.exchange({
+      text: "raindrop",
+      atmosphere: null,
+      ritual: reorderedMusic,
+      ambient: null,
+    });
+    expect(dupCheck.duplicate).toBe(true);
+    const drawnMusic = vault.draw();
+    expect(drawnMusic?.ritual).toEqual(music);
+
     vault.destroy();
   });
 });

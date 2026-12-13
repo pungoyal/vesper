@@ -239,6 +239,7 @@ const dict: Translations = {
   ritualBlindReveal: "חשיפה עיוורת",
   ritualThreeWordStory: "סיפור ב-3 מילים",
   ritualSharedCanvas: "בד ציור משותף",
+  ritualMusicLoom: "נול מוזיקה",
   ritualAmbientRoom: "חדר אווירה",
   ritualEncryptedHint: "100% P2P מוצפן E2E · אפס נראות לשרת",
   ritualEmptyQuestion: "שלפו שאלה",

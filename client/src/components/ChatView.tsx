@@ -128,7 +128,7 @@ function StudioCanvasMirror({
             left: `${remoteCursor.x * 100}%`,
             top: `${remoteCursor.y * 100}%`,
           }}
-          className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-wax shadow-[0_0_10px_2px_rgba(220,93,66,0.85)]"
+          className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-[#F5B769] shadow-[0_0_10px_2px_rgba(245,183,105,0.85)]"
         />
       )}
     </div>
@@ -1051,7 +1051,7 @@ export function ChatView({
                       setRitualsOpen((v) => !v);
                     }}
                     aria-expanded={ritualsOpen}
-                    aria-label={t("ritualsOpenAria")}
+                    aria-label={`Play — ${t("ritualsOpenAria")}`}
                     title={t("ritualsOpenAria")}
                     className={`relative h-10 sm:h-9 px-3 sm:px-3.5 rounded-full border flex items-center justify-center gap-1.5 text-[12.5px] font-medium transition-all duration-150 active:scale-95 shrink-0 cursor-pointer ${
                       ritualsOpen
@@ -1167,8 +1167,11 @@ export function ChatView({
                   </span>
                 </div>
 
-                {/* Live 6-segment activity strip showing You (amber) & Stranger (mint) presence */}
-                <div className="grid grid-cols-6 gap-1.5" aria-hidden="true">
+                {/* Live 6-segment activity strip on dark inlay so amber/mint pebbles pop across all 4 themes */}
+                <div
+                  className="grid grid-cols-6 gap-1.5 rounded-xl bg-night-inlay p-1.5 border border-white/10"
+                  aria-hidden="true"
+                >
                   {[0, 1, 2, 3, 4, 5].map((bucket) => {
                     const hasCells = musicPattern.cells.length > 0;
                     const bucketCells = musicPattern.cells.filter(
@@ -1181,12 +1184,12 @@ export function ChatView({
                         ? "bg-[#5EEAD4] shadow-[0_0_10px_rgba(94,234,212,0.45)]"
                         : hasMe
                           ? "bg-[#F5B769] shadow-[0_0_10px_rgba(245,183,105,0.45)]"
-                          : "bg-white/[0.05]"
+                          : "bg-white/[0.08]"
                       : bucket === 0 || bucket === 4
-                        ? "bg-[#F5B769]/35"
+                        ? "bg-[#F5B769]/40"
                         : bucket === 2 || bucket === 5
-                          ? "bg-[#5EEAD4]/35"
-                          : "bg-white/[0.05]";
+                          ? "bg-[#5EEAD4]/40"
+                          : "bg-white/[0.08]";
                     return (
                       <span
                         key={bucket}
@@ -1221,7 +1224,7 @@ export function ChatView({
                   type="button"
                   onClick={handleOpenCanvas}
                   aria-label={`${t("ritualSharedCanvas")} — ${studioPromptText}`}
-                  className="group text-start flex flex-col gap-2 cursor-pointer focus:outline-none"
+                  className="group text-start flex flex-col gap-2 rounded-xl cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-wax/45"
                 >
                   <StudioCanvasMirror strokes={canvasStrokes} remoteCursor={remoteCursor} />
                   <span className="w-full py-1.5 rounded-full bg-paper/70 border border-hairline group-hover:border-wax/45 text-center text-[12px] text-slate group-hover:text-ink transition-colors">

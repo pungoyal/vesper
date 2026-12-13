@@ -20,7 +20,7 @@ export interface ThemeMeta {
 
 export const THEMES: readonly ThemeMeta[] = [
   { id: "obsidian", label: "Velvet Hearth", isDark: true, bgHex: "#131117", accentHex: "#F5B769" },
-  { id: "paper", label: "Sunlit Linen", isDark: false, bgHex: "#F7F2E9", accentHex: "#C44A2F" },
+  { id: "paper", label: "Sunlit Linen", isDark: false, bgHex: "#F7F2E9", accentHex: "#A83820" },
   { id: "indigo", label: "Twilight Indigo", isDark: true, bgHex: "#0F1529", accentHex: "#F4978E" },
   { id: "moss", label: "Midnight Moss", isDark: true, bgHex: "#0D1411", accentHex: "#EBBA6C" },
 ] as const;
@@ -31,8 +31,8 @@ export function getThemeMeta(id: ThemeId): ThemeMeta {
 
 /**
  * Automatic nocturnal schedule in the user's local timezone:
- * - 19:00..05:59 -> Obsidian Ember (warm nocturnal dark)
- * - 06:00..18:59 -> Twilight Paper (warm cotton light)
+ * - 19:00..05:59 -> Velvet Hearth (warm candlelit dark)
+ * - 06:00..18:59 -> Sunlit Linen (warm daylight light)
  */
 export function isNocturnalHour(hour: number): boolean {
   const normalized = ((Math.floor(hour) % 24) + 24) % 24;

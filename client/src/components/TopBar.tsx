@@ -46,7 +46,7 @@ export function TopBar({
         <button
           type="button"
           onClick={onLogoClick}
-          className="flex items-center gap-2 shrink-0 group focus:outline-none cursor-pointer"
+          className="flex items-center gap-2 shrink-0 group rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-wax/50 cursor-pointer"
           aria-label={t("homeAria")}
         >
           <span className="w-7 h-7 rounded-full bg-wax-soft border border-wax/25 flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105">

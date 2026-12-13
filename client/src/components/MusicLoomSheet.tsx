@@ -25,6 +25,29 @@ const BPM_OPTIONS = [76, 84, 96, 112] as const;
 const TOY_ROWS = [0, 1, 2, 5] as const;
 const TOY_COLS = [0, 2, 4, 6, 8, 10, 12, 14] as const;
 
+/** Snaps any preset's [row, col] cells strictly into the visible 4×8 toyMode grid so zero invisible notes leak into audio. */
+export function snapPresetCellsToToyMode(
+  cells: ReadonlyArray<readonly [number, number]>,
+  alternateBy = false,
+): Array<{ row: number; col: number; by: "me" | "stranger" }> {
+  const aligned: Array<{ row: number; col: number; by: "me" | "stranger" }> = [];
+  const seen = new Set<string>();
+  cells.forEach(([r, c], i) => {
+    const snappedCol = Math.floor(c / 2) * 2;
+    const snappedRow = r === 3 ? 2 : r === 4 ? 5 : r;
+    const key = `${snappedRow}:${snappedCol}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      aligned.push({
+        row: snappedRow,
+        col: snappedCol,
+        by: alternateBy && i % 2 === 1 ? "stranger" : "me",
+      });
+    }
+  });
+  return aligned;
+}
+
 interface MusicLoomStudioProps {
   pattern: MusicPattern;
   compact?: boolean;
@@ -34,7 +57,7 @@ interface MusicLoomStudioProps {
   onToggleCell: (row: number, col: number, nextOn: boolean) => void;
   onChangeMeta: (scale: MusicScale, voice: MusicVoice, bpm: number) => void;
   onSeedPreset: (presetIndex: number) => void;
-  onClear: () => void;
+  onClear?: () => void;
 }
 
 /**
@@ -144,7 +167,9 @@ export function MusicLoomStudio({
         scale: preset.scale,
         voice: preset.voice,
         bpm: preset.bpm,
-        cells: preset.cells.map(([row, col]) => ({ row, col, by: "me" })),
+        cells: toyMode
+          ? snapPresetCellsToToyMode(preset.cells, true)
+          : preset.cells.map(([row, col]) => ({ row, col, by: "me" })),
       };
       setPlaying(true);
       musicEngine.start(ownerId, seeded, (step) => setPlayhead(step), handleEngineStopped);

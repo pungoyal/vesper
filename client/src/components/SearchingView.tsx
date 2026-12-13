@@ -11,7 +11,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { soundscape } from "../audio/soundscape";
 import { useI18n } from "../i18n";
 import type { TranslationKey } from "../i18n/en";
@@ -257,6 +257,26 @@ export function SearchingView({
   const bridgeAtmo = bridgeNote?.atmosphere
     ? formatAtmosphere(bridgeNote.atmosphere, locale, (v) => translateVibe(v, t))
     : null;
+
+  const bridgeMusicItem = useMemo(() => {
+    if (bridgeNote?.ritual?.kind !== "music") return null;
+    const r = bridgeNote.ritual;
+    return {
+      kind: "music" as const,
+      id: "bridge-music",
+      title: r.title,
+      scale: r.scale,
+      voice: r.voice,
+      bpm: r.bpm,
+      cells: r.cells.map(([row, col]) => ({
+        row,
+        col,
+        by: "stranger" as const,
+      })),
+      by: "stranger" as const,
+      timestamp: 0,
+    };
+  }, [bridgeNote?.ritual]);
 
   return (
     <div className="min-h-dvh flex flex-col justify-between bg-paper text-ink animate-fade-in">
@@ -516,25 +536,7 @@ export function SearchingView({
                 )}
 
                 {/* Music Loom Melody */}
-                {bridgeNote.ritual?.kind === "music" && (
-                  <MusicCard
-                    item={{
-                      kind: "music",
-                      id: "bridge-music",
-                      title: bridgeNote.ritual.title,
-                      scale: bridgeNote.ritual.scale,
-                      voice: bridgeNote.ritual.voice,
-                      bpm: bridgeNote.ritual.bpm,
-                      cells: bridgeNote.ritual.cells.map(([row, col]) => ({
-                        row,
-                        col,
-                        by: "stranger",
-                      })),
-                      by: "stranger",
-                      timestamp: Date.now(),
-                    }}
-                  />
-                )}
+                {bridgeMusicItem && <MusicCard item={bridgeMusicItem} />}
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-hairline">
                   <div className="flex flex-wrap items-center gap-2">
@@ -665,7 +667,7 @@ export function SearchingView({
 
               <div className="rounded-2xl bg-night-inlay/80 text-night-ink border border-white/10 p-4 sm:p-5 flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-wax">
+                  <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#F5B769]">
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>{t("ritualQuestionDeck")}</span>
                   </span>
@@ -674,7 +676,7 @@ export function SearchingView({
                     onClick={() =>
                       setPreviewQuestion(pickNextItem(QUESTION_DECK.midnight, previewQuestion))
                     }
-                    className="inline-flex items-center gap-1 text-[11.5px] text-night-muted hover:text-wax cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[11.5px] text-night-muted hover:text-[#F5B769] cursor-pointer"
                   >
                     <RefreshCw className="w-3 h-3" />
                     <span>{t("ritualDrawAnother")}</span>
@@ -687,7 +689,7 @@ export function SearchingView({
                   <button
                     type="button"
                     onClick={() => onSelectPendingRitual("question")}
-                    className="self-start inline-flex items-center gap-1.5 text-[12px] text-wax hover:underline cursor-pointer"
+                    className="self-start inline-flex items-center gap-1.5 text-[12px] text-[#F5B769] hover:underline cursor-pointer"
                   >
                     <Sparkles className="w-3 h-3" />
                     <span>{t("ritualEmptyQuestion")}</span>

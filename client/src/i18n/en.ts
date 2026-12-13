@@ -1,6 +1,6 @@
 export const en = {
   // Document & brand
-  docTitle: "vesper — nocturnal ritual salon",
+  docTitle: "vesper — a cozy private room for two strangers",
   docTitleUnread: "• New message — vesper",
 
   // TopBar & Language Switcher
@@ -30,7 +30,7 @@ export const en = {
   ctaMeetSub: "Private 1-on-1 live room",
   ctaLeaveMessage: "Leave a Message",
   ctaLeaveSub: "Seal a bottle for a stranger to open later",
-  notesWaitingTitle: "Unread stranger notes are waiting in the vault",
+  notesWaitingTitle: "Unread stranger bottles are drifting by",
   prefAtmosphereLabel: "Optional · Region & local time:",
   prefAtmosphereAria: "Share coarse region and local time",
   prefAtmosphereTitle:
@@ -164,7 +164,7 @@ export const en = {
   securitySignalingDrop: "Signaling Server · Drops off on connect",
   securityColProperty: "Property",
   securityColChat: "Live P2P Chat",
-  securityColNotes: "Async Dead-Drop Notes",
+  securityColNotes: "Message in a Bottle",
   securityColChatShort: "Live Room",
   securityColNotesShort: "For Later",
   securityRowTransport: "Transport",
@@ -283,7 +283,7 @@ export const en = {
 
   // Homepage Ritual Launchers & Async Rituals
   landingRitualsHeading: "Interactive rituals",
-  landingRitualsModeAria: "Choose live P2P or async dead-drop mode",
+  landingRitualsModeAria: "Choose Live Room or For Later mode",
   landingRitualsHint: "Auto-launches the moment you connect · 100% E2E P2P",
   landingRitualsAsyncHint: "Seal in RAM for a stranger to unwrap later · Burn on read",
   landingRitualDescQuestion: "Graded icebreaker cards from light to midnight",

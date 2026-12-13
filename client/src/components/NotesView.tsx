@@ -772,6 +772,26 @@ export function NotesView({
     return formatAtmosphere(buildLocalAtmosphere(), locale, (v) => translateVibe(v, t));
   }, [locale, minuteBucket, t]);
 
+  const revealedMusicItem = useMemo(() => {
+    if (revealed?.ritual?.kind !== "music") return null;
+    const r = revealed.ritual;
+    return {
+      kind: "music" as const,
+      id: "revealed-music",
+      title: r.title,
+      scale: r.scale,
+      voice: r.voice,
+      bpm: r.bpm,
+      cells: r.cells.map(([row, col]) => ({
+        row,
+        col,
+        by: "stranger" as const,
+      })),
+      by: "stranger" as const,
+      timestamp: 0,
+    };
+  }, [revealed?.ritual]);
+
   return (
     <div className="min-h-dvh flex flex-col justify-between bg-paper text-ink animate-fade-in">
       {/* Floating Velvet Hearth Bottle Post Header */}
@@ -932,7 +952,7 @@ export function NotesView({
                         placeholder={t("notesPlaceholder")}
                         aria-label={t("notesTextareaAria")}
                         dir="auto"
-                        className="w-full rounded-2xl bg-night-inlay/75 border border-hairline focus:border-wax/55 focus:ring-2 focus:ring-wax/15 outline-none resize-none p-4 pb-8 text-[16px] leading-[1.6] text-ink placeholder:text-muted transition-all vesper-scroll"
+                        className="w-full rounded-2xl bg-paper/75 border border-hairline focus:border-wax/55 focus:ring-2 focus:ring-wax/15 outline-none resize-none p-4 pb-8 text-[16px] leading-[1.6] text-ink placeholder:text-muted transition-all vesper-scroll"
                       />
                       <span className="absolute bottom-3 end-3.5 font-mono text-[11px] text-muted tabular-nums">
                         {draft.length}/{MAX_NOTE_CHARS}
@@ -1298,13 +1318,13 @@ export function NotesView({
                         aria-hidden="true"
                         className={`relative inline-flex items-center w-8 h-4.5 rounded-full transition-colors shrink-0 p-0.5 ${
                           shareAtmosphere
-                            ? "bg-verdigris/85"
-                            : "bg-linen-subtle border border-hairline"
+                            ? "bg-verdigris/85 justify-end"
+                            : "bg-linen-subtle border border-hairline justify-start"
                         }`}
                       >
                         <span
-                          className={`w-3.5 h-3.5 rounded-full bg-white shadow-sm transition-transform duration-150 ${
-                            shareAtmosphere ? "translate-x-3.5" : "translate-x-0"
+                          className={`w-3.5 h-3.5 rounded-full shadow-sm transition-colors duration-150 ${
+                            shareAtmosphere ? "bg-verdigris-ink" : "bg-ink/85"
                           }`}
                         />
                       </span>
@@ -1561,25 +1581,7 @@ export function NotesView({
                   </div>
                 )}
 
-                {revealed.ritual?.kind === "music" && (
-                  <MusicCard
-                    item={{
-                      kind: "music",
-                      id: "revealed-music",
-                      title: revealed.ritual.title,
-                      scale: revealed.ritual.scale,
-                      voice: revealed.ritual.voice,
-                      bpm: revealed.ritual.bpm,
-                      cells: revealed.ritual.cells.map(([row, col]) => ({
-                        row,
-                        col,
-                        by: "stranger",
-                      })),
-                      by: "stranger",
-                      timestamp: Date.now(),
-                    }}
-                  />
-                )}
+                {revealedMusicItem && <MusicCard item={revealedMusicItem} />}
               </div>
 
               <div className="flex flex-col gap-4 mt-auto">

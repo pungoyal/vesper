@@ -55,11 +55,11 @@
   --v-border: rgba(34, 29, 41, 0.1);
   --v-border-strong: rgba(34, 29, 41, 0.2);
   --v-top-highlight: rgba(255, 255, 255, 0.75);
-  --v-wax: #c44a2f;
-  --v-wax-hover: #ae3d24;
+  --v-wax: #a83820;
+  --v-wax-hover: #8f2d18;
   --v-wax-ink: #fdfaf5;
-  --v-wax-soft: rgba(196, 74, 47, 0.1);
-  --v-wax-glow: rgba(196, 74, 47, 0.28);
+  --v-wax-soft: rgba(168, 56, 32, 0.1);
+  --v-wax-glow: rgba(168, 56, 32, 0.26);
   --v-twilight: #6e4f8c;
   --v-twilight-ink: #fdfaf5;
   --v-twilight-soft: rgba(110, 79, 140, 0.1);
@@ -214,52 +214,54 @@
 }
 
 /* Warm translucent Velvet Hearth glass cards with subtle top luminous edge */
-.vesper-card {
-  background-color: var(--v-glass);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-  border: 1px solid var(--v-border);
-  box-shadow:
-    inset 0 1px 0 var(--v-top-highlight),
-    var(--v-card-shadow);
-}
+@layer components {
+  .vesper-card {
+    background-color: var(--v-glass);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid var(--v-border);
+    box-shadow:
+      inset 0 1px 0 var(--v-top-highlight),
+      var(--v-card-shadow);
+  }
 
-.vesper-modal {
-  background-color: var(--v-glass-strong);
-  backdrop-filter: blur(26px);
-  -webkit-backdrop-filter: blur(26px);
-  border: 1px solid var(--v-border-strong);
-  box-shadow:
-    inset 0 1px 0 var(--v-top-highlight),
-    var(--v-modal-shadow);
-}
+  .vesper-modal {
+    background-color: var(--v-glass-strong);
+    backdrop-filter: blur(26px);
+    -webkit-backdrop-filter: blur(26px);
+    border: 1px solid var(--v-border-strong);
+    box-shadow:
+      inset 0 1px 0 var(--v-top-highlight),
+      var(--v-modal-shadow);
+  }
 
-.vesper-amber-cta {
-  box-shadow: 0 10px 30px -8px var(--v-wax-glow);
-}
+  .vesper-amber-cta {
+    box-shadow: 0 10px 30px -8px var(--v-wax-glow);
+  }
 
-.vesper-amber-cta:disabled {
-  box-shadow: none;
-}
+  .vesper-amber-cta:disabled {
+    box-shadow: none;
+  }
 
-.vesper-wax-glow {
-  box-shadow: 0 0 14px 2px var(--v-wax-glow);
-}
+  .vesper-wax-glow {
+    box-shadow: 0 0 14px 2px var(--v-wax-glow);
+  }
 
-.vesper-verdigris-glow {
-  box-shadow: 0 0 12px 1px var(--v-verdigris-soft);
-}
+  .vesper-verdigris-glow {
+    box-shadow: 0 0 12px 1px var(--v-verdigris-soft);
+  }
 
-.vesper-envelope-card {
-  background:
-    radial-gradient(ellipse 80% 42% at 50% 0%, var(--v-wax-soft) 0%, transparent 72%),
-    var(--v-glass);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-  border: 1px solid var(--v-border-strong);
-  box-shadow:
-    inset 0 1px 0 var(--v-top-highlight),
-    var(--v-card-shadow);
+  .vesper-envelope-card {
+    background:
+      radial-gradient(ellipse 80% 42% at 50% 0%, var(--v-wax-soft) 0%, transparent 72%),
+      var(--v-glass);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid var(--v-border-strong);
+    box-shadow:
+      inset 0 1px 0 var(--v-top-highlight),
+      var(--v-card-shadow);
+  }
 }
 
 @keyframes vesper-burn-out {

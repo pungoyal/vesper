@@ -216,11 +216,43 @@ async function main() {
     await assertResponsive(pageB, "mobile:security-modal", true);
     await pageB.getByRole("button", { name: "Got it" }).click();
 
-    // Test asynchronous "Leave a Message" burn-after-reading bottle exchange across Tab A & Tab B
-    await pageA.getByRole("button", { name: /Leave a Message/i }).click();
+    // Verify 1280px floating orbit cards never overlap hero <h1>
+    const orbitCollision = await pageA.evaluate(() => {
+      const h1 = document.querySelector("h1")?.getBoundingClientRect();
+      const cards = Array.from(document.querySelectorAll("main section:first-of-type > button"))
+        .map((el) => el.getBoundingClientRect())
+        .filter((r) => r.width > 0 && r.height > 0 && r.width >= 150);
+      if (!h1 || cards.length < 2) return null;
+      return cards.some(
+        (c) =>
+          !(c.right <= h1.left || c.left >= h1.right || c.bottom <= h1.top || c.top >= h1.bottom),
+      );
+    });
+    assert.equal(orbitCollision, false, "Expected floating orbit cards not to overlap hero <h1>");
+
+    // Verify Music Loom toyMode Surprise Groove & pebble toggle on Landing Playtable
+    const firstPebble = pageA.locator("button[data-row='0'][data-col='0']");
+    await firstPebble.waitFor({ state: "visible", timeout: 5000 });
+    const pressedBefore = await firstPebble.getAttribute("aria-pressed");
+    await firstPebble.click();
+    assert.notEqual(
+      await firstPebble.getAttribute("aria-pressed"),
+      pressedBefore,
+      "Expected toyMode pebble click to toggle note state",
+    );
+    await pageA.getByRole("button", { name: /Surprise Groove/i }).click();
+    await pageA.getByRole("button", { name: /Pause/i }).click();
+
+    // Test Landing Act III inline bottle draft -> Continue to Bottle -> NotesView prefill + burn-after-reading swap
     await pageA
       .getByLabel("Your anonymous note for a stranger")
       .fill("Hope tomorrow treats you kindly.");
+    await pageA.getByRole("button", { name: /Continue to Bottle/i }).click();
+    assert.equal(
+      await pageA.getByLabel("Your anonymous note for a stranger").inputValue(),
+      "Hope tomorrow treats you kindly.",
+      "Expected Landing inline bottle draft to prefill NotesView",
+    );
     await assertBeforeUnloadGuard(pageA);
     await pageA.getByRole("button", { name: "Seal & Swap Bottle" }).click();
     await pageA.getByText(/Your bottle is sealed and adrift/).waitFor({ state: "visible" });
@@ -483,10 +515,10 @@ async function main() {
       undefined,
       { timeout: 5000 },
     );
-    // Verify Paper Edition swatches in Keepsake Atelier (Obsidian <-> Paper <-> Indigo)
-    await pageA.getByRole("button", { name: "Paper" }).click();
+    // Verify Paper Edition swatches in Keepsake Atelier (Velvet <-> Linen <-> Indigo)
+    await pageA.getByRole("button", { name: "Linen" }).click();
     await pageA.getByRole("button", { name: "Indigo" }).click();
-    await pageA.getByRole("button", { name: "Obsidian" }).click();
+    await pageA.getByRole("button", { name: "Velvet" }).click();
     await assertResponsive(pageA, "desktop:share-chat-modal", false);
     const [download] = await Promise.all([
       pageA.waitForEvent("download"),
@@ -595,6 +627,22 @@ async function main() {
       { timeout: 5000 },
     );
     await assertResponsive(pageI18n, "mobile:ar-rtl", true);
+    // Verify RTL sliding switch thumb stays inside its pill track
+    const rtlSwitchContained = await pageI18n.evaluate(() => {
+      const sw = document.querySelector("button[role='switch']");
+      if (!sw) return false;
+      const track = sw.querySelector("span[aria-hidden='true']");
+      const thumb = track?.firstElementChild;
+      if (!track || !thumb) return false;
+      const tr = track.getBoundingClientRect();
+      const th = thumb.getBoundingClientRect();
+      return th.left >= tr.left - 1 && th.right <= tr.right + 1;
+    });
+    assert.equal(
+      rtlSwitchContained,
+      true,
+      "Expected RTL sliding switch thumb to stay inside track",
+    );
     const i18nStorageCount = await pageI18n.evaluate(
       () => localStorage.length + sessionStorage.length + document.cookie.length,
     );

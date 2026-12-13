@@ -9,7 +9,6 @@ import {
   Music2,
   Palette,
   RefreshCw,
-  Send,
   Sparkles,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -27,7 +26,7 @@ import {
   type QuestionTier,
   type RitualPreset,
 } from "../rituals/types";
-import { MusicLoomStudio } from "./MusicLoomSheet";
+import { MusicLoomStudio, snapPresetCellsToToyMode } from "./MusicLoomSheet";
 import { drawNocturnalStrokes } from "./RitualCards";
 import { TopBar } from "./TopBar";
 
@@ -79,7 +78,7 @@ const SEED_CONSTELLATION: readonly CanvasStroke[] = [
 const MINI_W = 560;
 const MINI_H = 260;
 
-/** Curated joyful 4×8 duet pattern aligned to even steps (0,2,4,6,8,10,12,14) so toyMode lights up immediately. */
+/** Curated joyful 4×8 duet pattern strictly within TOY_ROWS [0,1,2,5] & even steps so every audible note is visible. */
 function buildInitialMusicPreview(): MusicPattern {
   const duetCells: Array<{ row: number; col: number; by: "me" | "stranger" }> = [
     { row: 0, col: 0, by: "me" },
@@ -91,8 +90,6 @@ function buildInitialMusicPreview(): MusicPattern {
     { row: 2, col: 4, by: "me" },
     { row: 2, col: 8, by: "stranger" },
     { row: 2, col: 14, by: "me" },
-    { row: 4, col: 0, by: "me" },
-    { row: 4, col: 8, by: "stranger" },
     { row: 5, col: 0, by: "stranger" },
     { row: 5, col: 6, by: "me" },
     { row: 5, col: 12, by: "stranger" },
@@ -329,13 +326,13 @@ export function LandingView({
         {/* ============================================================
             ACT I: Campfire Orbit Sanctuary Hero (Centered, Warm, Safe)
            ============================================================ */}
-        <section className="relative w-full max-w-6xl mx-auto flex flex-col items-center text-center pt-2 sm:pt-6 pb-12 sm:pb-16">
+        <section className="relative w-full max-w-7xl mx-auto flex flex-col items-center text-center pt-2 sm:pt-6 pb-12 sm:pb-16">
           {/* Subtle Floating Orbit Glimpses (wide desktop only — pure warm curiosity) */}
           <button
             type="button"
             onClick={() => jumpToToy("canvas")}
             aria-label={t("ritualSharedCanvas")}
-            className="hidden xl:flex flex-col items-start gap-2.5 w-52 p-4 rounded-2xl vesper-card text-start absolute left-2 top-8 animate-float-slow hover:border-wax/45 transition-colors cursor-pointer"
+            className="hidden xl:flex flex-col items-start gap-2.5 w-48 2xl:w-52 p-4 rounded-2xl vesper-card text-start absolute left-0 2xl:left-2 top-8 animate-float-slow hover:border-wax/45 transition-colors cursor-pointer"
           >
             <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-ink">
               <Palette className="w-3.5 h-3.5 text-wax" />
@@ -366,7 +363,7 @@ export function LandingView({
             type="button"
             onClick={() => jumpToToy("question")}
             aria-label={t("ritualQuestionDeck")}
-            className="hidden xl:flex flex-col items-start gap-2 w-56 p-4 rounded-2xl vesper-card text-start absolute right-2 top-12 animate-float-delayed hover:border-wax/45 transition-colors cursor-pointer"
+            className="hidden xl:flex flex-col items-start gap-2 w-52 2xl:w-56 p-4 rounded-2xl vesper-card text-start absolute right-0 2xl:right-2 top-12 animate-float-delayed hover:border-wax/45 transition-colors cursor-pointer"
           >
             <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-ink">
               <Sparkles className="w-3.5 h-3.5 text-twilight" />
@@ -393,7 +390,7 @@ export function LandingView({
           </button>
 
           {/* Poetic, Unmistakable Human Headline */}
-          <h1 className="font-serif text-[38px] sm:text-[52px] lg:text-[60px] leading-[1.07] tracking-[-0.02em] font-normal text-ink max-w-3xl mb-5">
+          <h1 className="font-serif text-[38px] sm:text-[52px] lg:text-[60px] leading-[1.07] tracking-[-0.02em] font-normal text-ink max-w-3xl xl:max-w-[38rem] 2xl:max-w-3xl mb-5">
             {t("landingTitleBefore")}
             <em className="italic font-normal text-wax">{t("landingTitleAccent")}</em>
           </h1>
@@ -455,12 +452,14 @@ export function LandingView({
               <span
                 aria-hidden="true"
                 className={`relative inline-flex items-center w-9 h-5 rounded-full transition-colors shrink-0 p-0.5 ${
-                  shareAtmosphere ? "bg-verdigris/85" : "bg-linen-subtle border border-hairline"
+                  shareAtmosphere
+                    ? "bg-verdigris/85 justify-end"
+                    : "bg-linen-subtle border border-hairline justify-start"
                 }`}
               >
                 <span
-                  className={`w-4 h-4 rounded-full bg-white shadow-sm transition-transform duration-150 ${
-                    shareAtmosphere ? "translate-x-4" : "translate-x-0"
+                  className={`w-4 h-4 rounded-full shadow-sm transition-colors duration-150 ${
+                    shareAtmosphere ? "bg-verdigris-ink" : "bg-ink/85"
                   }`}
                 />
               </span>
@@ -560,30 +559,13 @@ export function LandingView({
                   }
                   onSeedPreset={(idx) => {
                     const preset = MUSIC_PRESETS[idx % MUSIC_PRESETS.length]!;
-                    // Align preset onto even beat columns so the joyful 4×8 pebble grid glows richly
-                    const aligned: Array<{ row: number; col: number; by: "me" | "stranger" }> = [];
-                    const seen = new Set<string>();
-                    preset.cells.forEach(([r, c], i) => {
-                      const snappedCol = Math.floor(c / 2) * 2;
-                      const snappedRow = r === 3 ? 2 : r;
-                      const key = `${snappedRow}:${snappedCol}`;
-                      if (!seen.has(key)) {
-                        seen.add(key);
-                        aligned.push({
-                          row: snappedRow,
-                          col: snappedCol,
-                          by: i % 2 === 0 ? "me" : "stranger",
-                        });
-                      }
-                    });
                     setMusicPreview({
                       scale: preset.scale,
                       voice: preset.voice,
                       bpm: preset.bpm,
-                      cells: aligned,
+                      cells: snapPresetCellsToToyMode(preset.cells, true),
                     });
                   }}
-                  onClear={() => setMusicPreview((prev) => ({ ...prev, cells: [] }))}
                 />
               )}
 
@@ -636,7 +618,7 @@ export function LandingView({
                           }}
                           className={`px-3 py-1 rounded-full text-[11.5px] transition-colors cursor-pointer ${
                             tier === questionTier
-                              ? "bg-wax/20 text-wax border border-wax/45"
+                              ? "bg-[#F5B769]/20 text-[#F5B769] border border-[#F5B769]/45"
                               : "text-night-muted hover:text-night-ink border border-transparent"
                           }`}
                         >
@@ -911,7 +893,7 @@ export function LandingView({
               placeholder={t("notesPlaceholder")}
               aria-label={t("notesTextareaAria")}
               dir="auto"
-              className="w-full rounded-2xl bg-night-inlay/75 border border-hairline focus:border-wax/60 outline-none p-4 text-[16px] sm:text-[15px] leading-relaxed text-ink placeholder:text-muted resize-none transition-colors"
+              className="w-full rounded-2xl bg-paper/75 border border-hairline focus:border-wax/60 outline-none p-4 text-[16px] sm:text-[15px] leading-relaxed text-ink placeholder:text-muted resize-none transition-colors"
             />
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -923,8 +905,8 @@ export function LandingView({
                 type="submit"
                 className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-wax hover:bg-wax-hover text-wax-ink text-[13.5px] font-medium transition-all active:scale-95 cursor-pointer vesper-amber-cta shrink-0"
               >
-                <Send className="w-3.5 h-3.5" />
-                <span>Seal &amp; Send Bottle</span>
+                <span>Continue to Bottle</span>
+                <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
               </button>
             </div>
           </form>

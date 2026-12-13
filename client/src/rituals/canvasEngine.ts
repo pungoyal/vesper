@@ -137,8 +137,8 @@ function drawSinglePath(
   ctx.lineJoin = "round";
 
   if (tool === "eraser") {
-    ctx.strokeStyle = "#131C38";
-    ctx.fillStyle = "#131C38";
+    ctx.strokeStyle = "#110E16";
+    ctx.fillStyle = "#110E16";
     ctx.lineWidth = lineWidth * 3.2;
     ctx.shadowBlur = 0;
   } else if (tool === "aurora") {

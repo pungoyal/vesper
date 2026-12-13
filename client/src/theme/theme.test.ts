@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import { applyThemeToDocument, isNocturnalHour, resolveAutoTheme, THEMES } from "./index";
 
 describe("timezone-based multi-theme system", () => {
-  it("switches to Obsidian Ember (dark) from 19:00 through 05:59 local time", () => {
+  it("switches to Velvet Hearth (dark) from 19:00 through 05:59 local time", () => {
     for (const h of [19, 20, 21, 22, 23, 0, 1, 2, 3, 4, 5]) {
       expect(isNocturnalHour(h), `hour ${h}`).toBe(true);
     }
   });
 
-  it("uses Twilight Paper (light) from 06:00 through 18:59 local time", () => {
+  it("uses Sunlit Linen (light) from 06:00 through 18:59 local time", () => {
     for (const h of [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]) {
       expect(isNocturnalHour(h), `hour ${h}`).toBe(false);
     }

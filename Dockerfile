@@ -7,7 +7,7 @@ ARG PNPM_STORE
 # Keep pnpm pinned to the digest-verified binary above rather than auto-fetching packageManager.
 ENV CI=true \
     PATH="/opt/pnpm:${PATH}" \
-    pnpm_config_manage_package_manager_versions=false
+    pnpm_config_pm_on_fail=ignore
 COPY --from=pnpm /opt/pnpm /opt/pnpm
 WORKDIR /app
 # Manifests only, so source edits don't invalidate dependency install.

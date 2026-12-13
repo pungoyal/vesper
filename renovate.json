@@ -46,6 +46,12 @@
       "matchPackageNames": ["@biomejs/biome"],
       "groupName": null,
       "automerge": false
+    },
+    {
+      "matchDepNames": ["ghcr.io/pnpm/pnpm"],
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest", "pinDigest"],
+      "groupName": null,
+      "automerge": false
     }
   ]
 }

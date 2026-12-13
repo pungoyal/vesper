@@ -1,17 +1,92 @@
 @import "tailwindcss";
 
+/* ==========================================================================
+   Vesper Design System: "Twilight Paper & Indigo Ink"
+   - Day (06:00–18:59 local): Warm Cotton Rag Paper + Prussian Indigo Ink
+   - Night (19:00–05:59 local): Deep Celestial Indigo + Warm Cotton Ivory Ink
+   ========================================================================== */
+
+:root {
+  --v-paper: #f5f0e6;
+  --v-linen: #fbf8f2;
+  --v-linen-subtle: #efe9dc;
+  --v-tint: #e8ecf5;
+  --v-ink: #17203b;
+  --v-slate: #56607a;
+  --v-muted: #606980;
+  --v-border: rgba(23, 32, 59, 0.11);
+  --v-border-strong: rgba(23, 32, 59, 0.22);
+  --v-wax: #b94027;
+  --v-wax-hover: #a2351e;
+  --v-wax-ink: #fbf8f2;
+  --v-wax-soft: rgba(185, 64, 39, 0.1);
+  --v-twilight: #2e448a;
+  --v-twilight-ink: #fbf8f2;
+  --v-twilight-soft: rgba(46, 68, 138, 0.09);
+  --v-verdigris: #226a59;
+  --v-verdigris-ink: #fbf8f2;
+  --v-verdigris-soft: rgba(34, 106, 89, 0.09);
+  --v-night-inlay: #131c38;
+  --v-night-ink: #f5f0e6;
+  --v-night-muted: #9da8c4;
+  --v-card-shadow: 0 8px 28px -12px rgba(23, 32, 59, 0.08);
+  --v-modal-shadow: 0 28px 80px -20px rgba(23, 32, 59, 0.24);
+  --v-scroll-thumb: rgba(23, 32, 59, 0.15);
+  --v-scroll-thumb-hover: rgba(23, 32, 59, 0.28);
+}
+
+:root.dark {
+  --v-paper: #0e1426;
+  --v-linen: #151e38;
+  --v-linen-subtle: #1b2645;
+  --v-tint: #213058;
+  --v-ink: #f4efe6;
+  --v-slate: #a8b2ca;
+  --v-muted: #8b97b5;
+  --v-border: rgba(244, 239, 230, 0.11);
+  --v-border-strong: rgba(244, 239, 230, 0.22);
+  --v-wax: #e67358;
+  --v-wax-hover: #f0846b;
+  --v-wax-ink: #0e1426;
+  --v-wax-soft: rgba(230, 115, 88, 0.16);
+  --v-twilight: #7997f2;
+  --v-twilight-ink: #0e1426;
+  --v-twilight-soft: rgba(121, 151, 242, 0.15);
+  --v-verdigris: #4cc3a4;
+  --v-verdigris-ink: #0e1426;
+  --v-verdigris-soft: rgba(76, 195, 164, 0.14);
+  --v-night-inlay: #090e1c;
+  --v-night-ink: #f5f0e6;
+  --v-night-muted: #9da8c4;
+  --v-card-shadow: 0 12px 36px -14px rgba(3, 6, 16, 0.55);
+  --v-modal-shadow: 0 32px 96px -20px rgba(2, 4, 12, 0.82);
+  --v-scroll-thumb: rgba(244, 239, 230, 0.14);
+  --v-scroll-thumb-hover: rgba(244, 239, 230, 0.28);
+}
+
 @theme {
-  --color-obsidian: #090a0d;
-  --color-surface: #111318;
-  --color-surface-raised: #16181f;
-  --color-surface-elevated: #1d2029;
-  --color-ivory: #f3f2ee;
-  --color-slate-muted: #8a8f9b;
-  --color-slate-dim: #666b77;
-  --color-amber: #e6a960;
-  --color-amber-bright: #f4be7c;
-  --color-emerald: #34d399;
-  --color-crimson: #f87171;
+  --color-paper: var(--v-paper);
+  --color-linen: var(--v-linen);
+  --color-linen-subtle: var(--v-linen-subtle);
+  --color-tint: var(--v-tint);
+  --color-ink: var(--v-ink);
+  --color-slate: var(--v-slate);
+  --color-muted: var(--v-muted);
+  --color-hairline: var(--v-border);
+  --color-hairline-strong: var(--v-border-strong);
+  --color-wax: var(--v-wax);
+  --color-wax-hover: var(--v-wax-hover);
+  --color-wax-ink: var(--v-wax-ink);
+  --color-wax-soft: var(--v-wax-soft);
+  --color-twilight: var(--v-twilight);
+  --color-twilight-ink: var(--v-twilight-ink);
+  --color-twilight-soft: var(--v-twilight-soft);
+  --color-verdigris: var(--v-verdigris);
+  --color-verdigris-ink: var(--v-verdigris-ink);
+  --color-verdigris-soft: var(--v-verdigris-soft);
+  --color-night-inlay: var(--v-night-inlay);
+  --color-night-ink: var(--v-night-ink);
+  --color-night-muted: var(--v-night-muted);
 
   --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -23,44 +98,67 @@
   body,
   #root {
     height: 100%;
-    background-color: #090a0d;
-    color: #f3f2ee;
+    background-color: var(--v-paper);
+    color: var(--v-ink);
     font-family: var(--font-sans);
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior-y: none;
+    transition:
+      background-color 240ms ease,
+      color 240ms ease;
   }
 }
 
-/* Nocturnal atmospheric gradients & subtle ember illumination */
-.vesper-hero-halo {
+/* Tactile paper & celestial atmospheric halos */
+.vesper-salon-halo {
   background: radial-gradient(
-    circle at 50% 44%,
-    rgba(230, 169, 96, 0.085) 0%,
-    rgba(52, 211, 153, 0.025) 32%,
-    rgba(9, 10, 13, 0) 64%
+    ellipse 72% 58% at 50% 18%,
+    rgba(200, 75, 49, 0.045) 0%,
+    rgba(46, 68, 138, 0.03) 42%,
+    transparent 76%
   );
 }
 
-.vesper-ember-glow {
-  box-shadow: 0 0 11px 1px rgba(230, 169, 96, 0.65);
+:root.dark .vesper-salon-halo {
+  background: radial-gradient(
+    ellipse 72% 58% at 50% 18%,
+    rgba(121, 151, 242, 0.085) 0%,
+    rgba(220, 93, 66, 0.04) 40%,
+    transparent 75%
+  );
 }
 
-.vesper-emerald-glow {
-  box-shadow: 0 0 8px 0px rgba(52, 211, 153, 0.55);
+.vesper-card {
+  background-color: var(--v-linen);
+  border: 1px solid var(--v-border);
+  box-shadow: var(--v-card-shadow);
 }
 
-.vesper-core-ember {
-  box-shadow:
-    0 0 18px 2px rgba(230, 169, 96, 0.72),
-    0 0 7px 0px rgba(52, 211, 153, 0.45);
+.vesper-modal {
+  background-color: var(--v-linen);
+  border: 1px solid var(--v-border-strong);
+  box-shadow: var(--v-modal-shadow);
 }
 
-/* Warm amber hairline sheen for revealed dead-drop envelopes */
-.vesper-ember-card {
-  background:
-    linear-gradient(180deg, rgba(230, 169, 96, 0.055) 0%, rgba(18, 20, 26, 0) 34%), #12141a;
+.vesper-wax-glow {
+  box-shadow: 0 0 12px 1px rgba(200, 75, 49, 0.42);
+}
+
+.vesper-verdigris-glow {
+  box-shadow: 0 0 8px 0px rgba(34, 106, 89, 0.45);
+}
+
+:root.dark .vesper-verdigris-glow {
+  box-shadow: 0 0 10px 0px rgba(76, 195, 164, 0.55);
+}
+
+/* Warm editorial sheen for unwrapped dead-drop letters */
+.vesper-envelope-card {
+  background: linear-gradient(180deg, var(--v-wax-soft) 0%, transparent 28%), var(--v-linen);
+  border: 1px solid var(--v-border-strong);
+  box-shadow: var(--v-card-shadow);
 }
 
 @keyframes vesper-burn-out {
@@ -80,11 +178,10 @@
   animation: vesper-burn-out 260ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
-/* Smooth keyframes matching Stitch Nocturnal Obsidian choreography */
 @keyframes vesper-ripple {
   0% {
     transform: scale(0.45);
-    opacity: 0.65;
+    opacity: 0.58;
   }
   100% {
     transform: scale(1.22);
@@ -197,15 +294,15 @@
 }
 
 .vesper-scroll::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--v-scroll-thumb);
   border-radius: 9999px;
 }
 
 .vesper-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--v-scroll-thumb-hover);
 }
 
 .vesper-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.08) transparent;
+  scrollbar-color: var(--v-scroll-thumb) transparent;
 }

@@ -130,6 +130,40 @@ async function main() {
       `Expected 0 WebSockets on Landing, saw ${landingWebSockets}`,
     );
 
+    // Verify automatic timezone-based theme + 1-click top-right toggle (with zero storage writes)
+    for (const [label, pg] of [
+      ["Berlin", pageA],
+      ["Tokyo", pageB],
+    ]) {
+      const check = await pg.evaluate(() => {
+        const h = new Date().getHours();
+        const expected = h >= 19 || h < 6 ? "dark" : "light";
+        return {
+          expected,
+          actual: document.documentElement.dataset.theme,
+          hasDarkClass: document.documentElement.classList.contains("dark"),
+        };
+      });
+      assert.equal(check.actual, check.expected, `${label} auto theme mismatch`);
+      assert.equal(check.hasDarkClass, check.expected === "dark");
+    }
+
+    const beforeTheme = await pageA.evaluate(() => document.documentElement.dataset.theme);
+    await pageA
+      .getByRole("button", { name: /Switch to (Celestial Indigo|Twilight Paper)/i })
+      .click();
+    const afterTheme = await pageA.evaluate(() => document.documentElement.dataset.theme);
+    assert.notEqual(afterTheme, beforeTheme, "Expected 1-click theme toggle to switch modes");
+    await assertResponsive(pageA, `desktop:landing-${afterTheme}`, false);
+    await pageA
+      .getByRole("button", { name: /Switch to (Celestial Indigo|Twilight Paper)/i })
+      .click();
+    assert.equal(
+      await pageA.evaluate(() => document.documentElement.dataset.theme),
+      beforeTheme,
+      "Expected second click to restore theme",
+    );
+
     // Confirm default: coarse region & local time toggle is ON by default
     const atmoSwitchA = pageA.getByRole("switch", { name: /Share coarse region/i });
     const atmoSwitchB = pageB.getByRole("switch", { name: /Share coarse region/i });
@@ -279,15 +313,16 @@ async function main() {
 
     // --- Verify all 5 Encrypted P2P Stranger Rituals live across Desktop A <-> Mobile B ---
     // 1) Question Deck (Ritual · 02 since Ritual · 01 auto-launched from homepage)
+    const ritualsDialogA = pageA.getByRole("dialog", { name: "Stranger rituals menu" });
     await pageA.getByRole("button", { name: "Open stranger rituals & activities" }).click();
     await assertResponsive(pageA, "desktop:rituals-tray", false);
-    await pageA.getByRole("button", { name: "Question Deck" }).click();
+    await ritualsDialogA.getByRole("button", { name: "Question Deck" }).click();
     await pageA.getByText("Ritual · 02").waitFor({ state: "visible", timeout: 5000 });
     await pageB.getByText("Ritual · 02").waitFor({ state: "visible", timeout: 5000 });
 
     // 2) Blind Reveal (secret lock-in + simultaneous reveal)
     await pageA.getByRole("button", { name: "Open stranger rituals & activities" }).click();
-    await pageA.getByRole("button", { name: "Blind Reveal" }).click();
+    await ritualsDialogA.getByRole("button", { name: "Blind Reveal" }).click();
     await pageB
       .getByText("Both choices lock secretly before revealing.")
       .waitFor({ state: "visible", timeout: 5000 });
@@ -304,7 +339,7 @@ async function main() {
 
     // 3) 3-Word Story Co-Writer
     await pageA.getByRole("button", { name: "Open stranger rituals & activities" }).click();
-    await pageA.getByRole("button", { name: "3-Word Story" }).click();
+    await ritualsDialogA.getByRole("button", { name: "3-Word Story" }).click();
     const storyCardA = pageA.locator("article").filter({ hasText: "3-Word Story" }).last();
     const storyCardB = pageB.locator("article").filter({ hasText: "3-Word Story" }).last();
     await storyCardA.getByPlaceholder("Add 3 words…").fill("rain taps softly");
@@ -316,7 +351,7 @@ async function main() {
 
     // 4) Shared Nocturnal Canvas (60fps multi-brush: Glow, Stardust, Symmetry, Constellation Line, Undo/Redo + Drop to Chat)
     await pageA.getByRole("button", { name: "Open stranger rituals & activities" }).click();
-    await pageA.getByRole("button", { name: "Shared Canvas" }).click();
+    await ritualsDialogA.getByRole("button", { name: "Shared Canvas" }).click();
     const canvasA = pageA.locator("[role='dialog'] canvas");
     await canvasA.waitFor({ state: "visible", timeout: 5000 });
     const boxA = await canvasA.boundingBox();
@@ -344,11 +379,21 @@ async function main() {
 
     // 5) Ambient Room soundscape + pentatonic chime sync
     await pageA.getByRole("button", { name: "Open stranger rituals & activities" }).click();
-    await pageA.getByRole("button", { name: "Ambient Room" }).click();
-    await pageA.getByRole("button", { name: "Midnight Rain" }).click();
+    await ritualsDialogA.getByRole("button", { name: "Ambient Room" }).click();
+    await ritualsDialogA.getByRole("button", { name: "Midnight Rain" }).click();
     await pageB.getByText("Midnight Rain").waitFor({ state: "visible", timeout: 5000 });
-    await pageA.getByRole("button", { name: "D", exact: true }).click();
+    await ritualsDialogA.getByRole("button", { name: "D", exact: true }).click();
     await pageA.keyboard.press("Escape");
+
+    // Verify Desktop Table Studio stays mounted and blurs under Privacy Veil
+    const tableStudioA = pageA.locator("section[aria-label='Table Studio']");
+    await tableStudioA.waitFor({ state: "visible", timeout: 5000 });
+    await pageA.getByRole("button", { name: "Enable privacy veil" }).click();
+    assert.ok(
+      (await tableStudioA.getAttribute("class"))?.includes("blur-md"),
+      "Expected Privacy Veil to blur Desktop Table Studio",
+    );
+    await pageA.getByRole("button", { name: "Disable privacy veil" }).click();
 
     // Test Share Screenshot modal on desktop (live chat + rituals, format presets, PNG download) and mobile
     await pageA.getByRole("button", { name: "Share chat as screenshot" }).click();
@@ -382,6 +427,9 @@ async function main() {
       undefined,
       { timeout: 5000 },
     );
+    // Verify Paper Edition toggle in Keepsake Atelier (Warm Linen <-> Twilight Indigo)
+    await pageA.getByRole("button", { name: "Warm Linen" }).click();
+    await pageA.getByRole("button", { name: "Twilight Indigo" }).click();
     await assertResponsive(pageA, "desktop:share-chat-modal", false);
     const [download] = await Promise.all([
       pageA.waitForEvent("download"),

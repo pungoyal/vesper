@@ -178,13 +178,12 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
   const canvasStrokesRef = useRef<CanvasStroke[]>([]);
   canvasStrokesRef.current = canvasStrokes;
 
-  // Keep procedural Web Audio soundscape synchronized with room scene, sound mute, and connection state
+  // Keep procedural Web Audio soundscape synchronized ONLY while connected so Landing/Searching previews stay intact
   useEffect(() => {
-    soundscape.setScene(ambientScene, soundEnabled && phase === "connected");
+    if (phase !== "connected") return;
+    soundscape.setScene(ambientScene, soundEnabled);
     return () => {
-      if (phase !== "connected") {
-        soundscape.stop();
-      }
+      soundscape.stop();
     };
   }, [ambientScene, phase, soundEnabled]);
 
@@ -306,7 +305,9 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
   }, []);
 
   const resetRitualsState = useCallback(() => {
-    soundscape.stop();
+    if (phaseRef.current === "connected") {
+      soundscape.stop();
+    }
     ritualCounterRef.current = 0;
     canvasStrokesRef.current = [];
     setCanvasStrokes([]);
@@ -577,7 +578,9 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
     dcRateWindowRef.current = { windowStart: 0, count: 0 };
     lastTypingSentRef.current = { active: false, at: 0 };
     setStrangerTyping(false);
-    soundscape.stop();
+    if (phaseRef.current === "connected") {
+      soundscape.stop();
+    }
   }, [clearTimers]);
 
   const sendEncrypted = useCallback(async (payload: DecryptedPayload): Promise<boolean> => {

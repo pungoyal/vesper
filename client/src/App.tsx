@@ -7,6 +7,7 @@ import { SecurityModal } from "./components/SecurityModal";
 import { I18nProvider, useI18n } from "./i18n";
 import { useVesperSession } from "./p2p/useVesperSession";
 import type { RitualPreset } from "./rituals/types";
+import { ThemeProvider } from "./theme";
 
 const AdminDashboard = lazy(() => import("./components/AdminDashboard"));
 
@@ -19,6 +20,7 @@ function VesperChatApp() {
   const [securityOpen, setSecurityOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const [notesPreset, setNotesPreset] = useState<RitualPreset | null>(null);
+  const [noteReceiptIds, setNoteReceiptIds] = useState<string[]>([]);
   const [pendingRitual, setPendingRitual] = useState<RitualPreset | null>(null);
 
   const session = useVesperSession({
@@ -76,6 +78,8 @@ function VesperChatApp() {
           soundEnabled={soundEnabled}
           shareAtmosphere={shareAtmosphere}
           initialPreset={notesPreset}
+          receiptIds={noteReceiptIds}
+          onRecordReceiptId={(id) => setNoteReceiptIds((prev) => [...prev.slice(-15), id])}
           onToggleShareAtmosphere={() => setShareAtmosphere((v) => !v)}
           onBack={() => {
             setNotesOpen(false);
@@ -94,6 +98,8 @@ function VesperChatApp() {
         <SearchingView
           phase={session.phase}
           matchingCount={session.matchingCount}
+          notesWaiting={session.notesWaiting}
+          excludeNoteIds={noteReceiptIds}
           poolReachable={session.poolReachable}
           soundEnabled={soundEnabled}
           statusNote={session.statusNote}
@@ -101,6 +107,7 @@ function VesperChatApp() {
           modalOpen={securityOpen}
           onToggleSound={() => setSoundEnabled((s) => !s)}
           onOpenSecurity={() => setSecurityOpen(true)}
+          onSelectPendingRitual={(preset) => setPendingRitual(preset)}
           onClearPendingRitual={() => setPendingRitual(null)}
           onCancel={() => {
             setPendingRitual(null);
@@ -162,8 +169,10 @@ export function App() {
   }
 
   return (
-    <I18nProvider>
-      <VesperChatApp />
-    </I18nProvider>
+    <ThemeProvider>
+      <I18nProvider>
+        <VesperChatApp />
+      </I18nProvider>
+    </ThemeProvider>
   );
 }

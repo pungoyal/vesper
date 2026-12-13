@@ -1,14 +1,39 @@
-import { CheckCircle2, Circle, Loader2, Sparkles, X } from "lucide-react";
-import { useEffect } from "react";
+import {
+  AudioLines,
+  CheckCircle2,
+  Circle,
+  EyeOff,
+  Feather,
+  Flame,
+  Loader2,
+  Lock,
+  RefreshCw,
+  Sparkles,
+  X,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { soundscape } from "../audio/soundscape";
 import { useI18n } from "../i18n";
 import type { TranslationKey } from "../i18n/en";
+import { translateCoarseAge, translateVibe } from "../i18n/helpers";
+import { formatAtmosphere, type StrangerAtmosphere, sanitizeAtmosphere } from "../p2p/atmosphere";
 import type { SessionPhase } from "../p2p/protocol";
-import type { RitualPreset } from "../rituals/types";
+import { renderNocturnalCanvas } from "../rituals/canvasEngine";
+import { pickNextItem, QUESTION_DECK } from "../rituals/decks";
+import {
+  type AmbientScene,
+  type CanvasStroke,
+  CHIME_KEYS,
+  type RitualPreset,
+} from "../rituals/types";
+import type { AsyncSketchStroke, NoteAmbientScene, NoteRitualPayload } from "./NotesView";
 import { TopBar } from "./TopBar";
 
 interface SearchingViewProps {
   phase: SessionPhase;
   matchingCount: number;
+  notesWaiting: boolean;
+  excludeNoteIds: string[];
   poolReachable: boolean;
   soundEnabled: boolean;
   statusNote: TranslationKey | null;
@@ -16,6 +41,7 @@ interface SearchingViewProps {
   modalOpen: boolean;
   onToggleSound: () => void;
   onOpenSecurity: () => void;
+  onSelectPendingRitual: (preset: RitualPreset) => void;
   onClearPendingRitual: () => void;
   onCancel: () => void;
 }
@@ -25,19 +51,19 @@ type StepState = "done" | "active" | "pending";
 function StepRow({ label, state }: { label: string; state: StepState }) {
   return (
     <div className="flex items-center gap-3 w-full">
-      {state === "done" && <CheckCircle2 className="w-[17px] h-[17px] text-[#34D399] shrink-0" />}
+      {state === "done" && <CheckCircle2 className="w-[17px] h-[17px] text-verdigris shrink-0" />}
       {state === "active" && (
-        <Loader2 className="w-[17px] h-[17px] text-[#E6A960] animate-spin shrink-0" />
+        <Loader2 className="w-[17px] h-[17px] text-wax animate-spin shrink-0" />
       )}
-      {state === "pending" && <Circle className="w-[17px] h-[17px] text-[#8A8F9B]/35 shrink-0" />}
+      {state === "pending" && <Circle className="w-[17px] h-[17px] text-muted/50 shrink-0" />}
 
       <span
         className={`font-mono text-[12px] tracking-[0.015em] transition-colors duration-300 ${
           state === "done"
-            ? "text-[#34D399]"
+            ? "text-verdigris"
             : state === "active"
-              ? "text-[#F4BE7C]"
-              : "text-[#8A8F9B]/50"
+              ? "text-ink font-medium"
+              : "text-muted"
         }`}
       >
         {label}
@@ -46,8 +72,47 @@ function StepRow({ label, state }: { label: string; state: StepState }) {
   );
 }
 
+interface BridgeNote {
+  text: string;
+  coarseAge: string;
+  atmosphere: StrangerAtmosphere | null;
+  ritual: NoteRitualPayload | null;
+  ambient: NoteAmbientScene | null;
+}
+
+function BridgeSketchPreview({ strokes }: { strokes: AsyncSketchStroke[] }) {
+  const ref = useRef<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    const c = ref.current;
+    if (!c) return;
+    const ctx = c.getContext("2d");
+    if (!ctx) return;
+    const mapped: CanvasStroke[] = strokes.map((s, i) => ({
+      id: `bs-${i}`,
+      sender: "stranger",
+      color: s.color,
+      tool: s.tool ?? "glow",
+      size: s.size ?? "m",
+      sym: s.sym ?? 1,
+      points: s.points,
+    }));
+    renderNocturnalCanvas(ctx, 640, 380, mapped, { baseLineWidth: 3.6 });
+  }, [strokes]);
+
+  return (
+    <canvas
+      ref={ref}
+      width={640}
+      height={380}
+      className="w-full h-auto rounded-xl border border-white/10 bg-night-inlay block"
+    />
+  );
+}
+
 export function SearchingView({
   phase,
+  notesWaiting,
+  excludeNoteIds,
   matchingCount,
   poolReachable,
   soundEnabled,
@@ -56,10 +121,27 @@ export function SearchingView({
   modalOpen,
   onToggleSound,
   onOpenSecurity,
+  onSelectPendingRitual,
   onClearPendingRitual,
   onCancel,
 }: SearchingViewProps) {
-  const { meta, t } = useI18n();
+  const { locale, meta, t } = useI18n();
+  const [bridgeNote, setBridgeNote] = useState<BridgeNote | null>(null);
+  const [bridgeDilemmaPick, setBridgeDilemmaPick] = useState<"A" | "B" | null>(null);
+  const [bridgeEmpty, setBridgeEmpty] = useState(false);
+  const [bridgeError, setBridgeError] = useState<string | null>(null);
+  const [drawingNote, setDrawingNote] = useState(false);
+  const [previewQuestion, setPreviewQuestion] = useState<string>(() =>
+    pickNextItem(QUESTION_DECK.midnight),
+  );
+  const [waitAmbient, setWaitAmbient] = useState<AmbientScene>("off");
+
+  useEffect(() => {
+    soundscape.setScene(waitAmbient, soundEnabled);
+    return () => {
+      soundscape.stop();
+    };
+  }, [waitAmbient, soundEnabled]);
 
   const pendingRitualLabel =
     pendingRitual === "question"
@@ -86,6 +168,75 @@ export function SearchingView({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [modalOpen, onCancel]);
 
+  const sceneLabel = (scene: AmbientScene) => {
+    switch (scene) {
+      case "off":
+        return t("ritualSceneOff");
+      case "rain":
+        return t("ritualSceneRain");
+      case "ember":
+        return t("ritualSceneEmber");
+      case "space":
+        return t("ritualSceneSpace");
+      case "cafe":
+        return t("ritualSceneCafe");
+    }
+  };
+
+  // Live <-> Async bridge: unwrap a burn-on-read note (plain or ritual) while staying in the queue
+  const handleDrawWhileWaiting = async () => {
+    if (drawingNote) return;
+    setDrawingNote(true);
+    setBridgeEmpty(false);
+    setBridgeError(null);
+    setBridgeDilemmaPick(null);
+    try {
+      const res = await fetch("/api/notes/draw", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({ excludeIds: excludeNoteIds, lang: locale }),
+      });
+      const data = (await res.json()) as {
+        note?: {
+          text: string;
+          atmosphere: unknown;
+          ritual?: unknown;
+          ambient?: unknown;
+          coarseAge: string;
+        } | null;
+        error?: string;
+      };
+      if (!res.ok) {
+        setBridgeError(data.error ?? t("notesErrorDraw"));
+        return;
+      }
+      if (data.note && typeof data.note.text === "string") {
+        const amb =
+          data.note.ambient === "rain" ||
+          data.note.ambient === "ember" ||
+          data.note.ambient === "space" ||
+          data.note.ambient === "cafe"
+            ? data.note.ambient
+            : null;
+        setBridgeNote({
+          text: data.note.text,
+          coarseAge: data.note.coarseAge,
+          atmosphere: sanitizeAtmosphere(data.note.atmosphere),
+          ritual: (data.note.ritual as NoteRitualPayload | null | undefined) ?? null,
+          ambient: amb,
+        });
+      } else {
+        setBridgeNote(null);
+        setBridgeEmpty(true);
+      }
+    } catch {
+      setBridgeError(t("notesErrorNetwork"));
+    } finally {
+      setDrawingNote(false);
+    }
+  };
+
   const step1: StepState = phase === "waiting" ? "active" : "done";
   const step2: StepState =
     phase === "waiting" ? "pending" : phase === "connecting" ? "active" : "done";
@@ -98,8 +249,12 @@ export function SearchingView({
         ? t("searchingHeadlineConnecting")
         : t("searchingHeadlineWaiting");
 
+  const bridgeAtmo = bridgeNote?.atmosphere
+    ? formatAtmosphere(bridgeNote.atmosphere, locale, (v) => translateVibe(v, t))
+    : null;
+
   return (
-    <div className="min-h-dvh flex flex-col justify-between bg-[#090A0D] text-[#F3F2EE] animate-fade-in">
+    <div className="min-h-dvh flex flex-col justify-between bg-paper text-ink animate-fade-in">
       <TopBar
         matchingCount={matchingCount}
         poolReachable={poolReachable}
@@ -109,87 +264,388 @@ export function SearchingView({
         onLogoClick={onCancel}
       />
 
-      <main className="flex-1 flex flex-col items-center justify-center px-6 py-12 vesper-hero-halo">
-        <div className="w-full max-w-[680px] flex flex-col items-center text-center">
-          {/* Concentric Nocturnal Radar Graphic */}
-          <div
-            aria-hidden="true"
-            className="relative w-44 h-44 flex items-center justify-center mb-8"
-          >
-            <div className="absolute inset-0 rounded-full border border-white/[0.06]" />
-            <div className="absolute inset-6 rounded-full border border-white/[0.08]" />
-            <div className="absolute inset-12 rounded-full border border-white/[0.11]" />
+      <main className="flex-1 flex items-center px-4 sm:px-6 py-8 sm:py-12 vesper-salon-halo">
+        <div className="w-full max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          {/* Left Column: Quiet Astronomical Pairing Beacon */}
+          <div className="lg:col-span-5 flex flex-col items-center lg:items-start text-center lg:text-start">
+            <div
+              aria-hidden="true"
+              className="relative w-36 h-36 flex items-center justify-center mb-6"
+            >
+              <div className="absolute inset-0 rounded-full border border-hairline" />
+              <div className="absolute inset-5 rounded-full border border-hairline-strong" />
+              <div className="absolute inset-10 rounded-full border border-twilight/25" />
 
-            <div className="absolute inset-4 rounded-full border border-[#E6A960]/30 animate-ripple-1" />
-            <div className="absolute inset-4 rounded-full border border-[#34D399]/25 animate-ripple-2" />
-            <div className="absolute inset-4 rounded-full border border-white/15 animate-ripple-3" />
+              <div className="absolute inset-3 rounded-full border border-wax/35 animate-ripple-1" />
+              <div className="absolute inset-3 rounded-full border border-twilight/30 animate-ripple-2" />
+              <div className="absolute inset-3 rounded-full border border-verdigris/25 animate-ripple-3" />
 
-            <div className="relative flex items-center justify-center animate-ember">
-              <div className="absolute w-11 h-11 rounded-full bg-[#E6A960]/15 blur-md" />
-              <div className="absolute w-6 h-6 rounded-full bg-[#34D399]/15 blur-sm" />
-              <div className="w-3 h-3 rounded-full bg-[#E6A960] vesper-core-ember" />
+              <div className="relative flex items-center justify-center animate-ember">
+                <div className="absolute w-10 h-10 rounded-full bg-wax/20 blur-md" />
+                <div className="w-3 h-3 rounded-full bg-wax vesper-wax-glow" />
+              </div>
             </div>
+
+            <h1 className="font-serif text-[32px] sm:text-[36px] leading-[1.16] tracking-[-0.02em] font-normal text-ink mb-6">
+              {headline}
+            </h1>
+
+            <div className="w-full max-w-[340px] flex flex-col items-start gap-3 mb-5 text-start">
+              <StepRow
+                label={
+                  phase === "waiting" ? t("searchingStep1Waiting") : t("searchingStep1Matched")
+                }
+                state={step1}
+              />
+              <StepRow label={t("searchingStep2")} state={step2} />
+              <StepRow label={t("searchingStep3")} state={step3} />
+            </div>
+
+            {pendingRitualLabel && (
+              <div className="mb-4 inline-flex items-center gap-2 ps-3.5 pe-2 py-1.5 rounded-full bg-wax-soft border border-wax/30 font-mono text-[11px] text-wax">
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span>{t("searchingWithRitual", { ritual: pendingRitualLabel })}</span>
+                <button
+                  type="button"
+                  onClick={onClearPendingRitual}
+                  aria-label={t("cancelButton")}
+                  className="w-5 h-5 rounded-full hover:bg-wax/15 flex items-center justify-center text-wax cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            )}
+
+            {phase === "waiting" && (
+              <p className="font-mono text-[11px] text-muted mb-4 max-w-sm">
+                {t("searchingLangPref", { lang: meta.name })}
+              </p>
+            )}
+
+            {statusNote && (
+              <p className="font-mono text-[11px] text-slate mb-5 max-w-sm">{t(statusNote)}</p>
+            )}
+
+            <button
+              type="button"
+              onClick={onCancel}
+              className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-linen border border-hairline-strong hover:border-ink/40 text-slate hover:text-ink transition-all duration-200 active:scale-95 cursor-pointer"
+            >
+              <span className="text-[14px]">{t("cancelButton")}</span>
+              <kbd className="px-1.5 py-0.5 rounded bg-linen-subtle text-muted font-mono text-[11px] border border-hairline">
+                Esc
+              </kbd>
+            </button>
           </div>
 
-          <h1 className="font-serif text-[30px] sm:text-[34px] leading-[1.2] tracking-[-0.015em] font-normal text-[#F3F2EE] mb-7">
-            {headline}
-          </h1>
-
-          {/* Live 3-step cryptographic choreography */}
-          <div className="w-full max-w-[340px] flex flex-col items-start gap-3.5 mb-5 text-start">
-            <StepRow
-              label={phase === "waiting" ? t("searchingStep1Waiting") : t("searchingStep1Matched")}
-              state={step1}
-            />
-            <StepRow label={t("searchingStep2")} state={step2} />
-            <StepRow label={t("searchingStep3")} state={step3} />
-          </div>
-
-          {pendingRitualLabel && (
-            <div className="mb-5 inline-flex items-center gap-2 ps-3.5 pe-2 py-1.5 rounded-full bg-[#E6A960]/[0.09] border border-[#E6A960]/30 font-mono text-[11px] text-[#F4BE7C]">
-              <Sparkles className="w-3.5 h-3.5 text-[#E6A960] shrink-0" />
-              <span>{t("searchingWithRitual", { ritual: pendingRitualLabel })}</span>
-              <button
-                type="button"
-                onClick={onClearPendingRitual}
-                aria-label={t("cancelButton")}
-                className="w-5 h-5 rounded-full hover:bg-white/[0.1] flex items-center justify-center text-[#E6A960]/80 hover:text-[#F3F2EE] cursor-pointer"
-              >
-                <X className="w-3 h-3" />
-              </button>
+          {/* Right Column: Live <-> Async Bridge (Never a Dead Waiting Screen) */}
+          <section className="lg:col-span-7 rounded-2xl vesper-card p-5 sm:p-7 flex flex-col gap-5">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-hairline">
+              <h2 className="font-serif text-[22px] text-ink">{t("deadDropTag")}</h2>
+              <span className="font-mono text-[10.5px] uppercase tracking-[0.09em] text-muted">
+                {t("securityColNotesShort")}
+              </span>
             </div>
-          )}
 
-          {phase === "waiting" && (
-            <p className="font-mono text-[11px] text-[#666B77] mb-5 max-w-sm">
-              {t("searchingLangPref", { lang: meta.name })}
-            </p>
-          )}
+            {bridgeNote ? (
+              <div className="rounded-xl vesper-envelope-card p-5 flex flex-col gap-4 animate-panel-in">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.08em] text-wax">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>{t("notesFromStranger")}</span>
+                  </span>
+                  <span className="font-mono text-[11px] text-muted">
+                    {translateCoarseAge(bridgeNote.coarseAge, t)}
+                  </span>
+                </div>
 
-          {statusNote && (
-            <p className="font-mono text-[11px] text-[#8A8F9B] mb-6 max-w-sm">{t(statusNote)}</p>
-          )}
+                {/* Plain Letter */}
+                {!bridgeNote.ritual && (
+                  <blockquote
+                    dir="auto"
+                    className="font-serif text-[20px] leading-[1.45] text-ink whitespace-pre-wrap break-words"
+                  >
+                    &ldquo;{bridgeNote.text}&rdquo;
+                  </blockquote>
+                )}
 
-          <button
-            type="button"
-            onClick={onCancel}
-            className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-transparent border border-white/[0.1] hover:border-white/[0.2] hover:bg-[#12141A] text-[#8A8F9B] hover:text-[#F3F2EE] transition-all duration-200 active:scale-95 cursor-pointer"
-          >
-            <span className="text-[14px]">{t("cancelButton")}</span>
-            <kbd className="px-1.5 py-0.5 rounded bg-[#16181F] text-[#8A8F9B]/80 font-mono text-[11px] border border-white/[0.08]">
-              Esc
-            </kbd>
-          </button>
+                {/* Question + Answer */}
+                {bridgeNote.ritual?.kind === "question" && (
+                  <div className="flex flex-col gap-3">
+                    <p dir="auto" className="font-serif italic text-[17px] text-slate">
+                      {bridgeNote.ritual.prompt}
+                    </p>
+                    <blockquote
+                      dir="auto"
+                      className="font-serif text-[20px] leading-[1.45] text-ink whitespace-pre-wrap break-words"
+                    >
+                      &ldquo;{bridgeNote.text}&rdquo;
+                    </blockquote>
+                  </div>
+                )}
+
+                {/* Interactive Blind Reveal Dilemma */}
+                {bridgeNote.ritual?.kind === "dilemma" && (
+                  <div className="flex flex-col gap-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.08em] text-verdigris">
+                        <EyeOff className="w-3.5 h-3.5" />
+                        <span>{t("ritualBlindReveal")}</span>
+                      </span>
+                      {bridgeDilemmaPick ? (
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full border font-mono text-[10.5px] ${
+                            bridgeDilemmaPick === bridgeNote.ritual.authorPick
+                              ? "bg-verdigris-soft border-verdigris/35 text-verdigris"
+                              : "bg-wax-soft border-wax/35 text-wax"
+                          }`}
+                        >
+                          {bridgeDilemmaPick === bridgeNote.ritual.authorPick
+                            ? t("ritualSameWavelength")
+                            : t("ritualDifferentWorlds")}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-verdigris-soft border border-verdigris/30 font-mono text-[10.5px] text-verdigris">
+                          <Lock className="w-3 h-3" />
+                          <span>{t("ritualPeerLocked")}</span>
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {(
+                        [
+                          ["A", bridgeNote.ritual.optionA],
+                          ["B", bridgeNote.ritual.optionB],
+                        ] as const
+                      ).map(([key, label]) => {
+                        const myChoice = bridgeDilemmaPick === key;
+                        const peerChoice =
+                          bridgeDilemmaPick !== null &&
+                          bridgeNote.ritual?.kind === "dilemma" &&
+                          bridgeNote.ritual.authorPick === key;
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            disabled={bridgeDilemmaPick !== null}
+                            onClick={() => setBridgeDilemmaPick(key)}
+                            className={`text-start rounded-xl p-3 border transition-all flex flex-col gap-1.5 ${
+                              myChoice && peerChoice
+                                ? "bg-verdigris-soft border-verdigris/45 text-ink"
+                                : myChoice
+                                  ? "bg-wax-soft border-wax/45 text-ink"
+                                  : peerChoice
+                                    ? "bg-tint border-twilight/30 text-ink"
+                                    : "bg-paper border-hairline-strong hover:border-wax/50 text-ink cursor-pointer"
+                            }`}
+                          >
+                            <span dir="auto" className="text-[13.5px] font-medium">
+                              {label}
+                            </span>
+                            {(myChoice || peerChoice) && (
+                              <div className="flex items-center gap-1.5">
+                                {myChoice && (
+                                  <span className="px-2 py-0.5 rounded-full bg-ink text-paper font-mono text-[9.5px]">
+                                    {t("shareCardYou")}
+                                  </span>
+                                )}
+                                {peerChoice && (
+                                  <span className="px-2 py-0.5 rounded-full bg-wax text-wax-ink font-mono text-[9.5px]">
+                                    {t("shareCardStranger")}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* 3-Word Story */}
+                {bridgeNote.ritual?.kind === "story" && (
+                  <p dir="auto" className="font-serif text-[20px] leading-[1.48]">
+                    {bridgeNote.ritual.segments.map((seg, idx) => (
+                      <span
+                        key={`${idx}-${seg}`}
+                        className={
+                          idx === 0 ? "italic text-slate" : idx % 2 === 1 ? "text-ink" : "text-wax"
+                        }
+                      >
+                        {idx > 0 ? " " : ""}
+                        {seg}
+                      </span>
+                    ))}
+                  </p>
+                )}
+
+                {/* Starlight Sketch */}
+                {bridgeNote.ritual?.kind === "sketch" && (
+                  <div className="flex flex-col gap-2.5">
+                    <span className="font-mono text-[11px] text-wax">
+                      {bridgeNote.ritual.prompt}
+                    </span>
+                    <BridgeSketchPreview strokes={bridgeNote.ritual.strokes} />
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-hairline">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-[10.5px] text-verdigris">
+                      {t("notesBurnedNotice")}
+                    </span>
+                    {bridgeAtmo && (
+                      <span className="font-mono text-[10.5px] text-slate">· {bridgeAtmo}</span>
+                    )}
+                    {bridgeNote.ambient && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setWaitAmbient((cur) =>
+                            cur === bridgeNote.ambient ? "off" : bridgeNote.ambient!,
+                          )
+                        }
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border font-mono text-[10.5px] cursor-pointer ${
+                          waitAmbient === bridgeNote.ambient
+                            ? "bg-twilight border-twilight text-twilight-ink font-medium"
+                            : "bg-linen border-hairline-strong text-ink hover:border-twilight"
+                        }`}
+                      >
+                        <AudioLines className="w-3 h-3" />
+                        <span>{sceneLabel(bridgeNote.ambient)}</span>
+                      </button>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBridgeNote(null);
+                      setBridgeDilemmaPick(null);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-hairline hover:border-wax/50 font-mono text-[11px] text-slate hover:text-wax cursor-pointer"
+                  >
+                    <Flame className="w-3 h-3" />
+                    <span>{t("notesBurnFromScreen")}</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-xl bg-linen-subtle/75 border border-hairline p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] text-wax">
+                    <span className="w-1.5 h-1.5 rounded-full bg-wax" />
+                    <span>{notesWaiting ? t("notesWaitingTitle") : t("notesBadgeShort")}</span>
+                  </span>
+                  <p className="font-serif text-[20px] leading-snug text-ink">
+                    {bridgeEmpty ? t("notesQuietTitle") : t("notesPlaceholderTitle")}
+                  </p>
+                  <p className="text-[13px] leading-relaxed text-slate max-w-md">
+                    {bridgeError ?? (bridgeEmpty ? t("notesEmptyVault") : t("notesSubtitle"))}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={drawingNote}
+                  onClick={() => void handleDrawWhileWaiting()}
+                  className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-linen border border-wax/45 hover:bg-wax hover:text-wax-ink text-wax text-[13px] font-medium transition-all cursor-pointer disabled:opacity-50"
+                >
+                  <Feather className="w-3.5 h-3.5" />
+                  <span>{t("notesReadStranger")}</span>
+                </button>
+              </div>
+            )}
+
+            {/* Prep Mood & Queue an Opening Ritual */}
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[10.5px] uppercase tracking-[0.09em] text-slate">
+                  {t("ritualQuestionDeck")}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPreviewQuestion(pickNextItem(QUESTION_DECK.midnight, previewQuestion))
+                  }
+                  className="inline-flex items-center gap-1 font-mono text-[11px] text-twilight hover:text-wax cursor-pointer"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  <span>{t("ritualDrawAnother")}</span>
+                </button>
+              </div>
+
+              <div className="rounded-xl bg-night-inlay text-night-ink p-4 sm:p-5 flex flex-col gap-3">
+                <p dir="auto" className="font-serif italic text-[19px] leading-[1.38]">
+                  &ldquo;{previewQuestion}&rdquo;
+                </p>
+                {!pendingRitual && (
+                  <button
+                    type="button"
+                    onClick={() => onSelectPendingRitual("question")}
+                    className="self-start inline-flex items-center gap-1.5 font-mono text-[11px] text-[#F4BE7C] hover:underline cursor-pointer"
+                  >
+                    <Sparkles className="w-3 h-3" />
+                    <span>{t("ritualEmptyQuestion")}</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setWaitAmbient((cur) =>
+                      cur === "rain" ? "ember" : cur === "ember" ? "off" : "rain",
+                    )
+                  }
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-mono text-[11px] transition-colors cursor-pointer ${
+                    waitAmbient !== "off"
+                      ? "bg-twilight text-twilight-ink border-twilight font-medium"
+                      : "bg-linen-subtle border-hairline text-slate hover:text-ink"
+                  }`}
+                >
+                  <AudioLines className="w-3.5 h-3.5" />
+                  <span>
+                    {waitAmbient === "rain"
+                      ? t("ritualSceneRain")
+                      : waitAmbient === "ember"
+                        ? t("ritualSceneEmber")
+                        : t("ritualAmbientRoom")}
+                  </span>
+                </button>
+
+                <div className="flex items-center gap-1.5" dir="ltr">
+                  <span className="font-mono text-[10px] text-muted me-1">
+                    {t("ritualChimeShort")}
+                  </span>
+                  {CHIME_KEYS.map((label, idx) => (
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={() => {
+                        if (soundEnabled) soundscape.playChime(idx);
+                      }}
+                      className="w-7 h-7 rounded-full bg-paper border border-hairline-strong hover:border-wax/60 hover:text-wax font-mono text-[10.5px] text-ink transition-all active:scale-90 cursor-pointer"
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </section>
         </div>
       </main>
 
-      <footer className="w-full shrink-0 border-t border-white/[0.05] bg-[#0B0C10]/60 pb-[env(safe-area-inset-bottom)]">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-3 text-[12px] text-[#666B77]">
+      <footer className="w-full shrink-0 border-t border-hairline bg-linen/50 pb-[env(safe-area-inset-bottom)]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-3 text-[12px] text-muted">
           <span>{t("searchingFooterBrand")}</span>
           <button
             type="button"
             onClick={onOpenSecurity}
-            className="font-mono text-[11px] text-[#8A8F9B] hover:text-[#F3F2EE] transition-colors cursor-pointer shrink-0"
+            className="font-mono text-[11px] text-slate hover:text-ink transition-colors cursor-pointer shrink-0"
           >
             {t("howItWorks")}
           </button>

@@ -59,6 +59,8 @@ import {
 } from "../rituals/types";
 import { LanguagePicker } from "./LanguagePicker";
 import { ShareModal, type ShareSource } from "./ShareModal";
+import { ThemeToggle } from "./ThemeToggle";
+import { VesperStar } from "./TopBar";
 
 export type NoteAmbientScene = Exclude<AmbientScene, "off">;
 
@@ -94,6 +96,8 @@ interface NotesViewProps {
   soundEnabled: boolean;
   shareAtmosphere: boolean;
   initialPreset?: RitualPreset | null;
+  receiptIds?: string[];
+  onRecordReceiptId?: (id: string) => void;
   onToggleShareAtmosphere: () => void;
   onBack: () => void;
   onStartChat: () => void;
@@ -137,7 +141,7 @@ function SketchPreview({ strokes }: { strokes: AsyncSketchStroke[] }) {
       ref={ref}
       width={SKETCH_W}
       height={SKETCH_H}
-      className="w-full h-auto rounded-xl border border-white/[0.08] bg-[#0A0B0F] block"
+      className="w-full h-auto rounded-xl border border-white/10 bg-night-inlay block"
     />
   );
 }
@@ -146,6 +150,8 @@ export function NotesView({
   soundEnabled,
   shareAtmosphere,
   initialPreset,
+  receiptIds,
+  onRecordReceiptId,
   onToggleShareAtmosphere,
   onBack,
   onStartChat,
@@ -172,7 +178,7 @@ export function NotesView({
   const [storySeed, setStorySeed] = useState<string>(() => pickNextItem(STORY_SEEDS));
   const [storyWords, setStoryWords] = useState("");
 
-  // Async Nocturnal Sketch composer (full multi-brush studio parity)
+  // Async Starlight Sketch composer (full 60fps multi-brush studio parity)
   const [sketchPromptIdx, setSketchPromptIdx] = useState(0);
   const [sketchTool, setSketchTool] = useState<CanvasTool>("glow");
   const [sketchLastDrawTool, setSketchLastDrawTool] =
@@ -190,7 +196,12 @@ export function NotesView({
   const [submitting, setSubmitting] = useState(false);
   const [burning, setBurning] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [myReceiptIds, setMyReceiptIds] = useState<string[]>([]);
+  const [localReceiptIds, setLocalReceiptIds] = useState<string[]>([]);
+  const myReceiptIds = receiptIds ?? localReceiptIds;
+  const recordReceiptId = (id: string) => {
+    if (onRecordReceiptId) onRecordReceiptId(id);
+    else setLocalReceiptIds((prev) => [...prev.slice(-15), id]);
+  };
   const [sealedNotice, setSealedNotice] = useState(false);
   const [revealed, setRevealed] = useState<RevealedNote | null>(null);
   const [readerDilemmaPick, setReaderDilemmaPick] = useState<"A" | "B" | null>(null);
@@ -199,7 +210,6 @@ export function NotesView({
   const [emptyVaultNotice, setEmptyVaultNotice] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
-  // Sync procedural ambient room while inside Dead-Drop (cleaned up on unmount)
   useEffect(() => {
     soundscape.setScene(ambient, soundEnabled);
     return () => {
@@ -228,7 +238,6 @@ export function NotesView({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onBack, shareOpen]);
 
-  // Redraw inline sketch composer canvas
   useEffect(() => {
     if (tab !== "sketch") return;
     const canvas = sketchCanvasRef.current;
@@ -374,7 +383,7 @@ export function NotesView({
       }
 
       if (data.receiptId) {
-        setMyReceiptIds((prev) => [...prev.slice(-15), data.receiptId!]);
+        recordReceiptId(data.receiptId);
       }
 
       setSealedNotice(true);
@@ -479,7 +488,10 @@ export function NotesView({
         prompt: sketchPrompt,
         strokes: sketchStrokes,
       });
-      if (ok) setSketchStrokes([]);
+      if (ok) {
+        setSketchStrokes([]);
+        setSketchRedo([]);
+      }
     }
   };
 
@@ -566,7 +578,6 @@ export function NotesView({
     [locale, revealed?.atmosphere, t],
   );
 
-  // Convert any revealed async ritual (or classic note) into a crisp shareable PNG source!
   const shareSource = useMemo<ShareSource | null>(() => {
     if (!revealed) return null;
     const ageLabel = translateCoarseAge(revealed.coarseAge, t);
@@ -669,70 +680,76 @@ export function NotesView({
   const continueValid = normalizeStoryWords(storyContinueDraft) !== null;
 
   return (
-    <div className="min-h-dvh flex flex-col justify-between bg-[#090A0D] text-[#F3F2EE] animate-fade-in">
-      {/* Unified Floating Pill Header */}
-      <header className="w-full shrink-0 z-20 px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pt-4 pb-1">
-        <div className="max-w-5xl mx-auto flex items-center justify-between gap-2 sm:gap-3 bg-[#12141A]/80 backdrop-blur-md border border-white/[0.07] rounded-full px-3 sm:px-5 py-2 sm:py-2.5">
+    <div className="min-h-dvh flex flex-col justify-between bg-paper text-ink animate-fade-in">
+      {/* Floating Archival Poste Restante Header */}
+      <header className="w-full shrink-0 z-20 px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pt-5 pb-1">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-2 sm:gap-3 bg-linen/92 backdrop-blur-md border border-hairline rounded-full px-3 sm:px-5 py-2 sm:py-2.5 shadow-[var(--v-card-shadow)]">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 sm:gap-2 text-[13px] text-[#8A8F9B] hover:text-[#F3F2EE] transition-colors cursor-pointer shrink-0 py-0.5"
+            className="inline-flex items-center gap-1.5 sm:gap-2 text-[13px] text-slate hover:text-ink transition-colors cursor-pointer shrink-0 py-0.5"
           >
             <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-180" />
             <span>{t("backButton")}</span>
-            <kbd className="hidden sm:inline-flex px-1.5 py-0.5 rounded bg-[#1A1D26] font-mono text-[10px] text-[#8A8F9B] border border-white/[0.06]">
+            <kbd className="hidden sm:inline-flex px-1.5 py-0.5 rounded bg-linen-subtle font-mono text-[10px] text-muted border border-hairline">
               Esc
             </kbd>
           </button>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="font-serif text-[19px] sm:text-[20px] leading-none tracking-[-0.015em] text-[#F3F2EE] lowercase">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <span className="font-serif text-[20px] sm:text-[21px] leading-none tracking-[-0.02em] text-ink lowercase font-medium">
               vesper
             </span>
-            <span className="hidden sm:inline text-[#666B77]">·</span>
-            <span className="hidden sm:inline font-mono text-[11px] text-[#8A8F9B]">
+            <VesperStar className="w-2.5 h-2.5" />
+            <span className="hidden sm:inline text-muted">·</span>
+            <span className="hidden sm:inline font-mono text-[11px] text-slate">
               {t("deadDropTag")}
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <LanguagePicker compact />
 
-            <div className="hidden sm:inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-[#34D399]/[0.08] border border-[#34D399]/25 whitespace-nowrap shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#34D399] vesper-emerald-glow shrink-0" />
-              <span className="font-mono text-[10px] sm:text-[11px] text-[#34D399] tracking-[0.04em]">
+            <div className="hidden sm:inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-verdigris-soft border border-verdigris/25 whitespace-nowrap shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-verdigris vesper-verdigris-glow shrink-0" />
+              <span className="font-mono text-[10px] sm:text-[11px] text-verdigris tracking-[0.03em]">
                 <span className="hidden md:inline">{t("notesBadgeFull")}</span>
                 <span className="md:hidden">{t("notesBadgeShort")}</span>
               </span>
             </div>
+
+            <ThemeToggle />
           </div>
         </div>
       </header>
 
-      {/* Dual-Pane Editorial Dead-Drop Canvas */}
-      <main className="flex-1 flex items-center justify-center px-3 sm:px-6 py-6 sm:py-10 vesper-hero-halo">
-        <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 items-stretch">
-          {/* Left Pane: Compose & Seal (Note or Async Ritual) */}
-          <section className="min-w-0 rounded-2xl bg-[#12141A] border border-white/[0.08] p-5 sm:p-8 flex flex-col justify-between gap-6">
+      {/* Two-Folio Poste Restante Correspondence Desk */}
+      <main className="flex-1 flex items-center justify-center px-3 sm:px-6 py-6 sm:py-10 vesper-salon-halo">
+        <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 items-stretch">
+          {/* Folio I: Compose & Seal */}
+          <section className="min-w-0 rounded-2xl vesper-card p-5 sm:p-8 flex flex-col justify-between gap-6">
             <div className="flex flex-col gap-5">
               <div className="flex flex-col gap-2">
-                <h1 className="font-serif text-[28px] sm:text-[34px] leading-[1.16] tracking-[-0.015em] text-[#F3F2EE]">
+                <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+                  folio i · {t("deadDropTag")}
+                </span>
+                <h1 className="font-serif text-[28px] sm:text-[34px] leading-[1.14] tracking-[-0.015em] text-ink">
                   {t("notesTitle")}
                 </h1>
-                <p className="text-[14px] leading-[1.6] text-[#8A8F9B]">{t("notesSubtitle")}</p>
+                <p className="text-[14px] leading-[1.6] text-slate">{t("notesSubtitle")}</p>
               </div>
 
-              {/* Compact Async Ritual Mode Tabs */}
+              {/* Tactile Stationery Medium Tabs */}
               <div className="flex flex-wrap items-center gap-1.5" role="tablist">
                 {(
                   [
-                    ["note", t("notesTabNote"), Feather, "text-[#E6A960]"],
-                    ["question", t("ritualQuestionDeck"), Sparkles, "text-[#E6A960]"],
-                    ["dilemma", t("ritualBlindReveal"), EyeOff, "text-[#34D399]"],
-                    ["story", t("ritualThreeWordStory"), BookOpen, "text-[#93C5FD]"],
-                    ["sketch", t("ritualSharedCanvas"), Palette, "text-[#FDA4AF]"],
+                    ["note", t("notesTabNote"), Feather],
+                    ["question", t("ritualQuestionDeck"), Sparkles],
+                    ["dilemma", t("ritualBlindReveal"), EyeOff],
+                    ["story", t("ritualThreeWordStory"), BookOpen],
+                    ["sketch", t("ritualSharedCanvas"), Palette],
                   ] as const
-                ).map(([key, label, Icon, iconColor]) => {
+                ).map(([key, label, Icon]) => {
                   const active = tab === key;
                   return (
                     <button
@@ -741,15 +758,13 @@ export function NotesView({
                       role="tab"
                       aria-selected={active}
                       onClick={() => setTab(key)}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[12px] transition-colors cursor-pointer ${
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[12px] transition-all cursor-pointer ${
                         active
-                          ? "bg-[#E6A960]/14 border-[#E6A960]/40 text-[#F4BE7C]"
-                          : "bg-[#0D0E12] border-white/[0.08] text-[#8A8F9B] hover:text-[#F3F2EE]"
+                          ? "bg-ink border-ink text-paper font-medium"
+                          : "bg-paper border-hairline text-slate hover:text-ink hover:border-hairline-strong"
                       }`}
                     >
-                      <Icon
-                        className={`w-3.5 h-3.5 shrink-0 ${active ? "text-[#E6A960]" : iconColor}`}
-                      />
+                      <Icon className={`w-3.5 h-3.5 shrink-0 ${active ? "text-wax" : ""}`} />
                       <span>{label}</span>
                     </button>
                   );
@@ -757,11 +772,10 @@ export function NotesView({
               </div>
 
               <form id="dead-drop-form" onSubmit={handleExchange} className="flex flex-col gap-4">
-                {/* Tab: Plain Note or Question Deck Answer */}
                 {(tab === "note" || tab === "question") && (
                   <>
                     {tab === "question" && (
-                      <div className="rounded-xl bg-[#0D0E12] border border-[#E6A960]/25 p-3.5 flex flex-col gap-2.5">
+                      <div className="rounded-xl bg-night-inlay text-night-ink border border-white/10 p-4 flex flex-col gap-2.5">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-1">
                             {(["spark", "deeper", "midnight"] as const).map((tier) => (
@@ -774,8 +788,8 @@ export function NotesView({
                                 }}
                                 className={`px-2 py-0.5 rounded-full font-mono text-[10px] border cursor-pointer ${
                                   tier === questionTier
-                                    ? "bg-[#E6A960]/15 border-[#E6A960]/45 text-[#F4BE7C]"
-                                    : "border-white/[0.08] text-[#8A8F9B] hover:text-[#F3F2EE]"
+                                    ? "bg-wax/25 border-wax/60 text-night-ink"
+                                    : "border-white/12 text-night-muted hover:text-night-ink"
                                 }`}
                               >
                                 {tier === "spark"
@@ -794,16 +808,16 @@ export function NotesView({
                               )
                             }
                             aria-label={t("ritualDrawAnother")}
-                            className="inline-flex items-center gap-1 font-mono text-[10.5px] text-[#8A8F9B] hover:text-[#F4BE7C] cursor-pointer"
+                            className="inline-flex items-center gap-1 font-mono text-[10.5px] text-night-muted hover:text-night-ink cursor-pointer"
                           >
                             <RefreshCw className="w-3 h-3" />
                           </button>
                         </div>
                         <p
                           dir="auto"
-                          className="font-serif text-[18px] leading-[1.35] text-[#F3F2EE]"
+                          className="font-serif italic text-[19px] leading-[1.36] text-night-ink"
                         >
-                          {questionPrompt}
+                          &ldquo;{questionPrompt}&rdquo;
                         </p>
                       </div>
                     )}
@@ -823,20 +837,20 @@ export function NotesView({
                         placeholder={t("notesPlaceholder")}
                         aria-label={t("notesTextareaAria")}
                         dir="auto"
-                        className="w-full rounded-xl bg-[#0D0E12] border border-white/[0.08] focus:border-[#E6A960]/50 outline-none resize-none p-4 pb-8 text-[16px] leading-[1.6] text-[#F3F2EE] placeholder:text-[#666B77] transition-colors vesper-scroll"
+                        className="w-full rounded-xl bg-paper border border-hairline-strong focus:border-wax outline-none resize-none p-4 pb-8 text-[16px] leading-[1.6] text-ink placeholder:text-muted transition-colors vesper-scroll"
                       />
-                      <span className="absolute bottom-3 end-3.5 font-mono text-[11px] text-[#666B77] tabular-nums">
+                      <span className="absolute bottom-3 end-3.5 font-mono text-[11px] text-muted tabular-nums">
                         {draft.length}/{MAX_NOTE_CHARS}
                       </span>
                     </div>
                   </>
                 )}
 
-                {/* Tab: Async Blind Reveal Dilemma */}
+                {/* Sealed Dilemma Composer */}
                 {tab === "dilemma" && (
                   <div className="flex flex-col gap-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[12.5px] text-[#8A8F9B]">
+                      <span className="text-[12.5px] text-slate">
                         {t("notesDilemmaComposerHint")}
                       </span>
                       <button
@@ -850,7 +864,7 @@ export function NotesView({
                           setDilemmaOptB(next.optionB);
                           setDilemmaPick(null);
                         }}
-                        className="inline-flex items-center gap-1 font-mono text-[11px] text-[#8A8F9B] hover:text-[#F4BE7C] cursor-pointer shrink-0"
+                        className="inline-flex items-center gap-1 font-mono text-[11px] text-twilight hover:text-wax cursor-pointer shrink-0"
                       >
                         <RefreshCw className="w-3 h-3" />
                         <span>{t("ritualNextDilemma")}</span>
@@ -870,8 +884,8 @@ export function NotesView({
                             key={key}
                             className={`flex items-center gap-2 rounded-xl border p-2 transition-colors ${
                               selected
-                                ? "bg-[#E6A960]/12 border-[#E6A960]/50"
-                                : "bg-[#0D0E12] border-white/[0.08]"
+                                ? "bg-wax-soft border-wax/50"
+                                : "bg-paper border-hairline-strong"
                             }`}
                           >
                             <button
@@ -880,8 +894,8 @@ export function NotesView({
                               aria-pressed={selected}
                               className={`w-8 h-8 rounded-lg flex items-center justify-center font-mono text-[12px] shrink-0 transition-colors cursor-pointer ${
                                 selected
-                                  ? "bg-[#E6A960] text-[#090A0D] font-semibold"
-                                  : "bg-white/[0.05] text-[#8A8F9B] hover:text-[#F3F2EE]"
+                                  ? "bg-wax text-wax-ink font-semibold"
+                                  : "bg-linen-subtle text-slate hover:text-ink"
                               }`}
                             >
                               {selected ? <Check className="w-4 h-4" /> : key}
@@ -893,7 +907,7 @@ export function NotesView({
                               placeholder={placeholder}
                               aria-label={placeholder}
                               dir="auto"
-                              className="flex-1 min-w-0 bg-transparent border-none outline-none text-[16px] text-[#F3F2EE] placeholder:text-[#666B77] py-1"
+                              className="flex-1 min-w-0 bg-transparent border-none outline-none text-[16px] text-ink placeholder:text-muted py-1"
                             />
                           </div>
                         );
@@ -902,28 +916,28 @@ export function NotesView({
                   </div>
                 )}
 
-                {/* Tab: Async Pass-It-On 3-Word Story */}
+                {/* Relay 3-Word Story Composer */}
                 {tab === "story" && (
-                  <div className="rounded-xl bg-[#0D0E12] border border-white/[0.08] p-4 flex flex-col gap-3.5">
+                  <div className="rounded-xl bg-paper border border-hairline-strong p-4 flex flex-col gap-3.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#93C5FD]">
+                      <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-twilight">
                         {t("ritualThreeWordStory")}
                       </span>
                       <button
                         type="button"
                         onClick={() => setStorySeed(pickNextItem(STORY_SEEDS, storySeed))}
-                        className="inline-flex items-center gap-1 font-mono text-[11px] text-[#8A8F9B] hover:text-[#F4BE7C] cursor-pointer"
+                        className="inline-flex items-center gap-1 font-mono text-[11px] text-slate hover:text-wax cursor-pointer"
                       >
                         <RefreshCw className="w-3 h-3" />
                       </button>
                     </div>
 
                     <p dir="auto" className="font-serif text-[21px] leading-[1.45]">
-                      <span className="italic text-[#C5C8D0]">{storySeed}</span>{" "}
-                      <span className="text-[#F4BE7C]">{storyWords.trim() || "…"}</span>
+                      <span className="italic text-slate">{storySeed}</span>{" "}
+                      <span className="text-wax">{storyWords.trim() || "…"}</span>
                     </p>
 
-                    <div className="flex items-center gap-2 rounded-full bg-[#12141A] border border-white/[0.1] focus-within:border-[#E6A960]/55 ps-4 pe-3 py-2">
+                    <div className="flex items-center gap-2 rounded-full bg-linen border border-hairline-strong focus-within:border-wax ps-4 pe-3 py-2">
                       <input
                         type="text"
                         value={storyWords}
@@ -931,16 +945,16 @@ export function NotesView({
                         placeholder={t("ritualStoryPlaceholder")}
                         aria-label={t("ritualStoryPlaceholder")}
                         dir="auto"
-                        className="flex-1 min-w-0 bg-transparent border-none outline-none text-[16px] text-[#F3F2EE] placeholder:text-[#666B77]"
+                        className="flex-1 min-w-0 bg-transparent border-none outline-none text-[16px] text-ink placeholder:text-muted"
                       />
                       <span
                         dir="ltr"
                         className={`font-mono text-[11px] tabular-nums shrink-0 ${
                           storyValid
-                            ? "text-[#34D399]"
+                            ? "text-verdigris"
                             : storyWordList.length > 3
-                              ? "text-[#F87171]"
-                              : "text-[#666B77]"
+                              ? "text-wax"
+                              : "text-muted"
                         }`}
                       >
                         {storyWordList.length}/3
@@ -949,18 +963,18 @@ export function NotesView({
                   </div>
                 )}
 
-                {/* Tab: Async Nocturnal Sketch Drop (Full Multi-Brush Studio) */}
+                {/* Async Starlight Sketch Composer (Full Multi-Brush Studio) */}
                 {tab === "sketch" && (
                   <div className="flex flex-col gap-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <button
                         type="button"
                         onClick={() => setSketchPromptIdx((i) => (i + 1) % CANVAS_PROMPTS.length)}
-                        className="min-w-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0D0E12] border border-white/[0.08] hover:border-[#E6A960]/40 text-[12px] text-[#C5C8D0] cursor-pointer"
+                        className="min-w-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-paper border border-hairline hover:border-wax/50 text-[12px] text-ink cursor-pointer"
                       >
-                        <Sparkles className="w-3 h-3 text-[#E6A960] shrink-0" />
+                        <Sparkles className="w-3 h-3 text-wax shrink-0" />
                         <span className="truncate">{sketchPrompt}</span>
-                        <RefreshCw className="w-3 h-3 text-[#666B77] shrink-0" />
+                        <RefreshCw className="w-3 h-3 text-muted shrink-0" />
                       </button>
 
                       <div className="flex items-center gap-1 shrink-0">
@@ -971,13 +985,14 @@ export function NotesView({
                           title={t("canvasSymmetryTitle")}
                           className={`inline-flex items-center gap-1 px-2 h-7 rounded-full border font-mono text-[10.5px] cursor-pointer ${
                             sketchSym > 1
-                              ? "bg-[#E6A960]/15 border-[#E6A960]/45 text-[#F4BE7C]"
-                              : "bg-[#0D0E12] border-white/[0.08] text-[#8A8F9B]"
+                              ? "bg-wax-soft border-wax/45 text-wax"
+                              : "bg-paper border-hairline text-slate hover:text-ink"
                           }`}
                         >
                           <FlipHorizontal2 className="w-3 h-3" />
                           <span dir="ltr">{sketchSym}×</span>
                         </button>
+
                         <button
                           type="button"
                           onClick={() => setSketchGrid((g) => !g)}
@@ -985,12 +1000,13 @@ export function NotesView({
                           aria-label={t("canvasGridAria")}
                           className={`w-7 h-7 rounded-full border flex items-center justify-center cursor-pointer ${
                             sketchGrid
-                              ? "bg-[#34D399]/12 border-[#34D399]/40 text-[#34D399]"
-                              : "bg-[#0D0E12] border-white/[0.08] text-[#8A8F9B]"
+                              ? "bg-verdigris-soft border-verdigris/40 text-verdigris"
+                              : "bg-paper border-hairline text-slate hover:text-ink"
                           }`}
                         >
                           <Grid2x2 className="w-3 h-3" />
                         </button>
+
                         <button
                           type="button"
                           disabled={sketchStrokes.length === 0}
@@ -1001,10 +1017,11 @@ export function NotesView({
                             setSketchStrokes((prev) => prev.slice(0, -1));
                           }}
                           aria-label={t("ritualCanvasUndo")}
-                          className="w-7 h-7 rounded-full bg-[#0D0E12] border border-white/[0.08] flex items-center justify-center text-[#8A8F9B] hover:text-[#F3F2EE] disabled:opacity-35 cursor-pointer"
+                          className="w-7 h-7 rounded-full bg-paper border border-hairline flex items-center justify-center text-slate hover:text-ink disabled:opacity-35 cursor-pointer"
                         >
                           <Undo2 className="w-3.5 h-3.5" />
                         </button>
+
                         <button
                           type="button"
                           disabled={sketchRedo.length === 0}
@@ -1015,10 +1032,11 @@ export function NotesView({
                             setSketchStrokes((prev) => [...prev, restored]);
                           }}
                           aria-label={t("canvasRedo")}
-                          className="w-7 h-7 rounded-full bg-[#0D0E12] border border-white/[0.08] flex items-center justify-center text-[#8A8F9B] hover:text-[#F3F2EE] disabled:opacity-35 cursor-pointer"
+                          className="w-7 h-7 rounded-full bg-paper border border-hairline flex items-center justify-center text-slate hover:text-ink disabled:opacity-35 cursor-pointer"
                         >
                           <Redo2 className="w-3.5 h-3.5" />
                         </button>
+
                         <button
                           type="button"
                           disabled={sketchStrokes.length === 0}
@@ -1027,7 +1045,7 @@ export function NotesView({
                             setSketchStrokes([]);
                           }}
                           aria-label={t("ritualCanvasClear")}
-                          className="w-7 h-7 rounded-full bg-[#0D0E12] border border-white/[0.08] flex items-center justify-center text-[#8A8F9B] hover:text-[#FCA5A5] disabled:opacity-35 cursor-pointer"
+                          className="w-7 h-7 rounded-full bg-paper border border-hairline flex items-center justify-center text-slate hover:text-wax disabled:opacity-35 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1044,12 +1062,12 @@ export function NotesView({
                       onPointerCancel={handleSketchUp}
                       onPointerLeave={handleSketchUp}
                       style={{ touchAction: "none" }}
-                      className="w-full h-auto rounded-xl border border-white/[0.08] bg-[#0A0B0F] cursor-crosshair select-none block"
+                      className="w-full h-auto rounded-xl border border-white/10 bg-night-inlay cursor-crosshair select-none block"
                     />
 
-                    {/* Compact Brush + Size + 8-Ink Dock */}
+                    {/* Compact Brush + Size + Ink Dock */}
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="inline-flex items-center gap-0.5 p-0.5 rounded-full bg-[#0D0E12] border border-white/[0.08]">
+                      <div className="inline-flex items-center gap-0.5 p-0.5 rounded-full bg-linen-subtle border border-hairline">
                         {(
                           [
                             ["glow", t("canvasToolGlow"), PenTool],
@@ -1070,9 +1088,7 @@ export function NotesView({
                             aria-label={label}
                             title={label}
                             className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-                              sketchTool === key
-                                ? "bg-[#E6A960]/20 text-[#F4BE7C]"
-                                : "text-[#8A8F9B] hover:text-[#F3F2EE]"
+                              sketchTool === key ? "bg-ink text-paper" : "text-slate hover:text-ink"
                             }`}
                           >
                             <Icon className="w-3.5 h-3.5" />
@@ -1080,7 +1096,7 @@ export function NotesView({
                         ))}
                       </div>
 
-                      <div className="inline-flex items-center gap-0.5 p-0.5 rounded-full bg-[#0D0E12] border border-white/[0.08]">
+                      <div className="inline-flex items-center gap-0.5 p-0.5 rounded-full bg-linen-subtle border border-hairline">
                         {BRUSH_SIZES.map((sz) => {
                           const dot =
                             sz === "s" ? "w-1.5 h-1.5" : sz === "m" ? "w-2 h-2" : "w-3 h-3";
@@ -1092,9 +1108,7 @@ export function NotesView({
                               aria-pressed={sketchSize === sz}
                               aria-label={`${t("canvasSizeAria")} ${sz.toUpperCase()}`}
                               className={`w-6 h-6 rounded-full flex items-center justify-center cursor-pointer ${
-                                sketchSize === sz
-                                  ? "bg-white/[0.12] text-[#F3F2EE]"
-                                  : "text-[#8A8F9B]"
+                                sketchSize === sz ? "bg-linen text-ink shadow-xs" : "text-slate"
                               }`}
                             >
                               <span className={`rounded-full bg-current ${dot}`} />
@@ -1115,12 +1129,10 @@ export function NotesView({
                             aria-label={color}
                             aria-pressed={sketchInk === color && sketchTool !== "eraser"}
                             style={{ backgroundColor: color }}
-                            className={`w-5 h-5 rounded-full transition-transform cursor-pointer ${
+                            className={`w-5 h-5 rounded-full transition-transform cursor-pointer border border-black/15 ${
                               sketchInk === color && sketchTool !== "eraser"
-                                ? "ring-2 ring-offset-2 ring-offset-[#12141A] ring-[#F3F2EE] scale-110"
-                                : sketchTool === "eraser"
-                                  ? "opacity-45"
-                                  : "opacity-80 hover:opacity-100"
+                                ? "ring-2 ring-offset-2 ring-offset-linen ring-ink scale-110"
+                                : "opacity-80 hover:opacity-100"
                             }`}
                           />
                         ))}
@@ -1129,7 +1141,7 @@ export function NotesView({
                   </div>
                 )}
 
-                {/* Metadata Controls: Coarse Vibe + Ambient Room Soundscape */}
+                {/* Attachments: Solar Vibe + Ambient Soundscape */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <button
@@ -1139,13 +1151,13 @@ export function NotesView({
                       onClick={onToggleShareAtmosphere}
                       className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border font-mono text-[11px] transition-colors cursor-pointer ${
                         shareAtmosphere
-                          ? "bg-[#E6A960]/[0.09] border-[#E6A960]/35 text-[#F4BE7C]"
-                          : "bg-[#0D0E12] border-white/[0.07] text-[#8A8F9B] hover:border-white/[0.15]"
+                          ? "bg-wax-soft border-wax/35 text-ink"
+                          : "bg-paper border-hairline text-slate hover:border-hairline-strong"
                       }`}
                     >
                       <span
                         className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                          shareAtmosphere ? "bg-[#E6A960]" : "bg-[#666B77]"
+                          shareAtmosphere ? "bg-wax" : "bg-muted"
                         }`}
                       />
                       <span>
@@ -1160,8 +1172,8 @@ export function NotesView({
                       onClick={cycleAmbient}
                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-mono text-[11px] transition-colors cursor-pointer ${
                         ambient !== "off"
-                          ? "bg-[#34D399]/10 border-[#34D399]/35 text-[#34D399]"
-                          : "bg-[#0D0E12] border-white/[0.07] text-[#8A8F9B] hover:border-white/[0.15]"
+                          ? "bg-twilight border-twilight text-twilight-ink font-medium"
+                          : "bg-paper border-hairline text-slate hover:border-hairline-strong"
                       }`}
                     >
                       <AudioLines className="w-3 h-3 shrink-0" />
@@ -1169,25 +1181,25 @@ export function NotesView({
                     </button>
                   </div>
 
-                  <span className="hidden sm:inline font-mono text-[10px] text-[#666B77]" dir="ltr">
+                  <span className="hidden sm:inline font-mono text-[10px] text-muted" dir="ltr">
                     ⌘/Ctrl + Enter
                   </span>
                 </div>
 
                 {error && (
-                  <p role="alert" className="font-mono text-[12px] text-[#F87171]">
+                  <p role="alert" className="font-mono text-[12px] text-wax">
                     {error}
                   </p>
                 )}
               </form>
             </div>
 
-            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-5 border-t border-white/[0.06]">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-5 border-t border-hairline">
               <button
                 type="submit"
                 form="dead-drop-form"
                 disabled={!canSubmit}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 sm:py-2.5 rounded-full bg-[#E6A960] hover:bg-[#F4BE7C] disabled:bg-[#1E212B] disabled:text-[#666B77] text-[#090A0D] text-[14px] font-medium transition-all active:scale-[0.98] cursor-pointer disabled:cursor-default"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 sm:py-2.5 rounded-full bg-wax hover:bg-wax-hover disabled:bg-linen-subtle disabled:text-muted text-wax-ink text-[14px] font-medium transition-all active:scale-[0.98] cursor-pointer disabled:cursor-default shadow-[0_8px_22px_-10px_rgba(200,75,49,0.5)]"
               >
                 <Feather className="w-3.5 h-3.5 shrink-0" />
                 <span>{submitting ? t("notesSealing") : t("notesSealExchange")}</span>
@@ -1197,70 +1209,67 @@ export function NotesView({
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleDrawOnly()}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 sm:py-2.5 rounded-full border border-white/[0.1] hover:border-white/[0.2] text-[13px] text-[#8A8F9B] hover:text-[#F3F2EE] transition-colors cursor-pointer disabled:opacity-50"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 sm:py-2.5 rounded-full border border-hairline-strong hover:border-ink/40 text-[13px] text-slate hover:text-ink transition-colors cursor-pointer disabled:opacity-50"
               >
                 <span>{t("notesReadStranger")}</span>
               </button>
             </div>
           </section>
 
-          {/* Right Pane: Revealed Stranger Note / Async Ritual or Calm Empty Envelope */}
+          {/* Folio II: Unwrapped Stranger Correspondence or Waiting Envelope */}
           {revealed ? (
             <section
-              className={`min-w-0 rounded-2xl vesper-ember-card border border-[#E6A960]/25 p-5 sm:p-8 flex flex-col justify-between gap-6 ${
+              className={`min-w-0 rounded-2xl vesper-envelope-card p-5 sm:p-8 flex flex-col justify-between gap-6 ${
                 burning ? "animate-burn-out" : "animate-panel-in"
               }`}
             >
               <div className="flex flex-col gap-5 sm:gap-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[#E6A960]">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.09em] text-wax">
                     <Sparkles className="w-3.5 h-3.5 shrink-0" />
                     <span>{t("notesFromStranger")}</span>
                   </span>
-                  <span className="font-mono text-[11px] text-[#8A8F9B] whitespace-nowrap">
+                  <span className="font-mono text-[11px] text-slate whitespace-nowrap">
                     {translateCoarseAge(revealed.coarseAge, t)}
                   </span>
                 </div>
 
-                {/* Classic Note */}
                 {!revealed.ritual && (
                   <blockquote
                     dir="auto"
-                    className="font-serif text-[21px] sm:text-[26px] leading-[1.45] text-[#F3F2EE] whitespace-pre-wrap break-words [overflow-wrap:anywhere] py-1 sm:py-2"
+                    className="font-serif text-[22px] sm:text-[26px] leading-[1.45] text-ink whitespace-pre-wrap break-words [overflow-wrap:anywhere] py-1 sm:py-2"
                   >
                     &ldquo;{revealed.text}&rdquo;
                   </blockquote>
                 )}
 
-                {/* Revealed Question + Answer */}
                 {revealed.ritual?.kind === "question" && (
                   <div className="flex flex-col gap-4">
-                    <div className="pb-3.5 border-b border-white/[0.08] flex flex-col gap-1.5">
-                      <span className="font-mono text-[10.5px] uppercase tracking-[0.09em] text-[#E6A960]">
+                    <div className="pb-3.5 border-b border-hairline flex flex-col gap-1.5">
+                      <span className="font-mono text-[10.5px] uppercase tracking-[0.09em] text-wax">
                         {revealed.ritual.tier === "spark"
                           ? t("ritualTierSpark")
                           : revealed.ritual.tier === "deeper"
                             ? t("ritualTierDeeper")
                             : t("ritualTierMidnight")}
                       </span>
-                      <p dir="auto" className="font-serif italic text-[19px] text-[#C5C8D0]">
+                      <p dir="auto" className="font-serif italic text-[19px] text-slate">
                         {revealed.ritual.prompt}
                       </p>
                     </div>
                     <blockquote
                       dir="auto"
-                      className="font-serif text-[21px] sm:text-[25px] leading-[1.45] text-[#F3F2EE] whitespace-pre-wrap break-words [overflow-wrap:anywhere]"
+                      className="font-serif text-[22px] sm:text-[25px] leading-[1.45] text-ink whitespace-pre-wrap break-words [overflow-wrap:anywhere]"
                     >
                       &ldquo;{revealed.text}&rdquo;
                     </blockquote>
                   </div>
                 )}
 
-                {/* Revealed Async Blind Reveal Dilemma */}
                 {revealed.ritual?.kind === "dilemma" && (
                   <div className="flex flex-col gap-3.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[#34D399]">
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-verdigris">
                         <EyeOff className="w-3.5 h-3.5" />
                         <span>{t("ritualBlindReveal")}</span>
                       </span>
@@ -1268,8 +1277,8 @@ export function NotesView({
                         <span
                           className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-mono text-[11px] ${
                             readerDilemmaPick === revealed.ritual.authorPick
-                              ? "bg-[#34D399]/10 border-[#34D399]/35 text-[#34D399]"
-                              : "bg-[#E6A960]/10 border-[#E6A960]/35 text-[#F4BE7C]"
+                              ? "bg-verdigris-soft border-verdigris/35 text-verdigris"
+                              : "bg-wax-soft border-wax/35 text-wax"
                           }`}
                         >
                           {readerDilemmaPick === revealed.ritual.authorPick
@@ -1277,7 +1286,7 @@ export function NotesView({
                             : t("ritualDifferentWorlds")}
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#34D399]/10 border border-[#34D399]/30 font-mono text-[11px] text-[#34D399]">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-verdigris-soft border border-verdigris/30 font-mono text-[11px] text-verdigris">
                           <Lock className="w-3 h-3" />
                           <span>{t("ritualPeerLocked")}</span>
                         </span>
@@ -1304,12 +1313,12 @@ export function NotesView({
                             onClick={() => setReaderDilemmaPick(key)}
                             className={`text-start rounded-xl p-4 border transition-all flex flex-col gap-2 ${
                               myChoice && peerChoice
-                                ? "bg-[#34D399]/14 border-[#34D399]/45 text-[#F3F2EE]"
+                                ? "bg-verdigris-soft border-verdigris/45 text-ink"
                                 : myChoice
-                                  ? "bg-[#E6A960]/12 border-[#E6A960]/45 text-[#F3F2EE]"
+                                  ? "bg-wax-soft border-wax/45 text-ink"
                                   : peerChoice
-                                    ? "bg-white/[0.06] border-white/[0.2] text-[#F3F2EE]"
-                                    : "bg-[#0D0E12] border-white/[0.09] hover:border-[#E6A960]/45 text-[#F3F2EE] cursor-pointer"
+                                    ? "bg-tint border-twilight/30 text-ink"
+                                    : "bg-paper border-hairline-strong hover:border-wax/50 text-ink cursor-pointer"
                             }`}
                           >
                             <span dir="auto" className="text-[15px] font-medium">
@@ -1317,12 +1326,12 @@ export function NotesView({
                             </span>
                             <div className="flex items-center gap-1.5 min-h-[18px]">
                               {myChoice && (
-                                <span className="px-2 py-0.5 rounded-full bg-[#E6A960]/20 text-[#F4BE7C] font-mono text-[10px]">
+                                <span className="px-2 py-0.5 rounded-full bg-ink text-paper font-mono text-[10px]">
                                   {t("shareCardYou")}
                                 </span>
                               )}
                               {peerChoice && (
-                                <span className="px-2 py-0.5 rounded-full bg-[#34D399]/20 text-[#34D399] font-mono text-[10px]">
+                                <span className="px-2 py-0.5 rounded-full bg-wax text-wax-ink font-mono text-[10px]">
                                   {t("shareCardStranger")}
                                 </span>
                               )}
@@ -1334,14 +1343,13 @@ export function NotesView({
                   </div>
                 )}
 
-                {/* Revealed Pass-It-On 3-Word Story */}
                 {revealed.ritual?.kind === "story" && (
                   <div className="flex flex-col gap-4">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#93C5FD]">
+                      <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-twilight">
                         {t("ritualThreeWordStory")}
                       </span>
-                      <span className="font-mono text-[11px] text-[#8A8F9B] tabular-nums" dir="ltr">
+                      <span className="font-mono text-[11px] text-slate tabular-nums" dir="ltr">
                         {revealed.ritual.segments.length}/{revealed.ritual.maxTurns}
                       </span>
                     </div>
@@ -1352,10 +1360,10 @@ export function NotesView({
                           key={`${idx}-${seg}`}
                           className={
                             idx === 0
-                              ? "italic text-[#C5C8D0]"
+                              ? "italic text-slate"
                               : idx % 2 === 1
-                                ? "text-[#F3F2EE]"
-                                : "text-[#F4BE7C]"
+                                ? "text-ink"
+                                : "text-wax"
                           }
                         >
                           {idx > 0 ? " " : ""}
@@ -1367,7 +1375,7 @@ export function NotesView({
                     {revealed.ritual.segments.length < revealed.ritual.maxTurns && (
                       <form
                         onSubmit={handleContinueRevealedStory}
-                        className="flex items-center gap-2 rounded-full bg-[#0D0E12] border border-white/[0.1] focus-within:border-[#E6A960]/55 ps-3.5 pe-2 py-1.5"
+                        className="flex items-center gap-2 rounded-full bg-paper border border-hairline-strong focus-within:border-wax ps-3.5 pe-2 py-1.5"
                       >
                         <input
                           type="text"
@@ -1376,16 +1384,16 @@ export function NotesView({
                           placeholder={t("notesStoryPassPlaceholder")}
                           aria-label={t("notesStoryPassPlaceholder")}
                           dir="auto"
-                          className="flex-1 min-w-0 bg-transparent border-none outline-none text-[16px] text-[#F3F2EE] placeholder:text-[#666B77]"
+                          className="flex-1 min-w-0 bg-transparent border-none outline-none text-[16px] text-ink placeholder:text-muted"
                         />
                         <span
                           dir="ltr"
                           className={`font-mono text-[11px] tabular-nums shrink-0 ${
                             continueValid
-                              ? "text-[#34D399]"
+                              ? "text-verdigris"
                               : continueWords.length > 3
-                                ? "text-[#F87171]"
-                                : "text-[#666B77]"
+                                ? "text-wax"
+                                : "text-muted"
                           }`}
                         >
                           {continueWords.length}/3
@@ -1394,7 +1402,7 @@ export function NotesView({
                           type="submit"
                           disabled={!continueValid || submitting}
                           aria-label={t("notesStoryPassAria")}
-                          className="w-8 h-8 rounded-full bg-[#E6A960] hover:bg-[#F4BE7C] disabled:bg-[#1E212B] disabled:text-[#666B77] text-[#090A0D] flex items-center justify-center shrink-0 cursor-pointer disabled:cursor-default"
+                          className="w-8 h-8 rounded-full bg-wax hover:bg-wax-hover disabled:bg-linen-subtle disabled:text-muted text-wax-ink flex items-center justify-center shrink-0 cursor-pointer disabled:cursor-default"
                         >
                           <ArrowUp className="w-3.5 h-3.5 stroke-[2.5]" />
                         </button>
@@ -1403,26 +1411,23 @@ export function NotesView({
                   </div>
                 )}
 
-                {/* Revealed Nocturnal Sketch */}
                 {revealed.ritual?.kind === "sketch" && (
                   <div className="flex flex-col gap-3">
-                    <span className="font-mono text-[11px] text-[#E6A960]">
-                      {revealed.ritual.prompt}
-                    </span>
+                    <span className="font-mono text-[11px] text-wax">{revealed.ritual.prompt}</span>
                     <SketchPreview strokes={revealed.ritual.strokes} />
                   </div>
                 )}
               </div>
 
-              <div className="flex flex-col gap-4">
-                <div className="rounded-xl bg-[#0D0E12]/90 border border-white/[0.06] px-4 py-3.5 flex flex-col gap-2">
-                  <div className="inline-flex items-center gap-2 font-mono text-[11px] text-[#34D399]">
+              <div className="flex flex-col gap-4 mt-auto">
+                <div className="rounded-xl bg-paper/90 border border-hairline px-4 py-3.5 flex flex-col gap-2">
+                  <div className="inline-flex items-center gap-2 font-mono text-[11px] text-verdigris">
                     <Flame className="w-3.5 h-3.5 shrink-0" />
                     <span>{t("notesBurnedNotice")}</span>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     {revealedAtmo && (
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#E6A960]/[0.08] border border-[#E6A960]/25 font-mono text-[11px] text-[#E6A960]">
+                      <span className="px-2.5 py-0.5 rounded-full bg-wax-soft border border-wax/25 font-mono text-[11px] text-wax">
                         {revealedAtmo}
                       </span>
                     )}
@@ -1436,8 +1441,8 @@ export function NotesView({
                         }
                         className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border font-mono text-[11px] cursor-pointer ${
                           ambient === revealed.ambient
-                            ? "bg-[#34D399]/15 border-[#34D399]/40 text-[#34D399]"
-                            : "bg-white/[0.04] border-white/[0.1] text-[#C5C8D0] hover:border-[#34D399]/35"
+                            ? "bg-twilight border-twilight text-twilight-ink font-medium"
+                            : "bg-linen border-hairline-strong text-ink hover:border-twilight"
                         }`}
                       >
                         <AudioLines className="w-3 h-3" />
@@ -1446,7 +1451,7 @@ export function NotesView({
                     )}
                   </div>
                   {sealedNotice && (
-                    <span className="font-mono text-[11px] text-[#8A8F9B]">
+                    <span className="font-mono text-[11px] text-slate">
                       {t("notesSealedNotice")}
                     </span>
                   )}
@@ -1458,16 +1463,16 @@ export function NotesView({
                       type="button"
                       onClick={() => setShareOpen(true)}
                       aria-label={t("shareNoteAria")}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 sm:py-2.5 rounded-full border border-[#E6A960]/35 bg-[#E6A960]/[0.08] hover:bg-[#E6A960]/15 text-[13px] text-[#F4BE7C] transition-colors cursor-pointer active:scale-95"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 sm:py-2.5 rounded-full border border-hairline-strong bg-linen hover:border-ink/40 text-[13px] text-ink transition-colors cursor-pointer active:scale-95"
                     >
-                      <Share2 className="w-3.5 h-3.5" />
+                      <Share2 className="w-3.5 h-3.5 text-wax" />
                       <span>{t("shareButton")}</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={handleBurnFromScreen}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 sm:py-2.5 rounded-full border border-white/[0.09] hover:border-[#F87171]/40 hover:bg-[#F87171]/10 text-[13px] text-[#8A8F9B] hover:text-[#FCA5A5] transition-colors cursor-pointer active:scale-95"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 sm:py-2.5 rounded-full border border-wax/30 hover:bg-wax hover:text-wax-ink text-[13px] text-wax transition-colors cursor-pointer active:scale-95"
                     >
                       <Flame className="w-3.5 h-3.5" />
                       <span>{t("notesBurnFromScreen")}</span>
@@ -1477,41 +1482,41 @@ export function NotesView({
                   <button
                     type="button"
                     onClick={onStartChat}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 sm:py-2.5 rounded-full border border-white/[0.1] hover:border-[#E6A960]/45 hover:bg-[#E6A960]/[0.08] text-[13px] text-[#F3F2EE] transition-colors cursor-pointer active:scale-95"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 sm:py-2.5 rounded-full border border-hairline-strong hover:border-wax/50 text-[13px] text-ink hover:text-wax transition-colors cursor-pointer active:scale-95"
                   >
                     <span>{t("notesMeetLive")}</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-[#E6A960] rtl:rotate-180" />
+                    <ArrowRight className="w-3.5 h-3.5 text-wax rtl:rotate-180" />
                   </button>
                 </div>
               </div>
             </section>
           ) : (
-            <section className="min-w-0 rounded-2xl bg-[#0D0E12]/80 border border-dashed border-white/[0.09] p-5 sm:p-8 flex flex-col items-center justify-center text-center gap-4 min-h-[240px] sm:min-h-[300px]">
-              <div className="w-11 h-11 rounded-full bg-[#12141A] border border-white/[0.08] flex items-center justify-center">
-                <Sparkles className="w-4 h-4 text-[#E6A960]/80" />
+            <section className="min-w-0 rounded-2xl bg-linen-subtle/75 border border-dashed border-hairline-strong p-5 sm:p-8 flex flex-col items-center justify-center text-center gap-4 min-h-[260px] sm:min-h-[320px]">
+              <div className="w-12 h-12 rounded-full bg-wax text-wax-ink flex items-center justify-center shadow-[0_8px_22px_-8px_rgba(200,75,49,0.55)]">
+                <Sparkles className="w-5 h-5" />
               </div>
 
               {emptyVaultNotice ? (
                 <div className="max-w-sm flex flex-col gap-2.5 animate-fade-in">
-                  <h2 className="font-serif text-[22px] text-[#F3F2EE]">
+                  <h2 className="font-serif text-[24px] text-ink">
                     {sealedNotice ? t("notesSealedTitle") : t("notesQuietTitle")}
                   </h2>
-                  <p className="text-[13px] leading-[1.6] text-[#8A8F9B]">{emptyVaultNotice}</p>
+                  <p className="text-[13.5px] leading-[1.6] text-slate">{emptyVaultNotice}</p>
                   <button
                     type="button"
                     onClick={onStartChat}
-                    className="mt-2 self-center inline-flex items-center gap-2 px-4 py-2 rounded-full border border-white/[0.1] hover:border-[#E6A960]/45 text-[13px] text-[#C5C8D0] hover:text-[#F3F2EE] transition-colors cursor-pointer"
+                    className="mt-2 self-center inline-flex items-center gap-2 px-4 py-2 rounded-full bg-linen border border-hairline-strong hover:border-wax/50 text-[13px] text-ink hover:text-wax transition-colors cursor-pointer"
                   >
                     <span>{t("notesMeetLive")}</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-[#E6A960] rtl:rotate-180" />
+                    <ArrowRight className="w-3.5 h-3.5 text-wax rtl:rotate-180" />
                   </button>
                 </div>
               ) : (
                 <div className="max-w-xs flex flex-col gap-2">
-                  <h2 className="font-serif italic text-[22px] text-[#F3F2EE]/85">
+                  <h2 className="font-serif italic text-[24px] text-ink">
                     {t("notesPlaceholderTitle")}
                   </h2>
-                  <p className="text-[13px] leading-[1.6] text-[#666B77]">
+                  <p className="text-[13.5px] leading-[1.6] text-slate">
                     {t("notesPlaceholderDesc")}
                   </p>
                 </div>
@@ -1523,8 +1528,8 @@ export function NotesView({
 
       <ShareModal open={shareOpen} source={shareSource} onClose={() => setShareOpen(false)} />
 
-      <footer className="w-full shrink-0 border-t border-white/[0.05] bg-[#0B0C10]/60 pb-[env(safe-area-inset-bottom)]">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 font-mono text-[11px] text-[#666B77] text-center sm:text-start">
+      <footer className="w-full shrink-0 border-t border-hairline bg-linen/50 pb-[env(safe-area-inset-bottom)]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 font-mono text-[11px] text-muted text-center sm:text-start">
           <span>{t("notesFooterLeft")}</span>
           <span>{t("notesFooterRight")}</span>
         </div>

@@ -2,6 +2,101 @@ import { drawNocturnalStrokes } from "../components/RitualCards";
 import type { TimelineItem } from "../p2p/protocol";
 
 export type ShareFormat = "auto" | "square" | "story";
+export type PaperEdition = "indigo" | "linen";
+
+interface CardPalette {
+  outerBg: string;
+  haloInner: string;
+  haloMid: string;
+  haloOuter: string;
+  cardTop: string;
+  cardMid: string;
+  cardBottom: string;
+  cardStroke: string;
+  divider: string;
+  ink: string;
+  slate: string;
+  muted: string;
+  wax: string;
+  waxSoft: string;
+  waxBorder: string;
+  verdigris: string;
+  verdigrisSoft: string;
+  verdigrisBorder: string;
+  twilight: string;
+  meBubbleBg: string;
+  meBubbleBorder: string;
+  peerBubbleBg: string;
+  peerBubbleBorder: string;
+  ritualBg: string;
+  ritualBorder: string;
+  optBg: string;
+  fadeStart: string;
+  fadeEnd: string;
+}
+
+const CARD_PALETTES: Record<PaperEdition, CardPalette> = {
+  indigo: {
+    outerBg: "#0E1426",
+    haloInner: "rgba(121, 151, 242, 0.14)",
+    haloMid: "rgba(220, 93, 66, 0.05)",
+    haloOuter: "rgba(14, 20, 38, 0)",
+    cardTop: "#172242",
+    cardMid: "#131C38",
+    cardBottom: "#101830",
+    cardStroke: "rgba(245, 240, 230, 0.12)",
+    divider: "rgba(245, 240, 230, 0.09)",
+    ink: "#F5F0E6",
+    slate: "#A8B2CA",
+    muted: "#7884A3",
+    wax: "#DC5D42",
+    waxSoft: "rgba(220, 93, 66, 0.16)",
+    waxBorder: "rgba(220, 93, 66, 0.38)",
+    verdigris: "#4CC3A4",
+    verdigrisSoft: "rgba(76, 195, 164, 0.14)",
+    verdigrisBorder: "rgba(76, 195, 164, 0.35)",
+    twilight: "#7997F2",
+    meBubbleBg: "rgba(121, 151, 242, 0.16)",
+    meBubbleBorder: "rgba(121, 151, 242, 0.34)",
+    peerBubbleBg: "#1B2648",
+    peerBubbleBorder: "rgba(245, 240, 230, 0.1)",
+    ritualBg: "#182342",
+    ritualBorder: "rgba(245, 240, 230, 0.11)",
+    optBg: "#0F162B",
+    fadeStart: "rgba(16, 24, 48, 0)",
+    fadeEnd: "rgba(16, 24, 48, 0.96)",
+  },
+  linen: {
+    outerBg: "#EFE9DC",
+    haloInner: "rgba(200, 75, 49, 0.08)",
+    haloMid: "rgba(46, 68, 138, 0.04)",
+    haloOuter: "rgba(239, 233, 220, 0)",
+    cardTop: "#FCF9F4",
+    cardMid: "#FBF8F2",
+    cardBottom: "#F6F1E8",
+    cardStroke: "rgba(23, 32, 59, 0.14)",
+    divider: "rgba(23, 32, 59, 0.1)",
+    ink: "#17203B",
+    slate: "#56607A",
+    muted: "#7C8498",
+    wax: "#C84B31",
+    waxSoft: "rgba(200, 75, 49, 0.1)",
+    waxBorder: "rgba(200, 75, 49, 0.32)",
+    verdigris: "#226A59",
+    verdigrisSoft: "rgba(34, 106, 89, 0.1)",
+    verdigrisBorder: "rgba(34, 106, 89, 0.32)",
+    twilight: "#2E448A",
+    meBubbleBg: "#E8ECF5",
+    meBubbleBorder: "rgba(46, 68, 138, 0.22)",
+    peerBubbleBg: "#F5F0E6",
+    peerBubbleBorder: "rgba(23, 32, 59, 0.11)",
+    ritualBg: "#F5F0E6",
+    ritualBorder: "rgba(23, 32, 59, 0.12)",
+    optBg: "#FBF8F2",
+    fadeStart: "rgba(246, 241, 232, 0)",
+    fadeEnd: "rgba(246, 241, 232, 0.96)",
+  },
+};
 
 export interface CardLabels {
   you: string;
@@ -19,6 +114,7 @@ export interface CardLabels {
 export interface ChatCardOptions {
   items: TimelineItem[];
   format: ShareFormat;
+  edition?: PaperEdition;
   atmosphereLabel: string | null;
   showTimestamps: boolean;
   locale: string;
@@ -32,6 +128,7 @@ export interface NoteCardOptions {
   atmosphereLabel: string | null;
   ageLabel: string | null;
   format: ShareFormat;
+  edition?: PaperEdition;
   dir: "ltr" | "rtl";
   hostLabel: string;
   labels: CardLabels;
@@ -227,12 +324,11 @@ function drawBackdropAndFrame(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
+  p: CardPalette,
 ): { cardX: number; cardY: number; cardW: number; cardH: number } {
-  // Deep Nocturnal Obsidian canvas
-  ctx.fillStyle = "#090A0D";
+  ctx.fillStyle = p.outerBg;
   ctx.fillRect(0, 0, width, height);
 
-  // Subtle ambient amber/emerald radial halo
   const halo = ctx.createRadialGradient(
     width * 0.5,
     height * 0.14,
@@ -241,9 +337,9 @@ function drawBackdropAndFrame(
     height * 0.14,
     width * 0.72,
   );
-  halo.addColorStop(0, "rgba(230, 169, 96, 0.13)");
-  halo.addColorStop(0.42, "rgba(52, 211, 153, 0.035)");
-  halo.addColorStop(1, "rgba(9, 10, 13, 0)");
+  halo.addColorStop(0, p.haloInner);
+  halo.addColorStop(0.42, p.haloMid);
+  halo.addColorStop(1, p.haloOuter);
   ctx.fillStyle = halo;
   ctx.fillRect(0, 0, width, height);
 
@@ -252,18 +348,17 @@ function drawBackdropAndFrame(
   const cardW = width - OUTER_PAD * 2;
   const cardH = height - OUTER_PAD * 2;
 
-  // Card surface with subtle top amber sheen
   ctx.save();
   drawRoundedRect(ctx, cardX, cardY, cardW, cardH, CARD_RADIUS);
   const surfaceGrad = ctx.createLinearGradient(0, cardY, 0, cardY + Math.min(cardH, 420));
-  surfaceGrad.addColorStop(0, "#151821");
-  surfaceGrad.addColorStop(0.45, "#111318");
-  surfaceGrad.addColorStop(1, "#101218");
+  surfaceGrad.addColorStop(0, p.cardTop);
+  surfaceGrad.addColorStop(0.45, p.cardMid);
+  surfaceGrad.addColorStop(1, p.cardBottom);
   ctx.fillStyle = surfaceGrad;
   ctx.fill();
 
   ctx.lineWidth = 1.5;
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.085)";
+  ctx.strokeStyle = p.cardStroke;
   ctx.stroke();
   ctx.restore();
 
@@ -277,39 +372,29 @@ function drawCardHeader(
   cardW: number,
   dir: "ltr" | "rtl",
   badgeText: string,
-  badgeAmber: boolean,
+  badgeWax: boolean,
+  p: CardPalette,
 ): number {
   const left = cardX + INNER_PAD_X;
   const right = cardX + cardW - INNER_PAD_X;
   const centerY = cardY + INNER_PAD_Y + HEADER_HEIGHT / 2;
   const isRtl = dir === "rtl";
 
-  // Glowing ember dot + lowercase vesper serif wordmark
   ctx.save();
   const dotX = isRtl ? right - 8 : left + 8;
-  const glow = ctx.createRadialGradient(dotX, centerY, 2, dotX, centerY, 18);
-  glow.addColorStop(0, "rgba(230, 169, 96, 0.95)");
-  glow.addColorStop(0.45, "rgba(230, 169, 96, 0.35)");
-  glow.addColorStop(1, "rgba(230, 169, 96, 0)");
-  ctx.fillStyle = glow;
-  ctx.beginPath();
-  ctx.arc(dotX, centerY, 18, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = "#E6A960";
+  ctx.fillStyle = p.wax;
   ctx.beginPath();
   ctx.arc(dotX, centerY, 6, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.font = `400 38px ${FONT_SERIF}`;
-  ctx.fillStyle = "#F3F2EE";
+  ctx.font = `500 38px ${FONT_SERIF}`;
+  ctx.fillStyle = p.ink;
   ctx.textBaseline = "middle";
   ctx.direction = "ltr";
   ctx.textAlign = isRtl ? "right" : "left";
   ctx.fillText("vesper", isRtl ? dotX - 20 : dotX + 20, centerY - 1);
   ctx.restore();
 
-  // Right-side (end-side) pill badge: optional atmosphere or E2E P2P
   ctx.save();
   ctx.font = `500 19px ${FONT_MONO}`;
   ctx.direction = dir;
@@ -325,27 +410,26 @@ function drawCardHeader(
   const pillY = centerY - pillH / 2;
 
   drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 999);
-  ctx.fillStyle = badgeAmber ? "rgba(230, 169, 96, 0.1)" : "rgba(52, 211, 153, 0.09)";
+  ctx.fillStyle = badgeWax ? p.waxSoft : p.verdigrisSoft;
   ctx.fill();
   ctx.lineWidth = 1.25;
-  ctx.strokeStyle = badgeAmber ? "rgba(230, 169, 96, 0.28)" : "rgba(52, 211, 153, 0.28)";
+  ctx.strokeStyle = badgeWax ? p.waxBorder : p.verdigrisBorder;
   ctx.stroke();
 
   const bDotX = isRtl ? pillX + pillW - 18 : pillX + 18;
-  ctx.fillStyle = badgeAmber ? "#E6A960" : "#34D399";
+  ctx.fillStyle = badgeWax ? p.wax : p.verdigris;
   ctx.beginPath();
   ctx.arc(bDotX, centerY, 4.5, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = badgeAmber ? "#F4BE7C" : "#34D399";
+  ctx.fillStyle = badgeWax ? p.wax : p.verdigris;
   ctx.textBaseline = "middle";
   ctx.textAlign = isRtl ? "right" : "left";
   ctx.fillText(pillLabel, isRtl ? bDotX - 12 : bDotX + 12, centerY + 0.5);
   ctx.restore();
 
-  // Hairline divider
   const dividerY = cardY + INNER_PAD_Y + HEADER_HEIGHT + 16;
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.065)";
+  ctx.strokeStyle = p.divider;
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(left, dividerY);
@@ -364,6 +448,7 @@ function drawCardFooter(
   dir: "ltr" | "rtl",
   footerText: string,
   hostLabel: string,
+  p: CardPalette,
 ): void {
   const left = cardX + INNER_PAD_X;
   const right = cardX + cardW - INNER_PAD_X;
@@ -371,25 +456,23 @@ function drawCardFooter(
   const centerY = dividerY + 18 + (FOOTER_HEIGHT - 18) / 2;
   const isRtl = dir === "rtl";
 
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.065)";
+  ctx.strokeStyle = p.divider;
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(left, dividerY);
   ctx.lineTo(right, dividerY);
   ctx.stroke();
 
-  // Host attribution (always LTR domain)
   ctx.save();
   ctx.font = `500 20px ${FONT_MONO}`;
   ctx.direction = "ltr";
   const hostW = ctx.measureText(hostLabel).width;
-  ctx.fillStyle = "#E6A960";
+  ctx.fillStyle = p.wax;
   ctx.textBaseline = "middle";
   ctx.textAlign = isRtl ? "left" : "right";
   ctx.fillText(hostLabel, isRtl ? left : right, centerY);
   ctx.restore();
 
-  // Privacy tagline on start side
   ctx.save();
   ctx.font = `400 19px ${FONT_MONO}`;
   ctx.direction = dir;
@@ -399,12 +482,12 @@ function drawCardFooter(
     label = `${label.slice(0, -2)}…`;
   }
   const dotX = isRtl ? right - 5 : left + 5;
-  ctx.fillStyle = "#34D399";
+  ctx.fillStyle = p.verdigris;
   ctx.beginPath();
   ctx.arc(dotX, centerY, 4.5, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = "#8A8F9B";
+  ctx.fillStyle = p.slate;
   ctx.textBaseline = "middle";
   ctx.textAlign = isRtl ? "right" : "left";
   ctx.fillText(label, isRtl ? dotX - 14 : dotX + 14, centerY);
@@ -654,7 +737,8 @@ export async function renderChatCard(options: ChatCardOptions): Promise<Rendered
   canvas.width = CARD_WIDTH;
   canvas.height = targetHeight;
 
-  const { cardX, cardY, cardH } = drawBackdropAndFrame(ctx, CARD_WIDTH, targetHeight);
+  const p = CARD_PALETTES[options.edition ?? "indigo"];
+  const { cardX, cardY, cardH } = drawBackdropAndFrame(ctx, CARD_WIDTH, targetHeight, p);
   const badgeText = options.atmosphereLabel ?? options.labels.e2eBadge;
   const headerBottomY = drawCardHeader(
     ctx,
@@ -664,6 +748,7 @@ export async function renderChatCard(options: ChatCardOptions): Promise<Rendered
     options.dir,
     badgeText,
     Boolean(options.atmosphereLabel),
+    p,
   );
 
   const footerTopY = cardY + cardH - INNER_PAD_Y - FOOTER_HEIGHT;
@@ -712,7 +797,7 @@ export async function renderChatCard(options: ChatCardOptions): Promise<Rendered
         ctx.save();
         ctx.font = `500 ${Math.round(18 * scale)}px ${FONT_MONO}`;
         ctx.direction = options.dir;
-        ctx.fillStyle = isMe ? "rgba(230, 169, 96, 0.85)" : "#8A8F9B";
+        ctx.fillStyle = isMe ? p.wax : p.slate;
         ctx.textBaseline = "alphabetic";
         ctx.textAlign = alignRight ? "right" : "left";
         const labelX = alignRight ? contentRight - 6 : contentLeft + 6;
@@ -731,14 +816,14 @@ export async function renderChatCard(options: ChatCardOptions): Promise<Rendered
 
       ctx.save();
       drawRoundedRect(ctx, bubbleX, cursorY, entry.bubbleW, entry.bubbleH, radii);
-      ctx.fillStyle = isMe ? "rgba(230, 169, 96, 0.12)" : "#171A23";
+      ctx.fillStyle = isMe ? p.meBubbleBg : p.peerBubbleBg;
       ctx.fill();
       ctx.lineWidth = 1.5;
-      ctx.strokeStyle = isMe ? "rgba(230, 169, 96, 0.34)" : "rgba(255, 255, 255, 0.085)";
+      ctx.strokeStyle = isMe ? p.meBubbleBorder : p.peerBubbleBorder;
       ctx.stroke();
 
       ctx.font = `400 ${fontSize}px ${FONT_SANS}`;
-      ctx.fillStyle = "#F3F2EE";
+      ctx.fillStyle = p.ink;
       ctx.textBaseline = "top";
       ctx.direction = entry.textDir;
       const textIsRtl = entry.textDir === "rtl";
@@ -756,7 +841,7 @@ export async function renderChatCard(options: ChatCardOptions): Promise<Rendered
       if (entry.showTimeLabel) {
         ctx.save();
         ctx.font = `400 ${Math.round(17 * scale)}px ${FONT_MONO}`;
-        ctx.fillStyle = "#666B77";
+        ctx.fillStyle = p.muted;
         ctx.direction = "ltr";
         ctx.textBaseline = "top";
         ctx.textAlign = alignRight ? "right" : "left";
@@ -771,17 +856,17 @@ export async function renderChatCard(options: ChatCardOptions): Promise<Rendered
     // Inline Ritual Card Frame
     ctx.save();
     drawRoundedRect(ctx, contentLeft, cursorY, contentWidth, entry.cardH, Math.round(24 * scale));
-    ctx.fillStyle = "#151822";
+    ctx.fillStyle = p.ritualBg;
     ctx.fill();
     ctx.lineWidth = 1.5;
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
+    ctx.strokeStyle = p.ritualBorder;
     ctx.stroke();
 
     const innerPad = Math.round(32 * scale);
 
     if (entry.kind === "question") {
       ctx.font = `500 ${Math.round(17 * scale)}px ${FONT_MONO}`;
-      ctx.fillStyle = "#E6A960";
+      ctx.fillStyle = p.wax;
       ctx.textBaseline = "top";
       ctx.textAlign = isRtl ? "right" : "left";
       ctx.fillText(
@@ -790,8 +875,8 @@ export async function renderChatCard(options: ChatCardOptions): Promise<Rendered
         cursorY + Math.round(24 * scale),
       );
 
-      ctx.font = `400 ${serifSize}px ${FONT_SERIF}`;
-      ctx.fillStyle = "#F3F2EE";
+      ctx.font = `italic 400 ${serifSize}px ${FONT_SERIF}`;
+      ctx.fillStyle = p.ink;
       ctx.direction = entry.textDir;
       const tRtl = entry.textDir === "rtl";
       ctx.textAlign = tRtl ? "right" : "left";
@@ -805,7 +890,7 @@ export async function renderChatCard(options: ChatCardOptions): Promise<Rendered
       const matched = revealed && entry.item.myPick === entry.item.peerPick;
 
       ctx.font = `500 ${Math.round(17 * scale)}px ${FONT_MONO}`;
-      ctx.fillStyle = "#8A8F9B";
+      ctx.fillStyle = p.slate;
       ctx.textBaseline = "top";
       ctx.textAlign = isRtl ? "right" : "left";
       ctx.fillText(
@@ -815,7 +900,7 @@ export async function renderChatCard(options: ChatCardOptions): Promise<Rendered
       );
 
       if (revealed) {
-        ctx.fillStyle = matched ? "#34D399" : "#E6A960";
+        ctx.fillStyle = matched ? p.verdigris : p.wax;
         ctx.textAlign = isRtl ? "left" : "right";
         ctx.fillText(
           matched ? options.labels.sameWavelength : options.labels.differentWorlds,
@@ -839,23 +924,13 @@ export async function renderChatCard(options: ChatCardOptions): Promise<Rendered
         const byMe = entry.item.myPick === key;
         const byPeer = revealed && entry.item.peerPick === key;
         drawRoundedRect(ctx, bx, boxY, colW, boxH, Math.round(16 * scale));
-        ctx.fillStyle =
-          byMe && byPeer
-            ? "rgba(52, 211, 153, 0.14)"
-            : byMe
-              ? "rgba(230, 169, 96, 0.14)"
-              : "#0D0E12";
+        ctx.fillStyle = byMe && byPeer ? p.verdigrisSoft : byMe ? p.waxSoft : p.optBg;
         ctx.fill();
-        ctx.strokeStyle =
-          byMe && byPeer
-            ? "rgba(52, 211, 153, 0.45)"
-            : byMe
-              ? "rgba(230, 169, 96, 0.4)"
-              : "rgba(255, 255, 255, 0.08)";
+        ctx.strokeStyle = byMe && byPeer ? p.verdigrisBorder : byMe ? p.waxBorder : p.ritualBorder;
         ctx.stroke();
 
         ctx.font = `500 ${optFont}px ${FONT_SANS}`;
-        ctx.fillStyle = "#F3F2EE";
+        ctx.fillStyle = p.ink;
         ctx.direction = options.dir;
         ctx.textAlign = isRtl ? "right" : "left";
         let ly = boxY + Math.round(18 * scale);
@@ -873,7 +948,7 @@ export async function renderChatCard(options: ChatCardOptions): Promise<Rendered
         if (byPeer) tags.push(options.labels.stranger);
         if (tags.length > 0) {
           ctx.font = `500 ${Math.round(16 * scale)}px ${FONT_MONO}`;
-          ctx.fillStyle = byPeer && !byMe ? "#34D399" : "#F4BE7C";
+          ctx.fillStyle = byPeer && !byMe ? p.verdigris : p.wax;
           ctx.fillText(
             tags.join(" · "),
             isRtl ? bx + colW - Math.round(16 * scale) : bx + Math.round(16 * scale),
@@ -883,7 +958,7 @@ export async function renderChatCard(options: ChatCardOptions): Promise<Rendered
       }
     } else if (entry.kind === "story") {
       ctx.font = `500 ${Math.round(17 * scale)}px ${FONT_MONO}`;
-      ctx.fillStyle = "#93C5FD";
+      ctx.fillStyle = p.twilight;
       ctx.textBaseline = "top";
       ctx.textAlign = isRtl ? "right" : "left";
       ctx.fillText(
@@ -893,7 +968,7 @@ export async function renderChatCard(options: ChatCardOptions): Promise<Rendered
       );
 
       ctx.font = `400 ${serifSize}px ${FONT_SERIF}`;
-      ctx.fillStyle = "#F3F2EE";
+      ctx.fillStyle = p.ink;
       ctx.direction = entry.textDir;
       const tRtl = entry.textDir === "rtl";
       ctx.textAlign = tRtl ? "right" : "left";
@@ -904,7 +979,7 @@ export async function renderChatCard(options: ChatCardOptions): Promise<Rendered
       }
     } else if (entry.kind === "artwork") {
       ctx.font = `500 ${Math.round(17 * scale)}px ${FONT_MONO}`;
-      ctx.fillStyle = "#E6A960";
+      ctx.fillStyle = p.wax;
       ctx.textBaseline = "top";
       ctx.textAlign = isRtl ? "right" : "left";
       ctx.fillText(
@@ -928,12 +1003,12 @@ export async function renderChatCard(options: ChatCardOptions): Promise<Rendered
     cursorY += entry.cardH;
   }
 
-  // Soft obsidian bottom fade if fixed-aspect card truncated overflowing messages
+  // Soft bottom fade if fixed-aspect card truncated overflowing messages
   if (truncated) {
     const fadeH = 96;
     const fade = ctx.createLinearGradient(0, bodyBottomY - fadeH, 0, bodyBottomY + 8);
-    fade.addColorStop(0, "rgba(17, 19, 24, 0)");
-    fade.addColorStop(1, "rgba(16, 18, 24, 0.96)");
+    fade.addColorStop(0, p.fadeStart);
+    fade.addColorStop(1, p.fadeEnd);
     ctx.fillStyle = fade;
     ctx.fillRect(cardX + 2, bodyBottomY - fadeH, cardW - 4, fadeH + 8);
   }
@@ -948,6 +1023,7 @@ export async function renderChatCard(options: ChatCardOptions): Promise<Rendered
     options.dir,
     options.labels.footer,
     options.hostLabel,
+    p,
   );
 
   return {
@@ -1001,7 +1077,8 @@ export async function renderNoteCard(options: NoteCardOptions): Promise<Rendered
   canvas.width = CARD_WIDTH;
   canvas.height = targetHeight;
 
-  const { cardX, cardY, cardH } = drawBackdropAndFrame(ctx, CARD_WIDTH, targetHeight);
+  const p = CARD_PALETTES[options.edition ?? "indigo"];
+  const { cardX, cardY, cardH } = drawBackdropAndFrame(ctx, CARD_WIDTH, targetHeight, p);
   const badgeText = options.atmosphereLabel ?? options.labels.e2eBadge;
   const headerBottomY = drawCardHeader(
     ctx,
@@ -1011,6 +1088,7 @@ export async function renderNoteCard(options: NoteCardOptions): Promise<Rendered
     options.dir,
     badgeText,
     Boolean(options.atmosphereLabel),
+    p,
   );
 
   const footerTopY = cardY + cardH - INNER_PAD_Y - FOOTER_HEIGHT;
@@ -1031,16 +1109,16 @@ export async function renderNoteCard(options: NoteCardOptions): Promise<Rendered
   ctx.rect(cardX + 2, bodyTopY - 8, cardW - 4, availBodyH + 16);
   ctx.clip();
 
-  // Warm amber opening quotation glyph
+  // Terracotta opening quotation glyph
   ctx.font = `italic 400 84px ${FONT_SERIF}`;
-  ctx.fillStyle = "rgba(230, 169, 96, 0.55)";
+  ctx.fillStyle = p.wax;
   ctx.textBaseline = "top";
   ctx.textAlign = isRtl ? "right" : "left";
   ctx.fillText(isRtl ? "”" : "“", isRtl ? right : left, startY - 12);
 
   // Editorial serif quote
   ctx.font = `400 ${fontSize}px ${FONT_SERIF}`;
-  ctx.fillStyle = "#F3F2EE";
+  ctx.fillStyle = p.ink;
   ctx.direction = noteDir;
   ctx.textAlign = isRtl ? "right" : "left";
   let y = startY + 56;
@@ -1053,7 +1131,7 @@ export async function renderNoteCard(options: NoteCardOptions): Promise<Rendered
   const metaParts = [options.labels.noteMeta];
   if (options.ageLabel) metaParts.push(options.ageLabel);
   ctx.font = `400 20px ${FONT_MONO}`;
-  ctx.fillStyle = "#34D399";
+  ctx.fillStyle = p.verdigris;
   ctx.direction = options.dir;
   ctx.textAlign = options.dir === "rtl" ? "right" : "left";
   ctx.fillText(metaParts.join(" · "), options.dir === "rtl" ? right : left, y + 24);
@@ -1061,8 +1139,8 @@ export async function renderNoteCard(options: NoteCardOptions): Promise<Rendered
   if (truncated) {
     const fadeH = 96;
     const fade = ctx.createLinearGradient(0, bodyBottomY - fadeH, 0, bodyBottomY + 8);
-    fade.addColorStop(0, "rgba(17, 19, 24, 0)");
-    fade.addColorStop(1, "rgba(16, 18, 24, 0.96)");
+    fade.addColorStop(0, p.fadeStart);
+    fade.addColorStop(1, p.fadeEnd);
     ctx.fillStyle = fade;
     ctx.fillRect(cardX + 2, bodyBottomY - fadeH, cardW - 4, fadeH + 8);
   }
@@ -1077,6 +1155,7 @@ export async function renderNoteCard(options: NoteCardOptions): Promise<Rendered
     options.dir,
     options.labels.footer,
     options.hostLabel,
+    p,
   );
 
   return {

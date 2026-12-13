@@ -351,7 +351,7 @@ export default function AdminDashboard() {
 
   if (!activeToken || !snapshot) {
     return (
-      <div className="min-h-dvh flex flex-col items-center justify-center bg-[#090A0D] text-[#F3F2EE] px-6 py-12 vesper-hero-halo animate-fade-in">
+      <div className="min-h-dvh flex flex-col items-center justify-center bg-[#090A0D] text-[#F3F2EE] px-6 py-12 animate-fade-in">
         <div className="w-full max-w-sm rounded-2xl bg-[#12141A] border border-white/[0.08] p-7 flex flex-col gap-6">
           <div className="flex flex-col gap-2">
             <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.06em] text-[#34D399]">
@@ -419,7 +419,7 @@ export default function AdminDashboard() {
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-2 sm:gap-4 bg-[#12141A]/85 backdrop-blur-md border border-white/[0.07] rounded-full px-3.5 sm:px-5 py-2 sm:py-2.5">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <a href="/" className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-              <span className="w-2 h-2 rounded-full bg-[#E6A960] vesper-ember-glow shrink-0" />
+              <span className="w-2 h-2 rounded-full bg-[#E6A960] shadow-[0_0_10px_1px_rgba(230,169,96,0.65)] shrink-0" />
               <span className="font-serif text-[19px] sm:text-[20px] leading-none tracking-[-0.015em] lowercase">
                 vesper
               </span>

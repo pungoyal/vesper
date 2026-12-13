@@ -7,8 +7,13 @@ import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/500.css";
 import "@fontsource/newsreader/400.css";
 import "@fontsource/newsreader/400-italic.css";
+import "@fontsource/newsreader/500.css";
 import "./index.css";
 import { App } from "./App";
+import { applyThemeToDocument, resolveAutoTheme } from "./theme";
+
+// Apply timezone-derived theme synchronously before first paint (zero storage, CSP-safe).
+applyThemeToDocument(resolveAutoTheme());
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

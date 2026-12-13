@@ -18,30 +18,30 @@ const MATRIX_ROWS: ReadonlyArray<{
   {
     propertyKey: "securityRowTransport",
     chatKey: "securityRowTransportChat",
-    chatTone: "text-[#F3F2EE]",
+    chatTone: "text-ink font-medium",
     notesKey: "securityRowTransportNotes",
-    notesTone: "text-[#F3F2EE]",
+    notesTone: "text-ink font-medium",
   },
   {
     propertyKey: "securityRowEncryption",
     chatKey: "securityRowEncryptionChat",
-    chatTone: "text-[#34D399] font-mono text-[12px]",
+    chatTone: "text-verdigris font-mono text-[12px]",
     notesKey: "securityRowEncryptionNotes",
-    notesTone: "text-[#E6A960] font-mono text-[12px]",
+    notesTone: "text-wax font-mono text-[12px]",
   },
   {
     propertyKey: "securityRowVisibility",
     chatKey: "securityRowVisibilityChat",
-    chatTone: "text-[#C5C8D0]",
+    chatTone: "text-slate",
     notesKey: "securityRowVisibilityNotes",
-    notesTone: "text-[#C5C8D0]",
+    notesTone: "text-slate",
   },
   {
     propertyKey: "securityRowPersistence",
     chatKey: "securityRowPersistenceBoth",
-    chatTone: "text-[#34D399] font-mono text-[12px]",
+    chatTone: "text-verdigris font-mono text-[12px]",
     notesKey: "securityRowPersistenceBoth",
-    notesTone: "text-[#34D399] font-mono text-[12px]",
+    notesTone: "text-verdigris font-mono text-[12px]",
   },
 ];
 
@@ -73,18 +73,18 @@ export function SecurityModal({ open, onClose }: SecurityModalProps) {
         type="button"
         aria-label={t("securityCloseAria")}
         onClick={onClose}
-        className="fixed inset-0 bg-black/75 backdrop-blur-sm cursor-default"
+        className="fixed inset-0 bg-night-inlay/55 backdrop-blur-sm cursor-default"
       />
-      <div className="relative z-10 w-full max-w-[660px] max-h-[92dvh] overflow-y-auto vesper-scroll rounded-2xl bg-[#12141A] border border-white/[0.09] p-5 sm:p-8 flex flex-col gap-5 sm:gap-6 shadow-[0_32px_96px_-20px_rgba(0,0,0,0.85)] animate-panel-in">
+      <div className="relative z-10 w-full max-w-[660px] max-h-[92dvh] overflow-y-auto vesper-scroll rounded-2xl vesper-modal p-5 sm:p-8 flex flex-col gap-5 sm:gap-6 animate-panel-in">
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
           <div>
-            <div className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#34D399] mb-1.5">
+            <div className="font-mono text-[11px] uppercase tracking-[0.09em] text-verdigris mb-1.5">
               {t("securityEyebrow")}
             </div>
             <h2
               id="security-modal-title"
-              className="font-serif text-[26px] sm:text-[32px] leading-[1.15] text-[#F3F2EE]"
+              className="font-serif text-[26px] sm:text-[32px] leading-[1.15] text-ink"
             >
               {t("securityTitle")}
             </h2>
@@ -94,72 +94,70 @@ export function SecurityModal({ open, onClose }: SecurityModalProps) {
             type="button"
             onClick={onClose}
             aria-label={t("securityCloseAria")}
-            className="flex items-center justify-center w-9 h-9 -me-1 -mt-1 rounded-full text-[#8A8F9B] hover:text-[#F3F2EE] hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
+            className="flex items-center justify-center w-9 h-9 -me-1 -mt-1 rounded-full text-slate hover:text-ink hover:bg-tint/60 transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Visual 3-Node Architecture Flow */}
-        <div className="rounded-xl bg-[#0D0E12] border border-white/[0.06] px-4 sm:px-6 py-5 flex flex-col items-center gap-3.5">
+        <div className="rounded-xl bg-linen-subtle/80 border border-hairline px-4 sm:px-6 py-5 flex flex-col items-center gap-3.5">
           <div className="w-full flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-4">
-            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#16181F] border border-white/[0.08] text-[13px] text-[#F3F2EE] shrink-0">
-              <Laptop className="w-3.5 h-3.5 text-[#E6A960]" />
+            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-linen border border-hairline text-[13px] text-ink shrink-0">
+              <Laptop className="w-3.5 h-3.5 text-wax" />
               <span>{t("securityYourBrowser")}</span>
             </div>
 
-            {/* Mobile vertical tunnel arrow */}
             <div className="flex sm:hidden flex-col items-center gap-1 py-0.5">
-              <span className="h-3 w-px bg-[#34D399]/70" />
-              <span className="font-mono text-[10px] tracking-[0.04em] text-[#34D399] uppercase text-center">
+              <span className="h-3 w-px bg-verdigris/70" />
+              <span className="font-mono text-[10px] tracking-[0.04em] text-verdigris uppercase text-center">
                 E2E P2P DTLS + AES-256-GCM
               </span>
-              <ArrowDown className="w-3.5 h-3.5 text-[#34D399]" />
+              <ArrowDown className="w-3.5 h-3.5 text-verdigris" />
             </div>
 
-            {/* Desktop horizontal tunnel arrow */}
             <div className="hidden sm:flex flex-col items-center gap-1 flex-1 min-w-[160px] max-w-[230px]">
-              <span className="font-mono text-[10px] tracking-[0.04em] text-[#34D399] uppercase">
+              <span className="font-mono text-[10px] tracking-[0.04em] text-verdigris uppercase">
                 E2E P2P DTLS + AES-256-GCM
               </span>
               <div className="w-full flex items-center">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#34D399] shrink-0" />
-                <span className="h-px flex-1 bg-gradient-to-r from-[#34D399]/70 to-[#34D399]" />
-                <ArrowRight className="w-3.5 h-3.5 text-[#34D399] -ms-1 shrink-0 rtl:rotate-180" />
+                <span className="w-1.5 h-1.5 rounded-full bg-verdigris shrink-0" />
+                <span className="h-px flex-1 bg-verdigris/70" />
+                <ArrowRight className="w-3.5 h-3.5 text-verdigris -ms-1 shrink-0 rtl:rotate-180" />
               </div>
             </div>
 
-            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#16181F] border border-white/[0.08] text-[13px] text-[#F3F2EE] shrink-0">
-              <Smartphone className="w-3.5 h-3.5 text-[#8A8F9B]" />
+            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-linen border border-hairline text-[13px] text-ink shrink-0">
+              <Smartphone className="w-3.5 h-3.5 text-twilight" />
               <span>{t("securityStrangerBrowser")}</span>
             </div>
           </div>
 
-          <div className="h-3 border-s border-dashed border-white/[0.14]" aria-hidden="true" />
+          <div className="h-3 border-s border-dashed border-hairline-strong" aria-hidden="true" />
 
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-2xl sm:rounded-full bg-[#16181F]/80 border border-white/[0.07] font-mono text-[11px] text-[#8A8F9B] text-center">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#666B77] shrink-0" />
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-2xl sm:rounded-full bg-linen border border-hairline font-mono text-[11px] text-slate text-center">
+            <span className="w-1.5 h-1.5 rounded-full bg-muted shrink-0" />
             <span>{t("securitySignalingDrop")}</span>
           </div>
         </div>
 
-        {/* Mobile Stacked 2-Mode Threat Model Cards (zero sideways scroll) */}
+        {/* Mobile Stacked 2-Mode Threat Model Cards */}
         <div className="sm:hidden flex flex-col gap-2.5">
           {MATRIX_ROWS.map((row) => (
             <div
               key={row.propertyKey}
-              className="rounded-xl bg-[#0D0E12]/70 border border-white/[0.06] p-3.5 flex flex-col gap-2"
+              className="rounded-xl bg-linen-subtle/60 border border-hairline p-3.5 flex flex-col gap-2"
             >
-              <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#666B77]">
+              <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
                 {t(row.propertyKey)}
               </span>
               <div className="grid grid-cols-1 gap-1.5 text-[12.5px]">
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className="text-[#8A8F9B] shrink-0">{t("securityColChatShort")}</span>
+                  <span className="text-slate shrink-0">{t("securityColChatShort")}</span>
                   <span className={`text-end ${row.chatTone}`}>{t(row.chatKey)}</span>
                 </div>
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className="text-[#E6A960]/90 shrink-0">{t("securityColNotesShort")}</span>
+                  <span className="text-wax shrink-0">{t("securityColNotesShort")}</span>
                   <span className={`text-end ${row.notesTone}`}>{t(row.notesKey)}</span>
                 </div>
               </div>
@@ -168,25 +166,25 @@ export function SecurityModal({ open, onClose }: SecurityModalProps) {
         </div>
 
         {/* Desktop Scannable 2-Mode Threat Model Matrix */}
-        <div className="hidden sm:block rounded-xl bg-[#0D0E12]/70 border border-white/[0.06] overflow-hidden">
+        <div className="hidden sm:block rounded-xl bg-linen-subtle/50 border border-hairline overflow-hidden">
           <table className="w-full text-start border-collapse">
             <thead>
-              <tr className="border-b border-white/[0.07]">
-                <th className="py-3 px-4 font-mono text-[10px] uppercase tracking-[0.08em] text-[#666B77] font-medium">
+              <tr className="border-b border-hairline">
+                <th className="py-3 px-4 font-mono text-[10px] uppercase tracking-[0.08em] text-muted font-medium">
                   {t("securityColProperty")}
                 </th>
-                <th className="py-3 px-4 text-[13px] font-medium text-[#F3F2EE]">
+                <th className="py-3 px-4 text-[13px] font-medium text-ink">
                   {t("securityColChat")}
                 </th>
-                <th className="py-3 px-4 text-[13px] font-medium text-[#E6A960]">
+                <th className="py-3 px-4 text-[13px] font-medium text-wax">
                   {t("securityColNotes")}
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.05] text-[13px]">
+            <tbody className="divide-y divide-hairline text-[13px]">
               {MATRIX_ROWS.map((row) => (
                 <tr key={row.propertyKey}>
-                  <td className="py-3 px-4 text-[#8A8F9B]">{t(row.propertyKey)}</td>
+                  <td className="py-3 px-4 text-slate">{t(row.propertyKey)}</td>
                   <td className={`py-3 px-4 ${row.chatTone}`}>{t(row.chatKey)}</td>
                   <td className={`py-3 px-4 ${row.notesTone}`}>{t(row.notesKey)}</td>
                 </tr>
@@ -196,21 +194,21 @@ export function SecurityModal({ open, onClose }: SecurityModalProps) {
         </div>
 
         {/* Honest IP Disclosure Callout */}
-        <div className="flex gap-3 p-4 rounded-xl bg-[#E6A960]/[0.06] border border-[#E6A960]/25 text-[13px] leading-[1.55]">
-          <Info className="w-4 h-4 text-[#E6A960] shrink-0 mt-0.5" />
-          <p className="text-[#C5C8D0]">
-            <strong className="font-medium text-[#F4BE7C]">{t("securityIpHeading")}</strong>{" "}
+        <div className="flex gap-3 p-4 rounded-xl bg-wax-soft border border-wax/25 text-[13px] leading-[1.55]">
+          <Info className="w-4 h-4 text-wax shrink-0 mt-0.5" />
+          <p className="text-ink/85">
+            <strong className="font-medium text-wax">{t("securityIpHeading")}</strong>{" "}
             {t("securityIpBody")}
           </p>
         </div>
 
         {/* Footer */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-          <span className="font-mono text-[11px] text-[#666B77]">{t("securityFooterMeta")}</span>
+          <span className="font-mono text-[11px] text-muted">{t("securityFooterMeta")}</span>
           <button
             type="button"
             onClick={onClose}
-            className="w-full sm:w-auto px-5 py-2.5 sm:py-2 rounded-full bg-[#E6A960] hover:bg-[#F4BE7C] text-[#090A0D] text-[13px] font-medium transition-colors cursor-pointer active:scale-95"
+            className="w-full sm:w-auto px-5 py-2.5 sm:py-2 rounded-full bg-wax hover:bg-wax-hover text-wax-ink text-[13px] font-medium transition-colors cursor-pointer active:scale-95"
           >
             {t("securityGotIt")}
           </button>

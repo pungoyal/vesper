@@ -377,7 +377,7 @@ export function SharedCanvasSheet({
   return createPortal(
     <div className="fixed inset-0 z-40 flex items-end sm:items-center justify-center p-1.5 sm:p-4">
       <div
-        className="fixed inset-0 bg-black/80 backdrop-blur-sm animate-fade-in"
+        className="fixed inset-0 bg-night-inlay/60 backdrop-blur-sm animate-fade-in"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -386,21 +386,21 @@ export function SharedCanvasSheet({
         role="dialog"
         aria-modal="true"
         aria-label={t("ritualSharedCanvas")}
-        className="relative z-10 w-full max-w-[820px] max-h-[calc(100dvh-0.75rem)] sm:max-h-[calc(100dvh-2rem)] rounded-2xl bg-[#12141A] border border-white/[0.1] shadow-[0_32px_90px_-16px_rgba(0,0,0,0.88)] flex flex-col overflow-hidden animate-panel-in"
+        className="relative z-10 w-full max-w-[820px] max-h-[calc(100dvh-0.75rem)] sm:max-h-[calc(100dvh-2rem)] rounded-2xl vesper-modal flex flex-col overflow-hidden animate-panel-in"
       >
         {/* Top Studio Bar: Prompt + Symmetry + Grid + Close */}
-        <div className="shrink-0 px-3 sm:px-5 py-2.5 sm:py-3 flex items-center justify-between gap-2 border-b border-white/[0.07]">
+        <div className="shrink-0 px-3 sm:px-5 py-2.5 sm:py-3 flex items-center justify-between gap-2 border-b border-hairline">
           <button
             type="button"
             disabled={!isConnected}
             onClick={handleShufflePrompt}
-            className="min-w-0 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#0D0E12] border border-white/[0.09] hover:border-[#E6A960]/40 text-[12px] sm:text-[13px] text-[#F3F2EE] transition-colors cursor-pointer disabled:opacity-60"
+            className="min-w-0 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-paper border border-hairline hover:border-wax/50 text-[12px] sm:text-[13px] text-ink transition-colors cursor-pointer disabled:opacity-60"
           >
-            <Sparkles className="w-3.5 h-3.5 text-[#E6A960] shrink-0" />
+            <Sparkles className="w-3.5 h-3.5 text-wax shrink-0" />
             <span dir="auto" className="truncate">
               {promptText}
             </span>
-            <RefreshCw className="w-3 h-3 text-[#8A8F9B] shrink-0" />
+            <RefreshCw className="w-3 h-3 text-muted shrink-0" />
           </button>
 
           <div className="flex items-center gap-1.5 shrink-0">
@@ -411,8 +411,8 @@ export function SharedCanvasSheet({
               title={t("canvasSymmetryTitle")}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border font-mono text-[11px] transition-colors cursor-pointer ${
                 sym > 1
-                  ? "bg-[#E6A960]/15 border-[#E6A960]/45 text-[#F4BE7C]"
-                  : "bg-[#0D0E12] border-white/[0.08] text-[#8A8F9B] hover:text-[#F3F2EE]"
+                  ? "bg-wax-soft border-wax/45 text-wax"
+                  : "bg-paper border-hairline text-slate hover:text-ink"
               }`}
             >
               <FlipHorizontal2 className="w-3.5 h-3.5" />
@@ -427,8 +427,8 @@ export function SharedCanvasSheet({
               title={t("canvasGridAria")}
               className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
                 showGrid
-                  ? "bg-[#34D399]/12 border-[#34D399]/40 text-[#34D399]"
-                  : "bg-[#0D0E12] border-white/[0.08] text-[#8A8F9B] hover:text-[#F3F2EE]"
+                  ? "bg-verdigris-soft border-verdigris/40 text-verdigris"
+                  : "bg-paper border-hairline text-slate hover:text-ink"
               }`}
             >
               <Grid2x2 className="w-3.5 h-3.5" />
@@ -438,7 +438,7 @@ export function SharedCanvasSheet({
               type="button"
               onClick={onClose}
               aria-label={t("ritualCloseCanvasAria")}
-              className="w-8 h-8 rounded-full flex items-center justify-center text-[#8A8F9B] hover:text-[#F3F2EE] hover:bg-white/[0.06] transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-full flex items-center justify-center text-slate hover:text-ink hover:bg-linen-subtle transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -446,8 +446,8 @@ export function SharedCanvasSheet({
         </div>
 
         {/* Expansive 60fps Starry Drawing Surface */}
-        <div className="flex-1 min-h-0 p-2 sm:p-3 bg-[#090A0D]/75 flex items-center justify-center overflow-hidden">
-          <div className="relative w-full max-h-full aspect-[1120/680] rounded-xl overflow-hidden border border-white/[0.08] bg-[#0A0B0F]">
+        <div className="flex-1 min-h-0 p-2 sm:p-3 bg-linen-subtle/75 flex items-center justify-center overflow-hidden">
+          <div className="relative w-full max-h-full aspect-[1120/680] rounded-xl overflow-hidden border border-white/10 bg-night-inlay">
             <canvas
               ref={canvasRef}
               width={CANVAS_W}
@@ -477,7 +477,7 @@ export function SharedCanvasSheet({
                   }}
                   className="w-2.5 h-2.5 rounded-full shrink-0"
                 />
-                <span className="px-2 py-0.5 rounded-full bg-[#12141A]/90 border border-[#34D399]/35 font-mono text-[10px] text-[#34D399] whitespace-nowrap">
+                <span className="px-2 py-0.5 rounded-full bg-night-inlay/90 border border-white/20 font-mono text-[10px] text-night-ink whitespace-nowrap">
                   {t("shareCardStranger")}
                 </span>
               </div>
@@ -486,11 +486,10 @@ export function SharedCanvasSheet({
         </div>
 
         {/* Bottom Floating Studio Dock */}
-        <div className="shrink-0 px-3 sm:px-5 py-3 border-t border-white/[0.07] flex flex-col gap-2.5 bg-[#12141A]">
+        <div className="shrink-0 px-3 sm:px-5 py-3 border-t border-hairline flex flex-col gap-2.5 bg-linen">
           {/* Row 1: 5 Tools + 3 Sizes + Undo / Redo / Clear */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            {/* 5 Expressive Nocturnal Brushes */}
-            <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[#0D0E12] border border-white/[0.08]">
+            <div className="inline-flex items-center gap-1 p-1 rounded-full bg-linen-subtle border border-hairline">
               {(
                 [
                   ["glow", t("canvasToolGlow"), PenTool],
@@ -511,8 +510,8 @@ export function SharedCanvasSheet({
                     title={label}
                     className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-[11.5px] font-medium transition-colors cursor-pointer ${
                       active
-                        ? "bg-[#E6A960]/18 text-[#F4BE7C] border border-[#E6A960]/40"
-                        : "text-[#8A8F9B] hover:text-[#F3F2EE] border border-transparent"
+                        ? "bg-ink text-paper border border-ink"
+                        : "text-slate hover:text-ink border border-transparent"
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -522,9 +521,8 @@ export function SharedCanvasSheet({
               })}
             </div>
 
-            {/* Brush Size Dots + Undo/Redo/Clear */}
             <div className="flex items-center gap-1.5">
-              <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[#0D0E12] border border-white/[0.08]">
+              <div className="inline-flex items-center gap-1 p-1 rounded-full bg-linen-subtle border border-hairline">
                 {BRUSH_SIZES.map((sz) => {
                   const active = size === sz;
                   const dotSize =
@@ -537,9 +535,7 @@ export function SharedCanvasSheet({
                       aria-pressed={active}
                       aria-label={`${t("canvasSizeAria")} ${sz.toUpperCase()}`}
                       className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-                        active
-                          ? "bg-white/[0.12] text-[#F3F2EE]"
-                          : "text-[#8A8F9B] hover:text-[#F3F2EE]"
+                        active ? "bg-linen text-ink shadow-xs" : "text-slate hover:text-ink"
                       }`}
                     >
                       <span className={`rounded-full bg-current ${dotSize}`} />
@@ -554,7 +550,7 @@ export function SharedCanvasSheet({
                 onClick={handleUndo}
                 aria-label={t("ritualCanvasUndo")}
                 title={t("ritualCanvasUndo")}
-                className="w-8 h-8 rounded-full bg-[#0D0E12] border border-white/[0.09] hover:border-white/[0.2] flex items-center justify-center text-[#C5C8D0] disabled:opacity-35 cursor-pointer disabled:cursor-default"
+                className="w-8 h-8 rounded-full bg-paper border border-hairline-strong hover:border-ink/40 flex items-center justify-center text-ink disabled:opacity-35 cursor-pointer disabled:cursor-default"
               >
                 <Undo2 className="w-3.5 h-3.5" />
               </button>
@@ -565,7 +561,7 @@ export function SharedCanvasSheet({
                 onClick={handleRedo}
                 aria-label={t("canvasRedo")}
                 title={t("canvasRedo")}
-                className="w-8 h-8 rounded-full bg-[#0D0E12] border border-white/[0.09] hover:border-white/[0.2] flex items-center justify-center text-[#C5C8D0] disabled:opacity-35 cursor-pointer disabled:cursor-default"
+                className="w-8 h-8 rounded-full bg-paper border border-hairline-strong hover:border-ink/40 flex items-center justify-center text-ink disabled:opacity-35 cursor-pointer disabled:cursor-default"
               >
                 <Redo2 className="w-3.5 h-3.5" />
               </button>
@@ -576,14 +572,14 @@ export function SharedCanvasSheet({
                 onClick={handleClear}
                 aria-label={t("ritualCanvasClear")}
                 title={t("ritualCanvasClear")}
-                className="w-8 h-8 rounded-full bg-[#0D0E12] border border-white/[0.09] hover:border-[#F87171]/40 flex items-center justify-center text-[#C5C8D0] hover:text-[#FCA5A5] disabled:opacity-35 cursor-pointer disabled:cursor-default"
+                className="w-8 h-8 rounded-full bg-paper border border-hairline-strong hover:border-wax/50 flex items-center justify-center text-slate hover:text-wax disabled:opacity-35 cursor-pointer disabled:cursor-default"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
 
-          {/* Row 2: 8 Nocturnal Ink Swatches + Direct Save PNG + Drop to Chat */}
+          {/* Row 2: Ink Swatches + Direct Save PNG + Drop to Chat */}
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
               {CANVAS_INKS.map((color) => {
@@ -596,12 +592,12 @@ export function SharedCanvasSheet({
                     aria-label={color}
                     aria-pressed={selected}
                     style={{ backgroundColor: color }}
-                    className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full transition-transform cursor-pointer ${
+                    className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full transition-transform cursor-pointer border border-black/15 ${
                       selected
-                        ? "ring-2 ring-offset-2 ring-offset-[#12141A] ring-[#F3F2EE] scale-110"
+                        ? "ring-2 ring-offset-2 ring-offset-linen ring-ink scale-110"
                         : tool === "eraser"
                           ? "opacity-45 hover:opacity-90"
-                          : "opacity-80 hover:opacity-100"
+                          : "opacity-85 hover:opacity-100"
                     }`}
                   />
                 );
@@ -615,7 +611,7 @@ export function SharedCanvasSheet({
                 onClick={handleSaveDirectPng}
                 aria-label={t("shareDownloadPng")}
                 title={t("shareDownloadPng")}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#0D0E12] border border-white/[0.1] hover:border-[#E6A960]/40 text-[12px] text-[#C5C8D0] hover:text-[#F3F2EE] disabled:opacity-35 cursor-pointer disabled:cursor-default"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-paper border border-hairline-strong hover:border-ink/40 text-[12px] text-ink disabled:opacity-35 cursor-pointer disabled:cursor-default"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">{t("shareDownloadPng")}</span>
@@ -625,7 +621,7 @@ export function SharedCanvasSheet({
                 type="button"
                 disabled={strokes.length === 0 || !isConnected}
                 onClick={handleDropToChat}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#E6A960] hover:bg-[#F4BE7C] disabled:bg-[#1E212B] disabled:text-[#666B77] text-[#090A0D] text-[13px] font-medium transition-all active:scale-[0.98] cursor-pointer disabled:cursor-default"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-wax hover:bg-wax-hover disabled:bg-linen-subtle disabled:text-muted text-wax-ink text-[13px] font-medium transition-all active:scale-[0.98] cursor-pointer disabled:cursor-default"
               >
                 <span>{t("ritualCanvasDrop")}</span>
                 <ArrowUp className="w-3.5 h-3.5 stroke-[2.5]" />

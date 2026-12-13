@@ -2,28 +2,38 @@ import {
   AudioLines,
   CheckCircle2,
   Circle,
+  EyeOff,
   Feather,
   Flame,
   Loader2,
+  Lock,
   RefreshCw,
   Sparkles,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { soundscape } from "../audio/soundscape";
 import { useI18n } from "../i18n";
 import type { TranslationKey } from "../i18n/en";
 import { translateCoarseAge, translateVibe } from "../i18n/helpers";
 import { formatAtmosphere, type StrangerAtmosphere, sanitizeAtmosphere } from "../p2p/atmosphere";
 import type { SessionPhase } from "../p2p/protocol";
+import { renderNocturnalCanvas } from "../rituals/canvasEngine";
 import { pickNextItem, QUESTION_DECK } from "../rituals/decks";
-import { type AmbientScene, CHIME_KEYS, type RitualPreset } from "../rituals/types";
+import {
+  type AmbientScene,
+  type CanvasStroke,
+  CHIME_KEYS,
+  type RitualPreset,
+} from "../rituals/types";
+import type { AsyncSketchStroke, NoteAmbientScene, NoteRitualPayload } from "./NotesView";
 import { TopBar } from "./TopBar";
 
 interface SearchingViewProps {
   phase: SessionPhase;
   matchingCount: number;
   notesWaiting: boolean;
+  excludeNoteIds: string[];
   poolReachable: boolean;
   soundEnabled: boolean;
   statusNote: TranslationKey | null;
@@ -66,11 +76,43 @@ interface BridgeNote {
   text: string;
   coarseAge: string;
   atmosphere: StrangerAtmosphere | null;
+  ritual: NoteRitualPayload | null;
+  ambient: NoteAmbientScene | null;
+}
+
+function BridgeSketchPreview({ strokes }: { strokes: AsyncSketchStroke[] }) {
+  const ref = useRef<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    const c = ref.current;
+    if (!c) return;
+    const ctx = c.getContext("2d");
+    if (!ctx) return;
+    const mapped: CanvasStroke[] = strokes.map((s, i) => ({
+      id: `bs-${i}`,
+      sender: "stranger",
+      color: s.color,
+      tool: s.tool ?? "glow",
+      size: s.size ?? "m",
+      sym: s.sym ?? 1,
+      points: s.points,
+    }));
+    renderNocturnalCanvas(ctx, 640, 380, mapped, { baseLineWidth: 3.6 });
+  }, [strokes]);
+
+  return (
+    <canvas
+      ref={ref}
+      width={640}
+      height={380}
+      className="w-full h-auto rounded-xl border border-white/10 bg-night-inlay block"
+    />
+  );
 }
 
 export function SearchingView({
   phase,
   notesWaiting,
+  excludeNoteIds,
   matchingCount,
   poolReachable,
   soundEnabled,
@@ -85,7 +127,9 @@ export function SearchingView({
 }: SearchingViewProps) {
   const { locale, meta, t } = useI18n();
   const [bridgeNote, setBridgeNote] = useState<BridgeNote | null>(null);
+  const [bridgeDilemmaPick, setBridgeDilemmaPick] = useState<"A" | "B" | null>(null);
   const [bridgeEmpty, setBridgeEmpty] = useState(false);
+  const [bridgeError, setBridgeError] = useState<string | null>(null);
   const [drawingNote, setDrawingNote] = useState(false);
   const [previewQuestion, setPreviewQuestion] = useState<string>(() =>
     pickNextItem(QUESTION_DECK.midnight),
@@ -124,34 +168,70 @@ export function SearchingView({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [modalOpen, onCancel]);
 
-  // Live <-> Async bridge: unwrap a burn-on-read note while staying in the live matchmaking queue
+  const sceneLabel = (scene: AmbientScene) => {
+    switch (scene) {
+      case "off":
+        return t("ritualSceneOff");
+      case "rain":
+        return t("ritualSceneRain");
+      case "ember":
+        return t("ritualSceneEmber");
+      case "space":
+        return t("ritualSceneSpace");
+      case "cafe":
+        return t("ritualSceneCafe");
+    }
+  };
+
+  // Live <-> Async bridge: unwrap a burn-on-read note (plain or ritual) while staying in the queue
   const handleDrawWhileWaiting = async () => {
     if (drawingNote) return;
     setDrawingNote(true);
     setBridgeEmpty(false);
+    setBridgeError(null);
+    setBridgeDilemmaPick(null);
     try {
       const res = await fetch("/api/notes/draw", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         cache: "no-store",
-        body: JSON.stringify({ lang: locale }),
+        body: JSON.stringify({ excludeIds: excludeNoteIds, lang: locale }),
       });
-      if (!res.ok) return;
       const data = (await res.json()) as {
-        note?: { text: string; atmosphere: unknown; coarseAge: string } | null;
+        note?: {
+          text: string;
+          atmosphere: unknown;
+          ritual?: unknown;
+          ambient?: unknown;
+          coarseAge: string;
+        } | null;
+        error?: string;
       };
+      if (!res.ok) {
+        setBridgeError(data.error ?? t("notesErrorDraw"));
+        return;
+      }
       if (data.note && typeof data.note.text === "string") {
+        const amb =
+          data.note.ambient === "rain" ||
+          data.note.ambient === "ember" ||
+          data.note.ambient === "space" ||
+          data.note.ambient === "cafe"
+            ? data.note.ambient
+            : null;
         setBridgeNote({
           text: data.note.text,
           coarseAge: data.note.coarseAge,
           atmosphere: sanitizeAtmosphere(data.note.atmosphere),
+          ritual: (data.note.ritual as NoteRitualPayload | null | undefined) ?? null,
+          ambient: amb,
         });
       } else {
         setBridgeNote(null);
         setBridgeEmpty(true);
       }
     } catch {
-      // ignore network hiccup while matchmaking stays alive
+      setBridgeError(t("notesErrorNetwork"));
     } finally {
       setDrawingNote(false);
     }
@@ -267,7 +347,6 @@ export function SearchingView({
               </span>
             </div>
 
-            {/* Unwrap a stranger's Dead-Drop note right while staying in the queue */}
             {bridgeNote ? (
               <div className="rounded-xl vesper-envelope-card p-5 flex flex-col gap-4 animate-panel-in">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -280,12 +359,137 @@ export function SearchingView({
                   </span>
                 </div>
 
-                <blockquote
-                  dir="auto"
-                  className="font-serif text-[20px] leading-[1.45] text-ink whitespace-pre-wrap break-words"
-                >
-                  &ldquo;{bridgeNote.text}&rdquo;
-                </blockquote>
+                {/* Plain Letter */}
+                {!bridgeNote.ritual && (
+                  <blockquote
+                    dir="auto"
+                    className="font-serif text-[20px] leading-[1.45] text-ink whitespace-pre-wrap break-words"
+                  >
+                    &ldquo;{bridgeNote.text}&rdquo;
+                  </blockquote>
+                )}
+
+                {/* Question + Answer */}
+                {bridgeNote.ritual?.kind === "question" && (
+                  <div className="flex flex-col gap-3">
+                    <p dir="auto" className="font-serif italic text-[17px] text-slate">
+                      {bridgeNote.ritual.prompt}
+                    </p>
+                    <blockquote
+                      dir="auto"
+                      className="font-serif text-[20px] leading-[1.45] text-ink whitespace-pre-wrap break-words"
+                    >
+                      &ldquo;{bridgeNote.text}&rdquo;
+                    </blockquote>
+                  </div>
+                )}
+
+                {/* Interactive Blind Reveal Dilemma */}
+                {bridgeNote.ritual?.kind === "dilemma" && (
+                  <div className="flex flex-col gap-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.08em] text-verdigris">
+                        <EyeOff className="w-3.5 h-3.5" />
+                        <span>{t("ritualBlindReveal")}</span>
+                      </span>
+                      {bridgeDilemmaPick ? (
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full border font-mono text-[10.5px] ${
+                            bridgeDilemmaPick === bridgeNote.ritual.authorPick
+                              ? "bg-verdigris-soft border-verdigris/35 text-verdigris"
+                              : "bg-wax-soft border-wax/35 text-wax"
+                          }`}
+                        >
+                          {bridgeDilemmaPick === bridgeNote.ritual.authorPick
+                            ? t("ritualSameWavelength")
+                            : t("ritualDifferentWorlds")}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-verdigris-soft border border-verdigris/30 font-mono text-[10.5px] text-verdigris">
+                          <Lock className="w-3 h-3" />
+                          <span>{t("ritualPeerLocked")}</span>
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {(
+                        [
+                          ["A", bridgeNote.ritual.optionA],
+                          ["B", bridgeNote.ritual.optionB],
+                        ] as const
+                      ).map(([key, label]) => {
+                        const myChoice = bridgeDilemmaPick === key;
+                        const peerChoice =
+                          bridgeDilemmaPick !== null &&
+                          bridgeNote.ritual?.kind === "dilemma" &&
+                          bridgeNote.ritual.authorPick === key;
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            disabled={bridgeDilemmaPick !== null}
+                            onClick={() => setBridgeDilemmaPick(key)}
+                            className={`text-start rounded-xl p-3 border transition-all flex flex-col gap-1.5 ${
+                              myChoice && peerChoice
+                                ? "bg-verdigris-soft border-verdigris/45 text-ink"
+                                : myChoice
+                                  ? "bg-wax-soft border-wax/45 text-ink"
+                                  : peerChoice
+                                    ? "bg-tint border-twilight/30 text-ink"
+                                    : "bg-paper border-hairline-strong hover:border-wax/50 text-ink cursor-pointer"
+                            }`}
+                          >
+                            <span dir="auto" className="text-[13.5px] font-medium">
+                              {label}
+                            </span>
+                            {(myChoice || peerChoice) && (
+                              <div className="flex items-center gap-1.5">
+                                {myChoice && (
+                                  <span className="px-2 py-0.5 rounded-full bg-ink text-paper font-mono text-[9.5px]">
+                                    {t("shareCardYou")}
+                                  </span>
+                                )}
+                                {peerChoice && (
+                                  <span className="px-2 py-0.5 rounded-full bg-wax text-wax-ink font-mono text-[9.5px]">
+                                    {t("shareCardStranger")}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* 3-Word Story */}
+                {bridgeNote.ritual?.kind === "story" && (
+                  <p dir="auto" className="font-serif text-[20px] leading-[1.48]">
+                    {bridgeNote.ritual.segments.map((seg, idx) => (
+                      <span
+                        key={`${idx}-${seg}`}
+                        className={
+                          idx === 0 ? "italic text-slate" : idx % 2 === 1 ? "text-ink" : "text-wax"
+                        }
+                      >
+                        {idx > 0 ? " " : ""}
+                        {seg}
+                      </span>
+                    ))}
+                  </p>
+                )}
+
+                {/* Starlight Sketch */}
+                {bridgeNote.ritual?.kind === "sketch" && (
+                  <div className="flex flex-col gap-2.5">
+                    <span className="font-mono text-[11px] text-wax">
+                      {bridgeNote.ritual.prompt}
+                    </span>
+                    <BridgeSketchPreview strokes={bridgeNote.ritual.strokes} />
+                  </div>
+                )}
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-hairline">
                   <div className="flex flex-wrap items-center gap-2">
@@ -295,10 +499,31 @@ export function SearchingView({
                     {bridgeAtmo && (
                       <span className="font-mono text-[10.5px] text-slate">· {bridgeAtmo}</span>
                     )}
+                    {bridgeNote.ambient && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setWaitAmbient((cur) =>
+                            cur === bridgeNote.ambient ? "off" : bridgeNote.ambient!,
+                          )
+                        }
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border font-mono text-[10.5px] cursor-pointer ${
+                          waitAmbient === bridgeNote.ambient
+                            ? "bg-twilight border-twilight text-twilight-ink font-medium"
+                            : "bg-linen border-hairline-strong text-ink hover:border-twilight"
+                        }`}
+                      >
+                        <AudioLines className="w-3 h-3" />
+                        <span>{sceneLabel(bridgeNote.ambient)}</span>
+                      </button>
+                    )}
                   </div>
                   <button
                     type="button"
-                    onClick={() => setBridgeNote(null)}
+                    onClick={() => {
+                      setBridgeNote(null);
+                      setBridgeDilemmaPick(null);
+                    }}
                     className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-hairline hover:border-wax/50 font-mono text-[11px] text-slate hover:text-wax cursor-pointer"
                   >
                     <Flame className="w-3 h-3" />
@@ -317,7 +542,7 @@ export function SearchingView({
                     {bridgeEmpty ? t("notesQuietTitle") : t("notesPlaceholderTitle")}
                   </p>
                   <p className="text-[13px] leading-relaxed text-slate max-w-md">
-                    {bridgeEmpty ? t("notesEmptyVault") : t("notesSubtitle")}
+                    {bridgeError ?? (bridgeEmpty ? t("notesEmptyVault") : t("notesSubtitle"))}
                   </p>
                 </div>
 
@@ -377,7 +602,7 @@ export function SearchingView({
                   }
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-mono text-[11px] transition-colors cursor-pointer ${
                     waitAmbient !== "off"
-                      ? "bg-twilight text-wax-ink border-twilight"
+                      ? "bg-twilight text-twilight-ink border-twilight font-medium"
                       : "bg-linen-subtle border-hairline text-slate hover:text-ink"
                   }`}
                 >

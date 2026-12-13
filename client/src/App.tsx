@@ -20,6 +20,7 @@ function VesperChatApp() {
   const [securityOpen, setSecurityOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const [notesPreset, setNotesPreset] = useState<RitualPreset | null>(null);
+  const [noteReceiptIds, setNoteReceiptIds] = useState<string[]>([]);
   const [pendingRitual, setPendingRitual] = useState<RitualPreset | null>(null);
 
   const session = useVesperSession({
@@ -77,6 +78,8 @@ function VesperChatApp() {
           soundEnabled={soundEnabled}
           shareAtmosphere={shareAtmosphere}
           initialPreset={notesPreset}
+          receiptIds={noteReceiptIds}
+          onRecordReceiptId={(id) => setNoteReceiptIds((prev) => [...prev.slice(-15), id])}
           onToggleShareAtmosphere={() => setShareAtmosphere((v) => !v)}
           onBack={() => {
             setNotesOpen(false);
@@ -96,6 +99,7 @@ function VesperChatApp() {
           phase={session.phase}
           matchingCount={session.matchingCount}
           notesWaiting={session.notesWaiting}
+          excludeNoteIds={noteReceiptIds}
           poolReachable={session.poolReachable}
           soundEnabled={soundEnabled}
           statusNote={session.statusNote}
@@ -158,11 +162,9 @@ export function App() {
 
   if (isAdminRoute) {
     return (
-      <ThemeProvider>
-        <Suspense fallback={<div className="min-h-dvh bg-paper" />}>
-          <AdminDashboard />
-        </Suspense>
-      </ThemeProvider>
+      <Suspense fallback={<div className="min-h-dvh bg-[#090A0D]" />}>
+        <AdminDashboard />
+      </Suspense>
     );
   }
 

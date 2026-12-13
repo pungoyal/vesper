@@ -93,12 +93,13 @@ export function LandingView({
   const [questionTier, setQuestionTier] = useState<QuestionTier>("midnight");
   const [questionPrompt, setQuestionPrompt] = useState<string>(
     () =>
-      QUESTION_DECK.deeper[0] ?? "What is a truth you only feel comfortable telling a stranger?",
+      QUESTION_DECK.midnight[0] ?? "What keeps you awake when everything else is finally quiet?",
   );
   const [dilemmaIdx, setDilemmaIdx] = useState(6);
   const [previewPick, setPreviewPick] = useState<"A" | "B" | null>("B");
   const [previewAmbient, setPreviewAmbient] = useState<AmbientScene>("off");
   const [activeChime, setActiveChime] = useState<number | null>(null);
+  const chimeTimerRef = useRef<number | null>(null);
 
   // Interactive mini starlight canvas on the landing ritual table
   const [miniStrokes, setMiniStrokes] = useState<CanvasStroke[]>(() => [...SEED_CONSTELLATION]);
@@ -173,12 +174,26 @@ export function LandingView({
     drawingRef.current = false;
   };
 
+  useEffect(() => {
+    return () => {
+      if (chimeTimerRef.current !== null) {
+        window.clearTimeout(chimeTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleTapChime = (idx: number) => {
     if (soundEnabled) {
       soundscape.playChime(idx);
     }
     setActiveChime(idx);
-    window.setTimeout(() => setActiveChime((cur) => (cur === idx ? null : cur)), 550);
+    if (chimeTimerRef.current !== null) {
+      window.clearTimeout(chimeTimerRef.current);
+    }
+    chimeTimerRef.current = window.setTimeout(() => {
+      setActiveChime((cur) => (cur === idx ? null : cur));
+      chimeTimerRef.current = null;
+    }, 550);
   };
 
   const sceneLabel = (scene: Exclude<AmbientScene, "off">) => {
@@ -511,7 +526,7 @@ export function LandingView({
                     onPointerCancel={handleMiniUp}
                     onPointerLeave={handleMiniUp}
                     style={{ touchAction: "none" }}
-                    className="w-full h-[148px] object-cover block cursor-crosshair select-none"
+                    className="w-full aspect-[480/260] h-auto block cursor-crosshair select-none"
                   />
                   <div className="pointer-events-none absolute top-[34%] left-[60%] flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-wax shadow-[0_0_10px_2px_rgba(220,93,66,0.85)]" />
@@ -586,7 +601,7 @@ export function LandingView({
                         onClick={() => setPreviewAmbient((cur) => (cur === scene ? "off" : scene))}
                         className={`px-3 py-1 rounded-full border font-mono text-[11px] transition-all cursor-pointer ${
                           active
-                            ? "bg-twilight text-wax-ink border-twilight"
+                            ? "bg-twilight text-twilight-ink border-twilight font-medium"
                             : "bg-linen-subtle/70 border-hairline text-slate hover:text-ink hover:border-hairline-strong"
                         }`}
                       >

@@ -1,5 +1,6 @@
 import {
   ArrowDown,
+  ArrowRight,
   ArrowUp,
   AudioLines,
   BookOpen,
@@ -595,7 +596,7 @@ export function ChatView({
             dir="ltr"
             className={`flex items-center gap-1 sm:gap-2 px-2 sm:px-3.5 py-1.5 rounded-full border transition-all duration-150 cursor-pointer active:scale-[0.98] whitespace-nowrap shrink-0 ${
               inspectorOpen
-                ? "bg-verdigris text-wax-ink border-verdigris"
+                ? "bg-verdigris text-verdigris-ink border-verdigris font-medium"
                 : "bg-verdigris-soft border-verdigris/30 hover:border-verdigris/55 text-verdigris"
             }`}
           >
@@ -755,7 +756,7 @@ export function ChatView({
             <button
               type="button"
               onClick={handleOpenCanvas}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-verdigris-soft border border-verdigris/35 hover:bg-verdigris hover:text-wax-ink font-mono text-[11px] text-verdigris transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-verdigris-soft border border-verdigris/35 hover:bg-verdigris hover:text-verdigris-ink font-mono text-[11px] text-verdigris transition-colors cursor-pointer"
             >
               <Palette className="w-3.5 h-3.5" />
               <span>{t("ritualJoinCanvas")}</span>
@@ -1084,11 +1085,14 @@ export function ChatView({
           </footer>
         </div>
 
-        {/* Permanent Desktop "Table Studio" Right Dock (First-Class Rituals Beside Chat) */}
-        {isDesktop && isConnected && !ritualsOpen && (
+        {/* Permanent Desktop "Table Studio" Right Dock (Stays mounted for zero layout shift; blurred under Privacy Veil) */}
+        {isDesktop && isConnected && (
           <section
             aria-label="Table Studio"
-            className="flex w-[340px] xl:w-[370px] shrink-0 border-s border-hairline ps-5 pe-6 py-5 flex-col justify-between gap-4 overflow-y-auto vesper-scroll"
+            inert={ritualsOpen || undefined}
+            className={`flex w-[340px] xl:w-[370px] shrink-0 border-s border-hairline ps-5 pe-6 py-5 flex-col justify-between gap-4 overflow-y-auto vesper-scroll transition-[filter] duration-300 ${
+              privacyVeil ? "blur-md select-none pointer-events-none" : ""
+            }`}
           >
             {/* Live Starlight Canvas Portal */}
             <div className="flex flex-col gap-2.5">
@@ -1113,7 +1117,10 @@ export function ChatView({
                     <Palette className="w-3.5 h-3.5 text-wax" />
                     <span>{t("ritualSharedCanvas")}</span>
                   </span>
-                  <span>{peerCanvasActive ? "● live" : "open →"}</span>
+                  <span className="inline-flex items-center gap-1">
+                    <span>{peerCanvasActive ? "● live" : "open"}</span>
+                    {!peerCanvasActive && <ArrowRight className="w-3 h-3 rtl:rotate-180" />}
+                  </span>
                 </div>
               </button>
             </div>
@@ -1133,7 +1140,7 @@ export function ChatView({
                     <Sparkles className="w-3.5 h-3.5 text-wax" />
                     <span>{t("ritualEmptyQuestion")}</span>
                   </span>
-                  <span className="font-mono text-[10px] text-night-muted">→</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-night-muted rtl:rotate-180 shrink-0" />
                 </button>
 
                 <div className="grid grid-cols-2 gap-2">
@@ -1143,7 +1150,7 @@ export function ChatView({
                     className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-linen border border-hairline hover:border-verdigris/50 text-[12px] text-ink transition-all cursor-pointer active:scale-[0.98]"
                   >
                     <EyeOff className="w-3.5 h-3.5 text-verdigris shrink-0" />
-                    <span className="truncate">{t("ritualNextDilemma")}</span>
+                    <span className="truncate">{t("ritualBlindReveal")}</span>
                   </button>
 
                   <button
@@ -1173,7 +1180,7 @@ export function ChatView({
                   }}
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-mono text-[10.5px] border transition-colors cursor-pointer ${
                     ambientScene !== "off"
-                      ? "bg-twilight text-wax-ink border-twilight"
+                      ? "bg-twilight text-twilight-ink border-twilight font-medium"
                       : "bg-linen border-hairline text-slate hover:text-ink"
                   }`}
                 >

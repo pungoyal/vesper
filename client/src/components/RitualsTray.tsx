@@ -216,7 +216,7 @@ export function RitualsTray({
                     aria-pressed={active}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[12px] transition-colors cursor-pointer ${
                       active
-                        ? "bg-twilight border-twilight text-wax-ink"
+                        ? "bg-twilight border-twilight text-twilight-ink font-medium"
                         : "bg-paper border-hairline text-ink/85 hover:border-hairline-strong"
                     }`}
                   >

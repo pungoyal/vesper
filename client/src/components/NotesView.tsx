@@ -96,6 +96,8 @@ interface NotesViewProps {
   soundEnabled: boolean;
   shareAtmosphere: boolean;
   initialPreset?: RitualPreset | null;
+  receiptIds?: string[];
+  onRecordReceiptId?: (id: string) => void;
   onToggleShareAtmosphere: () => void;
   onBack: () => void;
   onStartChat: () => void;
@@ -148,6 +150,8 @@ export function NotesView({
   soundEnabled,
   shareAtmosphere,
   initialPreset,
+  receiptIds,
+  onRecordReceiptId,
   onToggleShareAtmosphere,
   onBack,
   onStartChat,
@@ -192,7 +196,12 @@ export function NotesView({
   const [submitting, setSubmitting] = useState(false);
   const [burning, setBurning] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [myReceiptIds, setMyReceiptIds] = useState<string[]>([]);
+  const [localReceiptIds, setLocalReceiptIds] = useState<string[]>([]);
+  const myReceiptIds = receiptIds ?? localReceiptIds;
+  const recordReceiptId = (id: string) => {
+    if (onRecordReceiptId) onRecordReceiptId(id);
+    else setLocalReceiptIds((prev) => [...prev.slice(-15), id]);
+  };
   const [sealedNotice, setSealedNotice] = useState(false);
   const [revealed, setRevealed] = useState<RevealedNote | null>(null);
   const [readerDilemmaPick, setReaderDilemmaPick] = useState<"A" | "B" | null>(null);
@@ -374,7 +383,7 @@ export function NotesView({
       }
 
       if (data.receiptId) {
-        setMyReceiptIds((prev) => [...prev.slice(-15), data.receiptId!]);
+        recordReceiptId(data.receiptId);
       }
 
       setSealedNotice(true);
@@ -1163,7 +1172,7 @@ export function NotesView({
                       onClick={cycleAmbient}
                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-mono text-[11px] transition-colors cursor-pointer ${
                         ambient !== "off"
-                          ? "bg-twilight border-twilight text-wax-ink"
+                          ? "bg-twilight border-twilight text-twilight-ink font-medium"
                           : "bg-paper border-hairline text-slate hover:border-hairline-strong"
                       }`}
                     >
@@ -1432,7 +1441,7 @@ export function NotesView({
                         }
                         className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border font-mono text-[11px] cursor-pointer ${
                           ambient === revealed.ambient
-                            ? "bg-twilight border-twilight text-wax-ink"
+                            ? "bg-twilight border-twilight text-twilight-ink font-medium"
                             : "bg-linen border-hairline-strong text-ink hover:border-twilight"
                         }`}
                       >

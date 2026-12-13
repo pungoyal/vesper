@@ -27,6 +27,11 @@
       "groupName": "node"
     },
     {
+      "matchDepNames": ["pnpm", "ghcr.io/pnpm/pnpm"],
+      "matchUpdateTypes": ["major"],
+      "groupName": "pnpm"
+    },
+    {
       "matchUpdateTypes": ["minor", "patch", "pin", "digest", "pinDigest"],
       "groupName": "everything short of a major",
       "automerge": true
@@ -39,6 +44,12 @@
     },
     {
       "matchPackageNames": ["@biomejs/biome"],
+      "groupName": null,
+      "automerge": false
+    },
+    {
+      "matchDepNames": ["ghcr.io/pnpm/pnpm"],
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest", "pinDigest"],
       "groupName": null,
       "automerge": false
     }

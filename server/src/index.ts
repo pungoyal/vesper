@@ -6,7 +6,13 @@ import { fileURLToPath } from "node:url";
 import { WebSocket, WebSocketServer } from "ws";
 import { Matchmaker, type PeerTransport, type ServerMessage } from "./matchmaker.js";
 import { MetricsStore } from "./metrics.js";
-import { DeadDropVault, sanitizeNoteAtmosphere, sanitizeNoteText } from "./notes.js";
+import {
+  DeadDropVault,
+  sanitizeNoteAmbient,
+  sanitizeNoteAtmosphere,
+  sanitizeNoteRitual,
+  sanitizeNoteText,
+} from "./notes.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT ?? 8787);
@@ -85,7 +91,7 @@ const RATE_BURST = 45;
 const RATE_REFILL_PER_SEC = 18;
 const ADMIN_FAIL_LIMIT = 10;
 const ADMIN_FAIL_WINDOW_MS = 60_000;
-const MAX_NOTE_BODY_BYTES = 4 * 1024;
+const MAX_NOTE_BODY_BYTES = 16 * 1024;
 const NOTES_RATE_BURST = 30;
 const NOTES_RATE_REFILL_PER_SEC = 4;
 
@@ -297,7 +303,19 @@ export function createVesperServer(options?: { maxConnections?: number; adminTok
         return;
       }
 
-      const text = sanitizeNoteText(body.text);
+      const ritual = sanitizeNoteRitual(body.ritual);
+      const ambient = sanitizeNoteAmbient(body.ambient);
+      const rawText =
+        typeof body.text === "string" && body.text.trim().length > 0
+          ? body.text
+          : ritual?.kind === "dilemma"
+            ? `${ritual.optionA} / ${ritual.optionB}`
+            : ritual?.kind === "story"
+              ? ritual.segments.join(" ")
+              : ritual?.kind === "sketch"
+                ? ritual.prompt
+                : "";
+      const text = sanitizeNoteText(rawText);
       if (!text) {
         res.writeHead(400, {
           "Content-Type": "application/json; charset=utf-8",
@@ -308,7 +326,7 @@ export function createVesperServer(options?: { maxConnections?: number; adminTok
       }
 
       const atmosphere = sanitizeNoteAtmosphere(body.atmosphere);
-      const result = vault.exchange({ text, atmosphere }, excludeIds, body.lang);
+      const result = vault.exchange({ text, atmosphere, ritual, ambient }, excludeIds, body.lang);
       if (result.duplicate) {
         res.writeHead(409, {
           "Content-Type": "application/json; charset=utf-8",

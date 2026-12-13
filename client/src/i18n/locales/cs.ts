@@ -281,6 +281,22 @@ const dict: Translations = {
   ritualChimeShort: "Zvonkohra",
   ritualChimePulse: "Tón doznívá",
   ritualTapUnmute: "Klepni pro poslech",
+
+  // Homepage Ritual Launchers & Async Rituals
+  landingRitualsHeading: "Nebo začni rituálem",
+  landingRitualsModeAria: "Zvol živé P2P nebo asynchronní schránku",
+  landingRitualsHint: "Spustí se automaticky po spojení · 100% E2E P2P",
+  landingRitualsAsyncHint: "Zapečeť v RAM pro dalšího cizince · Shoří po přečtení",
+  landingRitualDescQuestion: "Karty otázek od lehkých až po půlnoční",
+  landingRitualDescDilemma: "Tajně uzamkněte volby a odhalte je současně",
+  landingRitualDescStory: "Pište spolu snový příběh po třech slovech",
+  landingRitualDescCanvas: "Kreslete spolu zářící souhvězdí ve tmě",
+  landingRitualDescAmbient: "Půlnoční déšť a noční zvukové krajiny",
+  searchingWithRitual: "Začínáme s: {ritual}",
+  notesTabNote: "Vzkaz",
+  notesDilemmaComposerHint: "Vyber tajně A nebo B — odhalí se, až cizinec odpoví.",
+  notesStoryPassPlaceholder: "Přidej 3 slova a pošli dál…",
+  notesStoryPassAria: "Přidej 3 slova a pošli příběh dalšímu cizinci",
 };
 
 export default dict;

@@ -6,6 +6,7 @@ import { SearchingView } from "./components/SearchingView";
 import { SecurityModal } from "./components/SecurityModal";
 import { I18nProvider, useI18n } from "./i18n";
 import { useVesperSession } from "./p2p/useVesperSession";
+import type { RitualPreset } from "./rituals/types";
 
 const AdminDashboard = lazy(() => import("./components/AdminDashboard"));
 
@@ -17,6 +18,8 @@ function VesperChatApp() {
   const [relayOnly, setRelayOnly] = useState(false);
   const [securityOpen, setSecurityOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
+  const [notesPreset, setNotesPreset] = useState<RitualPreset | null>(null);
+  const [pendingRitual, setPendingRitual] = useState<RitualPreset | null>(null);
 
   const session = useVesperSession({
     soundEnabled,
@@ -48,8 +51,23 @@ function VesperChatApp() {
           onToggleShareAtmosphere={() => setShareAtmosphere((v) => !v)}
           onToggleRelayOnly={() => setRelayOnly((v) => !v)}
           onOpenSecurity={() => setSecurityOpen(true)}
-          onStartMatch={session.findStranger}
-          onOpenNotes={() => setNotesOpen(true)}
+          onStartMatch={() => {
+            setPendingRitual(null);
+            session.findStranger();
+          }}
+          onStartWithRitual={(preset, mode) => {
+            if (mode === "async") {
+              setNotesPreset(preset);
+              setNotesOpen(true);
+            } else {
+              setPendingRitual(preset);
+              session.findStranger();
+            }
+          }}
+          onOpenNotes={() => {
+            setNotesPreset(null);
+            setNotesOpen(true);
+          }}
         />
       )}
 
@@ -57,10 +75,16 @@ function VesperChatApp() {
         <NotesView
           soundEnabled={soundEnabled}
           shareAtmosphere={shareAtmosphere}
+          initialPreset={notesPreset}
           onToggleShareAtmosphere={() => setShareAtmosphere((v) => !v)}
-          onBack={() => setNotesOpen(false)}
+          onBack={() => {
+            setNotesOpen(false);
+            setNotesPreset(null);
+          }}
           onStartChat={() => {
             setNotesOpen(false);
+            setNotesPreset(null);
+            setPendingRitual(null);
             session.findStranger();
           }}
         />
@@ -73,10 +97,15 @@ function VesperChatApp() {
           poolReachable={session.poolReachable}
           soundEnabled={soundEnabled}
           statusNote={session.statusNote}
+          pendingRitual={pendingRitual}
           modalOpen={securityOpen}
           onToggleSound={() => setSoundEnabled((s) => !s)}
           onOpenSecurity={() => setSecurityOpen(true)}
-          onCancel={session.cancelSearch}
+          onClearPendingRitual={() => setPendingRitual(null)}
+          onCancel={() => {
+            setPendingRitual(null);
+            session.cancelSearch();
+          }}
         />
       )}
 
@@ -96,13 +125,21 @@ function VesperChatApp() {
           peerCanvasActive={session.peerCanvasActive}
           ambientScene={session.ambientScene}
           lastChime={session.lastChime}
+          pendingRitual={pendingRitual}
+          onConsumePendingRitual={() => setPendingRitual(null)}
           onToggleSound={() => setSoundEnabled((s) => !s)}
           onToggleVerified={() => session.setVerifiedByUser(!session.verifiedByUser)}
           onSendMessage={session.sendMessage}
           onSendRitual={session.sendRitual}
           onTyping={session.notifyTyping}
-          onNextStranger={session.nextStranger}
-          onBurn={session.burnAndDisconnect}
+          onNextStranger={() => {
+            setPendingRitual(null);
+            session.nextStranger();
+          }}
+          onBurn={() => {
+            setPendingRitual(null);
+            session.burnAndDisconnect();
+          }}
         />
       )}
 

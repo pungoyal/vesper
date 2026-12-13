@@ -282,6 +282,22 @@ const dict: Translations = {
   ritualChimeShort: "Kengele",
   ritualChimePulse: "Kengele imesikika",
   ritualTapUnmute: "Gusa kusikiliza",
+
+  // Homepage Ritual Launchers & Async Rituals
+  landingRitualsHeading: "Au anza na tambiko",
+  landingRitualsModeAria: "Chagua hali ya P2P moja kwa moja au kisanduku-siri",
+  landingRitualsHint: "Huanza moja kwa moja ukishaunganishwa · 100% E2E P2P",
+  landingRitualsAsyncHint: "Funga kwenye RAM mgeni afungue baadaye · Teketea ikisomwa",
+  landingRitualDescQuestion: "Kadi za maswali kuanzia mepesi hadi ya usiku wa manane",
+  landingRitualDescDilemma: "Funga machaguo kwa siri na yafichuliwe kwa pamoja",
+  landingRitualDescStory: "Andikeni hadithi ya ajabu maneno matatu kwa zamu",
+  landingRitualDescCanvas: "Chora makundi ya nyota yanayong'aa pamoja gizani",
+  landingRitualDescAmbient: "Mvua ya Usiku na mandhari ya sauti za usiku",
+  searchingWithRitual: "Inaanza na {ritual}",
+  notesTabNote: "Ujumbe",
+  notesDilemmaComposerHint: "Chagua A au B kwa siri — hufichuliwa mgeni akijibu.",
+  notesStoryPassPlaceholder: "Ongeza maneno 3 na upitishe…",
+  notesStoryPassAria: "Ongeza maneno 3 na upitishe hadithi kwa mgeni anayefuata",
 };
 
 export default dict;

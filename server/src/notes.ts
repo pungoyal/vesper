@@ -21,14 +21,30 @@ export interface NoteAtmosphere {
   vibe: string;
 }
 
+export type NoteAmbientScene = "rain" | "ember" | "space" | "cafe";
+
+export type NoteRitual =
+  | { kind: "question"; tier: "spark" | "deeper" | "midnight"; prompt: string }
+  | { kind: "dilemma"; optionA: string; optionB: string; authorPick: "A" | "B" }
+  | { kind: "story"; segments: string[]; maxTurns: number }
+  | {
+      kind: "sketch";
+      prompt: string;
+      strokes: Array<{ color: string; points: Array<[number, number]> }>;
+    };
+
 export interface StoredNotePayload {
   text: string;
   atmosphere: NoteAtmosphere | null;
+  ritual?: NoteRitual | null;
+  ambient?: NoteAmbientScene | null;
 }
 
 export interface RevealedNote {
   text: string;
   atmosphere: NoteAtmosphere | null;
+  ritual: NoteRitual | null;
+  ambient: NoteAmbientScene | null;
   coarseAge: string;
 }
 
@@ -47,6 +63,90 @@ const MAX_VAULT_SIZE = 2000;
 const NOTE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 const DEDUP_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
 const ALLOWED_VIBES = new Set(["Late night", "Dawn", "Morning", "Afternoon", "Evening", "Night"]);
+const ALLOWED_TIERS = new Set(["spark", "deeper", "midnight"]);
+const ALLOWED_AMBIENTS = new Set(["rain", "ember", "space", "cafe"]);
+const ALLOWED_INKS = new Set(["#E6A960", "#34D399", "#F3F2EE", "#93C5FD", "#FDA4AF"]);
+const MAX_SKETCH_STROKES = 40;
+const MAX_SKETCH_POINTS_PER_STROKE = 80;
+const MAX_STORY_SEGMENTS = 8;
+
+function cleanLine(raw: unknown, maxLen: number): string | null {
+  if (typeof raw !== "string") return null;
+  const cleaned = raw
+    .replace(/\r\n?/g, " ")
+    .replace(/[\x00-\x1F\x7F]/g, "")
+    .trim();
+  if (cleaned.length === 0 || cleaned.length > maxLen) return null;
+  return cleaned;
+}
+
+function clamp01(val: unknown): number | null {
+  if (typeof val !== "number" || !Number.isFinite(val)) return null;
+  return Math.max(0, Math.min(1, Math.round(val * 1000) / 1000));
+}
+
+export function sanitizeNoteAmbient(raw: unknown): NoteAmbientScene | null {
+  if (typeof raw !== "string" || !ALLOWED_AMBIENTS.has(raw)) return null;
+  return raw as NoteAmbientScene;
+}
+
+export function sanitizeNoteRitual(raw: unknown): NoteRitual | null {
+  if (!raw || typeof raw !== "object") return null;
+  const obj = raw as Record<string, unknown>;
+  switch (obj.kind) {
+    case "question": {
+      if (typeof obj.tier !== "string" || !ALLOWED_TIERS.has(obj.tier)) return null;
+      const prompt = cleanLine(obj.prompt, 240);
+      if (!prompt) return null;
+      return { kind: "question", tier: obj.tier as "spark" | "deeper" | "midnight", prompt };
+    }
+    case "dilemma": {
+      const optionA = cleanLine(obj.optionA, 140);
+      const optionB = cleanLine(obj.optionB, 140);
+      if (!optionA || !optionB || (obj.authorPick !== "A" && obj.authorPick !== "B")) return null;
+      return { kind: "dilemma", optionA, optionB, authorPick: obj.authorPick };
+    }
+    case "story": {
+      if (
+        !Array.isArray(obj.segments) ||
+        obj.segments.length < 2 ||
+        obj.segments.length > MAX_STORY_SEGMENTS
+      ) {
+        return null;
+      }
+      const segments: string[] = [];
+      for (const seg of obj.segments) {
+        const cleaned = cleanLine(seg, 80);
+        if (!cleaned) return null;
+        segments.push(cleaned);
+      }
+      return { kind: "story", segments, maxTurns: MAX_STORY_SEGMENTS };
+    }
+    case "sketch": {
+      const prompt = cleanLine(obj.prompt, 140);
+      if (!prompt || !Array.isArray(obj.strokes) || obj.strokes.length === 0) return null;
+      const strokes: Array<{ color: string; points: Array<[number, number]> }> = [];
+      for (const s of obj.strokes.slice(0, MAX_SKETCH_STROKES)) {
+        if (!s || typeof s !== "object") return null;
+        const so = s as Record<string, unknown>;
+        if (typeof so.color !== "string" || !ALLOWED_INKS.has(so.color)) return null;
+        if (!Array.isArray(so.points) || so.points.length === 0) return null;
+        const points: Array<[number, number]> = [];
+        for (const pt of so.points.slice(0, MAX_SKETCH_POINTS_PER_STROKE)) {
+          if (!Array.isArray(pt) || pt.length !== 2) return null;
+          const x = clamp01(pt[0]);
+          const y = clamp01(pt[1]);
+          if (x === null || y === null) return null;
+          points.push([x, y]);
+        }
+        strokes.push({ color: so.color, points });
+      }
+      return strokes.length > 0 ? { kind: "sketch", prompt, strokes } : null;
+    }
+    default:
+      return null;
+  }
+}
 
 export function sanitizeNoteText(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
@@ -126,6 +226,8 @@ export class DeadDropVault {
     return {
       text: parsed.text,
       atmosphere: parsed.atmosphere,
+      ritual: parsed.ritual ?? null,
+      ambient: parsed.ambient ?? null,
       coarseAge: formatCoarseAge(Math.max(0, this.nowFn() - entry.createdAt)),
     };
   }
@@ -152,11 +254,16 @@ export class DeadDropVault {
     }
   }
 
-  private hashForDedup(text: string): string {
-    return crypto
-      .createHmac("sha256", this.dedupSalt)
-      .update(text.trim().toLowerCase().replace(/\s+/g, " "))
-      .digest("hex");
+  private hashForDedup(payload: StoredNotePayload): string {
+    const key =
+      payload.ritual?.kind === "sketch"
+        ? `sketch:${payload.ritual.prompt}:${payload.ritual.strokes.length}:${JSON.stringify(payload.ritual.strokes[0]?.points[0] ?? [])}:${payload.text}`
+        : payload.ritual?.kind === "story"
+          ? `story:${payload.ritual.segments.join("|")}`
+          : payload.ritual?.kind === "dilemma"
+            ? `dilemma:${payload.ritual.optionA}|${payload.ritual.optionB}|${payload.ritual.authorPick}`
+            : payload.text.trim().toLowerCase().replace(/\s+/g, " ");
+    return crypto.createHmac("sha256", this.dedupSalt).update(key).digest("hex");
   }
 
   /**
@@ -199,7 +306,7 @@ export class DeadDropVault {
   ): { receiptId: string; received: RevealedNote | null; duplicate: boolean } {
     this.purgeExpired();
 
-    const dedupHash = this.hashForDedup(payload.text);
+    const dedupHash = this.hashForDedup(payload);
     if (this.recentHashes.has(dedupHash)) {
       return { receiptId: "", received: null, duplicate: true };
     }

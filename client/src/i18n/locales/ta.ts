@@ -281,6 +281,22 @@ const dict: Translations = {
   ritualChimeShort: "ஓசை",
   ritualChimePulse: "மணியோசை எதிரொலித்தது",
   ritualTapUnmute: "கேட்கத் தட்டவும்",
+
+  // Homepage Ritual Launchers & Async Rituals
+  landingRitualsHeading: "அல்லது ஒரு சடங்குடன் தொடங்குங்கள்",
+  landingRitualsModeAria: "நேரலை P2P அல்லது ஒத்திசைவற்ற ரகசிய-குறிப்பு முறையைத் தேர்ந்தெடு",
+  landingRitualsHint: "இணைந்த கணமே தானாகத் தொடங்கும் · 100% E2E P2P",
+  landingRitualsAsyncHint: "பின்னர் அந்நியர் திறக்க RAM-இல் முத்திரையிடு · படித்ததும் அழியும்",
+  landingRitualDescQuestion: "இலேசானது முதல் நள்ளிரவு ஆழம் வரை படிப்படியான கேள்வி அட்டைகள்",
+  landingRitualDescDilemma: "தேர்வுகளை ரகசியமாகப் பூட்டி ஒரே நேரத்தில் வெளிப்படுத்துங்கள்",
+  landingRitualDescStory: "ஒவ்வொரு முறையும் மூன்று சொற்களில் விந்தையான கதையை இணைந்து எழுதுங்கள்",
+  landingRitualDescCanvas: "இருளில் ஒளிரும் விண்மீன் கூட்டங்களை இணைந்து வரையுங்கள்",
+  landingRitualDescAmbient: "நள்ளிரவு மழை மற்றும் இரவு ஒலிச்சூழல்கள்",
+  searchingWithRitual: "{ritual} உடன் தொடங்குகிறது",
+  notesTabNote: "குறிப்பு",
+  notesDilemmaComposerHint: "A அல்லது B-ஐ ரகசியமாகத் தேர்ந்தெடு — அந்நியர் பதிலளிக்கும்போது வெளிப்படும்.",
+  notesStoryPassPlaceholder: "3 சொற்களைச் சேர்த்து அனுப்பு…",
+  notesStoryPassAria: "3 சொற்களைச் சேர்த்து கதையை அடுத்த அந்நியருக்கு அனுப்பு",
 };
 
 export default dict;

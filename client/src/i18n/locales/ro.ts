@@ -282,6 +282,22 @@ const dict: Translations = {
   ritualChimeShort: "Clinchet",
   ritualChimePulse: "Clinchetul a răsunat",
   ritualTapUnmute: "Atinge pentru a asculta",
+
+  // Homepage Ritual Launchers & Async Rituals
+  landingRitualsHeading: "Sau începe cu un ritual",
+  landingRitualsModeAria: "Alege modul P2P live sau cutie oarbă asincronă",
+  landingRitualsHint: "Pornește automat la conectare · 100% E2E P2P",
+  landingRitualsAsyncHint: "Sigilează în RAM pentru un străin · Arde la citire",
+  landingRitualDescQuestion: "Cărți de spart gheața, de la ușor la miezul nopții",
+  landingRitualDescDilemma: "Blocați alegerile în secret și dezvăluiți-le simultan",
+  landingRitualDescStory: "Scrieți împreună o poveste suprarealistă, câte trei cuvinte",
+  landingRitualDescCanvas: "Desenați constelații luminoase împreună, în întuneric",
+  landingRitualDescAmbient: "Ploaie de miezul nopții și peisaje sonore nocturne",
+  searchingWithRitual: "Începe cu {ritual}",
+  notesTabNote: "Bilet",
+  notesDilemmaComposerHint: "Alege A sau B în secret — se dezvăluie când răspunde un străin.",
+  notesStoryPassPlaceholder: "Adaugă 3 cuvinte și dă mai departe…",
+  notesStoryPassAria: "Adaugă 3 cuvinte și trimite povestea următorului străin",
 };
 
 export default dict;

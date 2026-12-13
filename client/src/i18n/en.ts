@@ -278,6 +278,22 @@ export const en = {
   ritualChimeShort: "Chime",
   ritualChimePulse: "Chime resonated",
   ritualTapUnmute: "Tap to listen",
+
+  // Homepage Ritual Launchers & Async Rituals
+  landingRitualsHeading: "Or start with a ritual",
+  landingRitualsModeAria: "Choose live P2P or async dead-drop mode",
+  landingRitualsHint: "Auto-launches the moment you connect · 100% E2E P2P",
+  landingRitualsAsyncHint: "Seal in RAM for a stranger to unwrap later · Burn on read",
+  landingRitualDescQuestion: "Graded icebreaker cards from light to midnight",
+  landingRitualDescDilemma: "Secretly lock choices & reveal simultaneously",
+  landingRitualDescStory: "Co-write a surreal story three words at a time",
+  landingRitualDescCanvas: "Draw glowing constellations together in the dark",
+  landingRitualDescAmbient: "Midnight Rain & nocturnal soundscapes",
+  searchingWithRitual: "Starting with {ritual}",
+  notesTabNote: "Note",
+  notesDilemmaComposerHint: "Pick A or B secretly — revealed when a stranger answers.",
+  notesStoryPassPlaceholder: "Add 3 words & pass it on…",
+  notesStoryPassAria: "Add 3 words and pass story to next stranger",
 } as const;
 
 export type TranslationKey = keyof typeof en;

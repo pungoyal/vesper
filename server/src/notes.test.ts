@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { DeadDropVault, sanitizeNoteAtmosphere, sanitizeNoteText } from "./notes.js";
+import {
+  DeadDropVault,
+  sanitizeNoteAmbient,
+  sanitizeNoteAtmosphere,
+  sanitizeNoteRitual,
+  sanitizeNoteText,
+} from "./notes.js";
 
 describe("DeadDropVault", () => {
   it("exchanges notes atomically without self-delivery and burns after reading", () => {
@@ -26,6 +32,8 @@ describe("DeadDropVault", () => {
     expect(second.received).toEqual({
       text: "To whoever reads this at 2 AM: breathe.",
       atmosphere: null,
+      ritual: null,
+      ambient: null,
       coarseAge: "left within the hour",
     });
     // Vault now holds only the second stranger's note (first was burned)
@@ -97,6 +105,43 @@ describe("DeadDropVault", () => {
 
     const drawnFallback = vault.draw(undefined, "hi");
     expect(drawnFallback?.text).toBe("Hello in English");
+    vault.destroy();
+  });
+
+  it("sanitizes and preserves async rituals (question, dilemma, story, sketch) and ambient mood", () => {
+    const vault = new DeadDropVault();
+    expect(sanitizeNoteAmbient("rain")).toBe("rain");
+    expect(sanitizeNoteAmbient("siren")).toBeNull();
+    expect(
+      sanitizeNoteRitual({
+        kind: "sketch",
+        prompt: "Star",
+        strokes: [{ color: "red", points: [[0.5, 0.5]] }],
+      }),
+    ).toBeNull();
+
+    const dilemma = sanitizeNoteRitual({
+      kind: "dilemma",
+      optionA: "Ocean",
+      optionB: "Mountains",
+      authorPick: "A",
+    });
+    expect(dilemma).toEqual({
+      kind: "dilemma",
+      optionA: "Ocean",
+      optionB: "Mountains",
+      authorPick: "A",
+    });
+
+    vault.exchange({
+      text: "Ocean / Mountains",
+      atmosphere: null,
+      ritual: dilemma,
+      ambient: "rain",
+    });
+    const drawn = vault.draw();
+    expect(drawn?.ritual).toEqual(dilemma);
+    expect(drawn?.ambient).toBe("rain");
     vault.destroy();
   });
 });

@@ -281,6 +281,22 @@ const dict: Translations = {
   ritualChimeShort: "Agogo",
   ritualChimePulse: "Agogo ti dún jẹ́ẹ́jẹ́ẹ́",
   ritualTapUnmute: "Fọwọ́ kàn láti gbọ́",
+
+  // Homepage Ritual Launchers & Async Rituals
+  landingRitualsHeading: "Tàbí bẹ̀rẹ̀ pẹ̀lú àṣà kan",
+  landingRitualsModeAria: "Yan ipò P2P láàyè tàbí àpótí òkùnkùn",
+  landingRitualsHint: "Ń ṣí fúnra rẹ̀ ní kété tí ẹ bá sopọ̀ · 100% E2E P2P",
+  landingRitualsAsyncHint: "Dí sínú RAM kí àjèjì kan ṣí i nígbà míràn · Jó lẹ́yìn kíkà",
+  landingRitualDescQuestion: "Àwọn káàdì ìbéèrè onípele láti fẹ́ẹ́rẹ́ dé ọ̀gànjọ́ òru",
+  landingRitualDescDilemma: "Tì àṣàyàn ní ìkọ̀kọ̀ kí ẹ sì ṣí i ní àkókò kan náà",
+  landingRitualDescStory: "Jọ kọ ìtàn àrà kan, ọ̀rọ̀ mẹ́ta ní ìgbà kọ̀ọ̀kan",
+  landingRitualDescCanvas: "Jọ ya àwọn ìràwọ̀ títàn nínú òkùnkùn",
+  landingRitualDescAmbient: "Òjò Ọ̀gànjọ́ Òru àti àwọn ohùn òru",
+  searchingWithRitual: "Ń bẹ̀rẹ̀ pẹ̀lú {ritual}",
+  notesTabNote: "Àkọsílẹ̀",
+  notesDilemmaComposerHint: "Yan A tàbí B ní ìkọ̀kọ̀ — yóò hàn nígbà tí àjèjì bá dáhùn.",
+  notesStoryPassPlaceholder: "Fi ọ̀rọ̀ 3 kún un kí o sì fi ránṣẹ́ síwájú…",
+  notesStoryPassAria: "Fi ọ̀rọ̀ 3 kún un kí o sì fi ìtàn náà ránṣẹ́ sí àjèjì tókàn",
 };
 
 export default dict;

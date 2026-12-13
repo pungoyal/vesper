@@ -1,6 +1,24 @@
-import { ArrowLeft, ArrowRight, Feather, Flame, Share2, Sparkles } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  AudioLines,
+  BookOpen,
+  Check,
+  EyeOff,
+  Feather,
+  Flame,
+  Lock,
+  Palette,
+  RefreshCw,
+  Share2,
+  Sparkles,
+  Trash2,
+  Undo2,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { chimes } from "../audio/chimes";
+import { soundscape } from "../audio/soundscape";
 import { useI18n } from "../i18n";
 import { translateCoarseAge, translateVibe } from "../i18n/helpers";
 import {
@@ -9,50 +27,168 @@ import {
   type StrangerAtmosphere,
   sanitizeAtmosphere,
 } from "../p2p/atmosphere";
+import {
+  CANVAS_PROMPTS,
+  DILEMMA_DECK,
+  pickNextItem,
+  QUESTION_DECK,
+  STORY_SEEDS,
+} from "../rituals/decks";
+import {
+  AMBIENT_SCENES,
+  type AmbientScene,
+  CANVAS_INKS,
+  type CanvasInkColor,
+  type CanvasStroke,
+  normalizeStoryWords,
+  type QuestionTier,
+  type RitualPreset,
+  splitWords,
+} from "../rituals/types";
 import { LanguagePicker } from "./LanguagePicker";
+import { drawNocturnalStrokes } from "./RitualCards";
 import { ShareModal, type ShareSource } from "./ShareModal";
+
+export type NoteAmbientScene = Exclude<AmbientScene, "off">;
+
+export type NoteRitualPayload =
+  | { kind: "question"; tier: QuestionTier; prompt: string }
+  | { kind: "dilemma"; optionA: string; optionB: string; authorPick: "A" | "B" }
+  | { kind: "story"; segments: string[]; maxTurns: number }
+  | {
+      kind: "sketch";
+      prompt: string;
+      strokes: Array<{ color: CanvasInkColor; points: Array<[number, number]> }>;
+    };
 
 interface RevealedNote {
   text: string;
   atmosphere: StrangerAtmosphere | null;
+  ritual: NoteRitualPayload | null;
+  ambient: NoteAmbientScene | null;
   coarseAge: string;
 }
+
+type ComposeTab = "note" | "question" | "dilemma" | "story" | "sketch";
 
 interface NotesViewProps {
   soundEnabled: boolean;
   shareAtmosphere: boolean;
+  initialPreset?: RitualPreset | null;
   onToggleShareAtmosphere: () => void;
   onBack: () => void;
   onStartChat: () => void;
 }
 
 const MAX_NOTE_CHARS = 600;
+const SKETCH_W = 640;
+const SKETCH_H = 380;
+const MAX_ASYNC_STROKES = 40;
+const MAX_ASYNC_POINTS = 80;
+
+function presetToTab(preset?: RitualPreset | null): ComposeTab {
+  if (preset === "question") return "question";
+  if (preset === "dilemma") return "dilemma";
+  if (preset === "story") return "story";
+  if (preset === "canvas") return "sketch";
+  return "note";
+}
+
+function SketchPreview({
+  strokes,
+}: {
+  strokes: Array<{ color: CanvasInkColor; points: Array<[number, number]> }>;
+}) {
+  const ref = useRef<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    const c = ref.current;
+    if (!c) return;
+    const ctx = c.getContext("2d");
+    if (!ctx) return;
+    const mapped: CanvasStroke[] = strokes.map((s, i) => ({
+      id: `sk-${i}`,
+      sender: "stranger",
+      color: s.color,
+      points: s.points,
+    }));
+    drawNocturnalStrokes(ctx, SKETCH_W, SKETCH_H, mapped, 3.6);
+  }, [strokes]);
+
+  return (
+    <canvas
+      ref={ref}
+      width={SKETCH_W}
+      height={SKETCH_H}
+      className="w-full h-auto rounded-xl border border-white/[0.08] bg-[#0A0B0F] block"
+    />
+  );
+}
 
 export function NotesView({
   soundEnabled,
   shareAtmosphere,
+  initialPreset,
   onToggleShareAtmosphere,
   onBack,
   onStartChat,
 }: NotesViewProps) {
   const { locale, t } = useI18n();
+  const [tab, setTab] = useState<ComposeTab>(() => presetToTab(initialPreset));
+  const [ambient, setAmbient] = useState<AmbientScene>(() =>
+    initialPreset === "ambient" ? "rain" : "off",
+  );
+
+  // Plain / Question draft
   const [draft, setDraft] = useState("");
+  const [questionTier, setQuestionTier] = useState<QuestionTier>("deeper");
+  const [questionPrompt, setQuestionPrompt] = useState<string>(() =>
+    pickNextItem(QUESTION_DECK.deeper),
+  );
+
+  // Dilemma composer
+  const [dilemmaOptA, setDilemmaOptA] = useState<string>(() => DILEMMA_DECK[0]!.optionA);
+  const [dilemmaOptB, setDilemmaOptB] = useState<string>(() => DILEMMA_DECK[0]!.optionB);
+  const [dilemmaPick, setDilemmaPick] = useState<"A" | "B" | null>(null);
+
+  // 3-Word Story composer
+  const [storySeed, setStorySeed] = useState<string>(() => pickNextItem(STORY_SEEDS));
+  const [storyWords, setStoryWords] = useState("");
+
+  // Async Nocturnal Sketch composer
+  const [sketchPromptIdx, setSketchPromptIdx] = useState(0);
+  const [sketchInk, setSketchInk] = useState<CanvasInkColor>(CANVAS_INKS[0]!);
+  const [sketchStrokes, setSketchStrokes] = useState<
+    Array<{ color: CanvasInkColor; points: Array<[number, number]> }>
+  >([]);
+  const sketchCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const sketchDrawingRef = useRef<boolean>(false);
+
+  // Vault state
   const [submitting, setSubmitting] = useState(false);
   const [burning, setBurning] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Strictly in-memory receipt IDs for this tab so drawing never returns your own note.
   const [myReceiptIds, setMyReceiptIds] = useState<string[]>([]);
   const [sealedNotice, setSealedNotice] = useState(false);
   const [revealed, setRevealed] = useState<RevealedNote | null>(null);
+  const [readerDilemmaPick, setReaderDilemmaPick] = useState<"A" | "B" | null>(null);
+  const [storyContinueDraft, setStoryContinueDraft] = useState("");
   const [shareOpen, setShareOpen] = useState(false);
   const [emptyVaultNotice, setEmptyVaultNotice] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
+  // Sync procedural ambient room while inside Dead-Drop (cleaned up on unmount)
   useEffect(() => {
-    if (window.matchMedia("(pointer: fine)").matches) {
+    soundscape.setScene(ambient, soundEnabled);
+    return () => {
+      soundscape.stop();
+    };
+  }, [ambient, soundEnabled]);
+
+  useEffect(() => {
+    if (window.matchMedia("(pointer: fine)").matches && (tab === "note" || tab === "question")) {
       textareaRef.current?.focus();
     }
-  }, []);
+  }, [tab]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -69,11 +205,100 @@ export function NotesView({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onBack, shareOpen]);
 
-  const handleExchange = async (e?: React.FormEvent) => {
-    e?.preventDefault();
-    const text = draft.trim();
-    if (!text || submitting) return;
+  // Redraw inline sketch composer canvas
+  useEffect(() => {
+    if (tab !== "sketch") return;
+    const canvas = sketchCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const mapped: CanvasStroke[] = sketchStrokes.map((s, i) => ({
+      id: `local-${i}`,
+      sender: "me",
+      color: s.color,
+      points: s.points,
+    }));
+    drawNocturnalStrokes(ctx, SKETCH_W, SKETCH_H, mapped, 3.6);
+  }, [sketchStrokes, tab]);
 
+  const toSketchPoint = (e: React.PointerEvent<HTMLCanvasElement>): [number, number] => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+    const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / Math.max(1, rect.height)));
+    return [Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000];
+  };
+
+  const handleSketchDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    sketchDrawingRef.current = true;
+    const pt = toSketchPoint(e);
+    setSketchStrokes((prev) => {
+      const next = [...prev, { color: sketchInk, points: [pt] }];
+      return next.length > MAX_ASYNC_STROKES ? next.slice(-MAX_ASYNC_STROKES) : next;
+    });
+  };
+
+  const handleSketchMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!sketchDrawingRef.current) return;
+    const pt = toSketchPoint(e);
+    setSketchStrokes((prev) => {
+      if (prev.length === 0) return prev;
+      const last = prev[prev.length - 1]!;
+      if (last.points.length >= MAX_ASYNC_POINTS) return prev;
+      const prevPt = last.points[last.points.length - 1];
+      if (prevPt && Math.hypot(pt[0] - prevPt[0], pt[1] - prevPt[1]) < 0.008) return prev;
+      const copy = [...prev];
+      copy[copy.length - 1] = { ...last, points: [...last.points, pt] };
+      return copy;
+    });
+  };
+
+  const handleSketchUp = () => {
+    sketchDrawingRef.current = false;
+  };
+
+  const sceneLabel = (scene: AmbientScene) => {
+    switch (scene) {
+      case "off":
+        return t("ritualSceneOff");
+      case "rain":
+        return t("ritualSceneRain");
+      case "ember":
+        return t("ritualSceneEmber");
+      case "space":
+        return t("ritualSceneSpace");
+      case "cafe":
+        return t("ritualSceneCafe");
+    }
+  };
+
+  const cycleAmbient = () => {
+    const idx = AMBIENT_SCENES.indexOf(ambient);
+    const next = AMBIENT_SCENES[(idx + 1) % AMBIENT_SCENES.length] ?? "off";
+    setAmbient(next);
+  };
+
+  const parseRevealed = (raw: {
+    text: string;
+    atmosphere: unknown;
+    ritual?: unknown;
+    ambient?: unknown;
+    coarseAge: string;
+  }): RevealedNote => ({
+    text: raw.text,
+    atmosphere: sanitizeAtmosphere(raw.atmosphere),
+    ritual: (raw.ritual as NoteRitualPayload | null | undefined) ?? null,
+    ambient:
+      raw.ambient === "rain" ||
+      raw.ambient === "ember" ||
+      raw.ambient === "space" ||
+      raw.ambient === "cafe"
+        ? raw.ambient
+        : null,
+    coarseAge: raw.coarseAge,
+  });
+
+  const postExchange = async (text: string, ritual: NoteRitualPayload | null): Promise<boolean> => {
     setSubmitting(true);
     setError(null);
     setEmptyVaultNotice(null);
@@ -86,6 +311,8 @@ export function NotesView({
         body: JSON.stringify({
           text,
           atmosphere: shareAtmosphere ? buildLocalAtmosphere() : null,
+          ritual,
+          ambient: ambient === "off" ? null : ambient,
           excludeIds: myReceiptIds,
           lang: locale,
         }),
@@ -93,39 +320,142 @@ export function NotesView({
 
       const data = (await res.json()) as {
         receiptId?: string;
-        received?: { text: string; atmosphere: unknown; coarseAge: string } | null;
+        received?: {
+          text: string;
+          atmosphere: unknown;
+          ritual?: unknown;
+          ambient?: unknown;
+          coarseAge: string;
+        } | null;
         error?: string;
       };
 
       if (!res.ok) {
         setError(data.error ?? t("notesErrorSeal"));
-        return;
+        return false;
       }
 
       if (data.receiptId) {
         setMyReceiptIds((prev) => [...prev.slice(-15), data.receiptId!]);
       }
 
-      setDraft("");
       setSealedNotice(true);
       setBurning(false);
+      setReaderDilemmaPick(null);
+      setStoryContinueDraft("");
       if (soundEnabled) chimes.playMatched();
 
       if (data.received && typeof data.received.text === "string") {
-        setRevealed({
-          text: data.received.text,
-          atmosphere: sanitizeAtmosphere(data.received.atmosphere),
-          coarseAge: data.received.coarseAge,
-        });
+        setRevealed(parseRevealed(data.received));
       } else {
         setRevealed(null);
         setEmptyVaultNotice(t("notesEmptyAfterSeal"));
       }
+      return true;
     } catch {
       setError(t("notesErrorNetwork"));
+      return false;
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const sketchPrompt =
+    CANVAS_PROMPTS[sketchPromptIdx % CANVAS_PROMPTS.length] ?? CANVAS_PROMPTS[0]!;
+  const storyWordList = splitWords(storyWords);
+  const storyValid = normalizeStoryWords(storyWords) !== null;
+
+  const canSubmit =
+    !submitting &&
+    (tab === "note" || tab === "question"
+      ? draft.trim().length > 0
+      : tab === "dilemma"
+        ? dilemmaOptA.trim().length > 0 && dilemmaOptB.trim().length > 0 && dilemmaPick !== null
+        : tab === "story"
+          ? storyValid
+          : sketchStrokes.length > 0);
+
+  const handleExchange = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!canSubmit) return;
+
+    if (tab === "note") {
+      const ok = await postExchange(draft.trim(), null);
+      if (ok) setDraft("");
+      return;
+    }
+
+    if (tab === "question") {
+      const ok = await postExchange(draft.trim(), {
+        kind: "question",
+        tier: questionTier,
+        prompt: questionPrompt,
+      });
+      if (ok) {
+        setDraft("");
+        setQuestionPrompt(pickNextItem(QUESTION_DECK[questionTier], questionPrompt));
+      }
+      return;
+    }
+
+    if (tab === "dilemma" && dilemmaPick) {
+      const a = dilemmaOptA.trim();
+      const b = dilemmaOptB.trim();
+      const ok = await postExchange(`${a} / ${b}`, {
+        kind: "dilemma",
+        optionA: a,
+        optionB: b,
+        authorPick: dilemmaPick,
+      });
+      if (ok) {
+        const nextD = pickNextItem(
+          DILEMMA_DECK,
+          DILEMMA_DECK.find((d) => d.optionA === a),
+        );
+        setDilemmaOptA(nextD.optionA);
+        setDilemmaOptB(nextD.optionB);
+        setDilemmaPick(null);
+      }
+      return;
+    }
+
+    if (tab === "story") {
+      const clean = normalizeStoryWords(storyWords);
+      if (!clean) return;
+      const segments = [storySeed, clean];
+      const ok = await postExchange(segments.join(" "), {
+        kind: "story",
+        segments,
+        maxTurns: 8,
+      });
+      if (ok) {
+        setStoryWords("");
+        setStorySeed(pickNextItem(STORY_SEEDS, storySeed));
+      }
+      return;
+    }
+
+    if (tab === "sketch") {
+      const ok = await postExchange(sketchPrompt, {
+        kind: "sketch",
+        prompt: sketchPrompt,
+        strokes: sketchStrokes,
+      });
+      if (ok) setSketchStrokes([]);
+    }
+  };
+
+  const handleContinueRevealedStory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (revealed?.ritual?.kind !== "story" || submitting) return;
+    const clean = normalizeStoryWords(storyContinueDraft);
+    if (!clean) return;
+    const nextSegments = [...revealed.ritual.segments, clean];
+    await postExchange(nextSegments.join(" "), {
+      kind: "story",
+      segments: nextSegments,
+      maxTurns: revealed.ritual.maxTurns,
+    });
   };
 
   const handleDrawOnly = async () => {
@@ -144,7 +474,13 @@ export function NotesView({
       });
 
       const data = (await res.json()) as {
-        note?: { text: string; atmosphere: unknown; coarseAge: string } | null;
+        note?: {
+          text: string;
+          atmosphere: unknown;
+          ritual?: unknown;
+          ambient?: unknown;
+          coarseAge: string;
+        } | null;
         error?: string;
       };
 
@@ -155,12 +491,10 @@ export function NotesView({
 
       if (data.note && typeof data.note.text === "string") {
         setBurning(false);
+        setReaderDilemmaPick(null);
+        setStoryContinueDraft("");
         if (soundEnabled) chimes.playIncoming();
-        setRevealed({
-          text: data.note.text,
-          atmosphere: sanitizeAtmosphere(data.note.atmosphere),
-          coarseAge: data.note.coarseAge,
-        });
+        setRevealed(parseRevealed(data.note));
       } else {
         setRevealed(null);
         setEmptyVaultNotice(t("notesEmptyVault"));
@@ -177,6 +511,8 @@ export function NotesView({
     setBurning(true);
     window.setTimeout(() => {
       setRevealed(null);
+      setReaderDilemmaPick(null);
+      setStoryContinueDraft("");
       setSealedNotice(false);
       setEmptyVaultNotice(null);
       setError(null);
@@ -192,18 +528,104 @@ export function NotesView({
     [locale, revealed?.atmosphere, t],
   );
 
-  const shareSource = useMemo<ShareSource | null>(
-    () =>
-      revealed
-        ? {
-            kind: "note",
+  // Convert any revealed async ritual (or classic note) into a crisp shareable PNG source!
+  const shareSource = useMemo<ShareSource | null>(() => {
+    if (!revealed) return null;
+    const ageLabel = translateCoarseAge(revealed.coarseAge, t);
+    const r = revealed.ritual;
+    if (!r) {
+      return {
+        kind: "note",
+        text: revealed.text,
+        atmosphereLabel: revealedAtmo,
+        ageLabel,
+      };
+    }
+    const ts = Date.now();
+    if (r.kind === "question") {
+      return {
+        kind: "chat",
+        atmosphereLabel: revealedAtmo,
+        items: [
+          {
+            kind: "question",
+            id: "async-q",
+            ritualNumber: 1,
+            tier: r.tier,
+            prompt: r.prompt,
+            by: "stranger",
+            timestamp: ts,
+          },
+          {
+            kind: "message",
+            id: "async-a",
+            sender: "stranger",
             text: revealed.text,
-            atmosphereLabel: revealedAtmo,
-            ageLabel: translateCoarseAge(revealed.coarseAge, t),
-          }
-        : null,
-    [revealed, revealedAtmo, t],
-  );
+            timestamp: ts,
+          },
+        ],
+      };
+    }
+    if (r.kind === "dilemma") {
+      return {
+        kind: "chat",
+        atmosphereLabel: revealedAtmo,
+        items: [
+          {
+            kind: "dilemma",
+            id: "async-d",
+            optionA: r.optionA,
+            optionB: r.optionB,
+            myPick: readerDilemmaPick,
+            peerPick: readerDilemmaPick ? r.authorPick : null,
+            by: "stranger",
+            timestamp: ts,
+          },
+        ],
+      };
+    }
+    if (r.kind === "story") {
+      return {
+        kind: "chat",
+        atmosphereLabel: revealedAtmo,
+        items: [
+          {
+            kind: "story",
+            id: "async-st",
+            segments: r.segments.map((text, idx) => ({
+              sender: idx === 0 ? "seed" : idx % 2 === 1 ? "stranger" : "me",
+              text,
+            })),
+            nextTurn: "me",
+            finished: true,
+            timestamp: ts,
+          },
+        ],
+      };
+    }
+    return {
+      kind: "chat",
+      atmosphereLabel: revealedAtmo,
+      items: [
+        {
+          kind: "artwork",
+          id: "async-art",
+          prompt: r.prompt,
+          strokes: r.strokes.map((s, idx) => ({
+            id: `a-${idx}`,
+            sender: "stranger",
+            color: s.color,
+            points: s.points,
+          })),
+          by: "stranger",
+          timestamp: ts,
+        },
+      ],
+    };
+  }, [readerDilemmaPick, revealed, revealedAtmo, t]);
+
+  const continueWords = splitWords(storyContinueDraft);
+  const continueValid = normalizeStoryWords(storyContinueDraft) !== null;
 
   return (
     <div className="min-h-dvh flex flex-col justify-between bg-[#090A0D] text-[#F3F2EE] animate-fade-in">
@@ -249,7 +671,7 @@ export function NotesView({
       {/* Dual-Pane Editorial Dead-Drop Canvas */}
       <main className="flex-1 flex items-center justify-center px-3 sm:px-6 py-6 sm:py-10 vesper-hero-halo">
         <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 items-stretch">
-          {/* Left Pane: Compose & Seal */}
+          {/* Left Pane: Compose & Seal (Note or Async Ritual) */}
           <section className="min-w-0 rounded-2xl bg-[#12141A] border border-white/[0.08] p-5 sm:p-8 flex flex-col justify-between gap-6">
             <div className="flex flex-col gap-5">
               <div className="flex flex-col gap-2">
@@ -259,52 +681,341 @@ export function NotesView({
                 <p className="text-[14px] leading-[1.6] text-[#8A8F9B]">{t("notesSubtitle")}</p>
               </div>
 
-              <form id="dead-drop-form" onSubmit={handleExchange} className="flex flex-col gap-4">
-                <div className="relative">
-                  <textarea
-                    ref={textareaRef}
-                    rows={5}
-                    value={draft}
-                    onChange={(e) => setDraft(e.target.value.slice(0, MAX_NOTE_CHARS))}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-                        e.preventDefault();
-                        void handleExchange();
-                      }
-                    }}
-                    placeholder={t("notesPlaceholder")}
-                    aria-label={t("notesTextareaAria")}
-                    dir="auto"
-                    className="w-full rounded-xl bg-[#0D0E12] border border-white/[0.08] focus:border-[#E6A960]/50 outline-none resize-none p-4 pb-8 text-[16px] leading-[1.6] text-[#F3F2EE] placeholder:text-[#666B77] transition-colors vesper-scroll"
-                  />
-                  <span className="absolute bottom-3 end-3.5 font-mono text-[11px] text-[#666B77] tabular-nums">
-                    {draft.length}/{MAX_NOTE_CHARS}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={shareAtmosphere}
-                    onClick={onToggleShareAtmosphere}
-                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border font-mono text-[11px] transition-colors cursor-pointer ${
-                      shareAtmosphere
-                        ? "bg-[#E6A960]/[0.09] border-[#E6A960]/35 text-[#F4BE7C]"
-                        : "bg-[#0D0E12] border-white/[0.07] text-[#8A8F9B] hover:border-white/[0.15]"
-                    }`}
-                  >
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                        shareAtmosphere ? "bg-[#E6A960]" : "bg-[#666B77]"
+              {/* Compact Async Ritual Mode Tabs */}
+              <div className="flex flex-wrap items-center gap-1.5" role="tablist">
+                {(
+                  [
+                    ["note", t("notesTabNote"), Feather, "text-[#E6A960]"],
+                    ["question", t("ritualQuestionDeck"), Sparkles, "text-[#E6A960]"],
+                    ["dilemma", t("ritualBlindReveal"), EyeOff, "text-[#34D399]"],
+                    ["story", t("ritualThreeWordStory"), BookOpen, "text-[#93C5FD]"],
+                    ["sketch", t("ritualSharedCanvas"), Palette, "text-[#FDA4AF]"],
+                  ] as const
+                ).map(([key, label, Icon, iconColor]) => {
+                  const active = tab === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setTab(key)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[12px] transition-colors cursor-pointer ${
+                        active
+                          ? "bg-[#E6A960]/14 border-[#E6A960]/40 text-[#F4BE7C]"
+                          : "bg-[#0D0E12] border-white/[0.08] text-[#8A8F9B] hover:text-[#F3F2EE]"
                       }`}
-                    />
-                    <span>
-                      {t("notesAttachVibe", {
-                        state: shareAtmosphere ? t("stateOn") : t("stateOff"),
+                    >
+                      <Icon
+                        className={`w-3.5 h-3.5 shrink-0 ${active ? "text-[#E6A960]" : iconColor}`}
+                      />
+                      <span>{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <form id="dead-drop-form" onSubmit={handleExchange} className="flex flex-col gap-4">
+                {/* Tab: Plain Note or Question Deck Answer */}
+                {(tab === "note" || tab === "question") && (
+                  <>
+                    {tab === "question" && (
+                      <div className="rounded-xl bg-[#0D0E12] border border-[#E6A960]/25 p-3.5 flex flex-col gap-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1">
+                            {(["spark", "deeper", "midnight"] as const).map((tier) => (
+                              <button
+                                key={tier}
+                                type="button"
+                                onClick={() => {
+                                  setQuestionTier(tier);
+                                  setQuestionPrompt(pickNextItem(QUESTION_DECK[tier]));
+                                }}
+                                className={`px-2 py-0.5 rounded-full font-mono text-[10px] border cursor-pointer ${
+                                  tier === questionTier
+                                    ? "bg-[#E6A960]/15 border-[#E6A960]/45 text-[#F4BE7C]"
+                                    : "border-white/[0.08] text-[#8A8F9B] hover:text-[#F3F2EE]"
+                                }`}
+                              >
+                                {tier === "spark"
+                                  ? t("ritualTierSpark")
+                                  : tier === "deeper"
+                                    ? t("ritualTierDeeper")
+                                    : t("ritualTierMidnight")}
+                              </button>
+                            ))}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setQuestionPrompt(
+                                pickNextItem(QUESTION_DECK[questionTier], questionPrompt),
+                              )
+                            }
+                            aria-label={t("ritualDrawAnother")}
+                            className="inline-flex items-center gap-1 font-mono text-[10.5px] text-[#8A8F9B] hover:text-[#F4BE7C] cursor-pointer"
+                          >
+                            <RefreshCw className="w-3 h-3" />
+                          </button>
+                        </div>
+                        <p
+                          dir="auto"
+                          className="font-serif text-[18px] leading-[1.35] text-[#F3F2EE]"
+                        >
+                          {questionPrompt}
+                        </p>
+                      </div>
+                    )}
+
+                    <div className="relative">
+                      <textarea
+                        ref={textareaRef}
+                        rows={tab === "question" ? 4 : 5}
+                        value={draft}
+                        onChange={(e) => setDraft(e.target.value.slice(0, MAX_NOTE_CHARS))}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                            e.preventDefault();
+                            void handleExchange();
+                          }
+                        }}
+                        placeholder={t("notesPlaceholder")}
+                        aria-label={t("notesTextareaAria")}
+                        dir="auto"
+                        className="w-full rounded-xl bg-[#0D0E12] border border-white/[0.08] focus:border-[#E6A960]/50 outline-none resize-none p-4 pb-8 text-[16px] leading-[1.6] text-[#F3F2EE] placeholder:text-[#666B77] transition-colors vesper-scroll"
+                      />
+                      <span className="absolute bottom-3 end-3.5 font-mono text-[11px] text-[#666B77] tabular-nums">
+                        {draft.length}/{MAX_NOTE_CHARS}
+                      </span>
+                    </div>
+                  </>
+                )}
+
+                {/* Tab: Async Blind Reveal Dilemma */}
+                {tab === "dilemma" && (
+                  <div className="flex flex-col gap-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[12.5px] text-[#8A8F9B]">
+                        {t("notesDilemmaComposerHint")}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = pickNextItem(
+                            DILEMMA_DECK,
+                            DILEMMA_DECK.find((d) => d.optionA === dilemmaOptA),
+                          );
+                          setDilemmaOptA(next.optionA);
+                          setDilemmaOptB(next.optionB);
+                          setDilemmaPick(null);
+                        }}
+                        className="inline-flex items-center gap-1 font-mono text-[11px] text-[#8A8F9B] hover:text-[#F4BE7C] cursor-pointer shrink-0"
+                      >
+                        <RefreshCw className="w-3 h-3" />
+                        <span>{t("ritualNextDilemma")}</span>
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2.5">
+                      {(
+                        [
+                          ["A", dilemmaOptA, setDilemmaOptA, t("ritualOptionAPlaceholder")],
+                          ["B", dilemmaOptB, setDilemmaOptB, t("ritualOptionBPlaceholder")],
+                        ] as const
+                      ).map(([key, value, setter, placeholder]) => {
+                        const selected = dilemmaPick === key;
+                        return (
+                          <div
+                            key={key}
+                            className={`flex items-center gap-2 rounded-xl border p-2 transition-colors ${
+                              selected
+                                ? "bg-[#E6A960]/12 border-[#E6A960]/50"
+                                : "bg-[#0D0E12] border-white/[0.08]"
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => setDilemmaPick(key)}
+                              aria-pressed={selected}
+                              className={`w-8 h-8 rounded-lg flex items-center justify-center font-mono text-[12px] shrink-0 transition-colors cursor-pointer ${
+                                selected
+                                  ? "bg-[#E6A960] text-[#090A0D] font-semibold"
+                                  : "bg-white/[0.05] text-[#8A8F9B] hover:text-[#F3F2EE]"
+                              }`}
+                            >
+                              {selected ? <Check className="w-4 h-4" /> : key}
+                            </button>
+                            <input
+                              type="text"
+                              value={value}
+                              onChange={(e) => setter(e.target.value.slice(0, 140))}
+                              placeholder={placeholder}
+                              aria-label={placeholder}
+                              dir="auto"
+                              className="flex-1 min-w-0 bg-transparent border-none outline-none text-[16px] text-[#F3F2EE] placeholder:text-[#666B77] py-1"
+                            />
+                          </div>
+                        );
                       })}
-                    </span>
-                  </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Tab: Async Pass-It-On 3-Word Story */}
+                {tab === "story" && (
+                  <div className="rounded-xl bg-[#0D0E12] border border-white/[0.08] p-4 flex flex-col gap-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#93C5FD]">
+                        {t("ritualThreeWordStory")}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setStorySeed(pickNextItem(STORY_SEEDS, storySeed))}
+                        className="inline-flex items-center gap-1 font-mono text-[11px] text-[#8A8F9B] hover:text-[#F4BE7C] cursor-pointer"
+                      >
+                        <RefreshCw className="w-3 h-3" />
+                      </button>
+                    </div>
+
+                    <p dir="auto" className="font-serif text-[21px] leading-[1.45]">
+                      <span className="italic text-[#C5C8D0]">{storySeed}</span>{" "}
+                      <span className="text-[#F4BE7C]">{storyWords.trim() || "…"}</span>
+                    </p>
+
+                    <div className="flex items-center gap-2 rounded-full bg-[#12141A] border border-white/[0.1] focus-within:border-[#E6A960]/55 ps-4 pe-3 py-2">
+                      <input
+                        type="text"
+                        value={storyWords}
+                        onChange={(e) => setStoryWords(e.target.value.slice(0, 80))}
+                        placeholder={t("ritualStoryPlaceholder")}
+                        aria-label={t("ritualStoryPlaceholder")}
+                        dir="auto"
+                        className="flex-1 min-w-0 bg-transparent border-none outline-none text-[16px] text-[#F3F2EE] placeholder:text-[#666B77]"
+                      />
+                      <span
+                        dir="ltr"
+                        className={`font-mono text-[11px] tabular-nums shrink-0 ${
+                          storyValid
+                            ? "text-[#34D399]"
+                            : storyWordList.length > 3
+                              ? "text-[#F87171]"
+                              : "text-[#666B77]"
+                        }`}
+                      >
+                        {storyWordList.length}/3
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Tab: Async Nocturnal Sketch Drop */}
+                {tab === "sketch" && (
+                  <div className="flex flex-col gap-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSketchPromptIdx((i) => (i + 1) % CANVAS_PROMPTS.length)}
+                        className="min-w-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0D0E12] border border-white/[0.08] hover:border-[#E6A960]/40 text-[12px] text-[#C5C8D0] cursor-pointer"
+                      >
+                        <Sparkles className="w-3 h-3 text-[#E6A960] shrink-0" />
+                        <span className="truncate">{sketchPrompt}</span>
+                        <RefreshCw className="w-3 h-3 text-[#666B77] shrink-0" />
+                      </button>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          disabled={sketchStrokes.length === 0}
+                          onClick={() => setSketchStrokes((prev) => prev.slice(0, -1))}
+                          aria-label={t("ritualCanvasUndo")}
+                          className="w-7 h-7 rounded-full bg-[#0D0E12] border border-white/[0.08] flex items-center justify-center text-[#8A8F9B] hover:text-[#F3F2EE] disabled:opacity-40 cursor-pointer"
+                        >
+                          <Undo2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={sketchStrokes.length === 0}
+                          onClick={() => setSketchStrokes([])}
+                          aria-label={t("ritualCanvasClear")}
+                          className="w-7 h-7 rounded-full bg-[#0D0E12] border border-white/[0.08] flex items-center justify-center text-[#8A8F9B] hover:text-[#FCA5A5] disabled:opacity-40 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <canvas
+                      ref={sketchCanvasRef}
+                      width={SKETCH_W}
+                      height={SKETCH_H}
+                      onPointerDown={handleSketchDown}
+                      onPointerMove={handleSketchMove}
+                      onPointerUp={handleSketchUp}
+                      onPointerCancel={handleSketchUp}
+                      onPointerLeave={handleSketchUp}
+                      style={{ touchAction: "none" }}
+                      className="w-full h-auto rounded-xl border border-white/[0.08] bg-[#0A0B0F] cursor-crosshair select-none block"
+                    />
+
+                    <div className="flex items-center justify-center gap-2.5 pt-0.5">
+                      {CANVAS_INKS.map((color) => (
+                        <button
+                          key={color}
+                          type="button"
+                          onClick={() => setSketchInk(color)}
+                          aria-label={color}
+                          aria-pressed={sketchInk === color}
+                          style={{ backgroundColor: color }}
+                          className={`w-6 h-6 rounded-full transition-transform cursor-pointer ${
+                            sketchInk === color
+                              ? "ring-2 ring-offset-2 ring-offset-[#12141A] ring-[#F3F2EE] scale-110"
+                              : "opacity-75 hover:opacity-100"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Metadata Controls: Coarse Vibe + Ambient Room Soundscape */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={shareAtmosphere}
+                      onClick={onToggleShareAtmosphere}
+                      className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border font-mono text-[11px] transition-colors cursor-pointer ${
+                        shareAtmosphere
+                          ? "bg-[#E6A960]/[0.09] border-[#E6A960]/35 text-[#F4BE7C]"
+                          : "bg-[#0D0E12] border-white/[0.07] text-[#8A8F9B] hover:border-white/[0.15]"
+                      }`}
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                          shareAtmosphere ? "bg-[#E6A960]" : "bg-[#666B77]"
+                        }`}
+                      />
+                      <span>
+                        {t("notesAttachVibe", {
+                          state: shareAtmosphere ? t("stateOn") : t("stateOff"),
+                        })}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={cycleAmbient}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-mono text-[11px] transition-colors cursor-pointer ${
+                        ambient !== "off"
+                          ? "bg-[#34D399]/10 border-[#34D399]/35 text-[#34D399]"
+                          : "bg-[#0D0E12] border-white/[0.07] text-[#8A8F9B] hover:border-white/[0.15]"
+                      }`}
+                    >
+                      <AudioLines className="w-3 h-3 shrink-0" />
+                      <span>{sceneLabel(ambient)}</span>
+                    </button>
+                  </div>
 
                   <span className="hidden sm:inline font-mono text-[10px] text-[#666B77]" dir="ltr">
                     ⌘/Ctrl + Enter
@@ -323,7 +1034,7 @@ export function NotesView({
               <button
                 type="submit"
                 form="dead-drop-form"
-                disabled={submitting || draft.trim().length === 0}
+                disabled={!canSubmit}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 sm:py-2.5 rounded-full bg-[#E6A960] hover:bg-[#F4BE7C] disabled:bg-[#1E212B] disabled:text-[#666B77] text-[#090A0D] text-[14px] font-medium transition-all active:scale-[0.98] cursor-pointer disabled:cursor-default"
               >
                 <Feather className="w-3.5 h-3.5 shrink-0" />
@@ -341,7 +1052,7 @@ export function NotesView({
             </div>
           </section>
 
-          {/* Right Pane: Revealed Stranger Note or Calm Empty Envelope */}
+          {/* Right Pane: Revealed Stranger Note / Async Ritual or Calm Empty Envelope */}
           {revealed ? (
             <section
               className={`min-w-0 rounded-2xl vesper-ember-card border border-[#E6A960]/25 p-5 sm:p-8 flex flex-col justify-between gap-6 ${
@@ -359,12 +1070,196 @@ export function NotesView({
                   </span>
                 </div>
 
-                <blockquote
-                  dir="auto"
-                  className="font-serif text-[21px] sm:text-[26px] leading-[1.45] text-[#F3F2EE] whitespace-pre-wrap break-words [overflow-wrap:anywhere] py-1 sm:py-2"
-                >
-                  &ldquo;{revealed.text}&rdquo;
-                </blockquote>
+                {/* Classic Note */}
+                {!revealed.ritual && (
+                  <blockquote
+                    dir="auto"
+                    className="font-serif text-[21px] sm:text-[26px] leading-[1.45] text-[#F3F2EE] whitespace-pre-wrap break-words [overflow-wrap:anywhere] py-1 sm:py-2"
+                  >
+                    &ldquo;{revealed.text}&rdquo;
+                  </blockquote>
+                )}
+
+                {/* Revealed Question + Answer */}
+                {revealed.ritual?.kind === "question" && (
+                  <div className="flex flex-col gap-4">
+                    <div className="pb-3.5 border-b border-white/[0.08] flex flex-col gap-1.5">
+                      <span className="font-mono text-[10.5px] uppercase tracking-[0.09em] text-[#E6A960]">
+                        {revealed.ritual.tier === "spark"
+                          ? t("ritualTierSpark")
+                          : revealed.ritual.tier === "deeper"
+                            ? t("ritualTierDeeper")
+                            : t("ritualTierMidnight")}
+                      </span>
+                      <p dir="auto" className="font-serif italic text-[19px] text-[#C5C8D0]">
+                        {revealed.ritual.prompt}
+                      </p>
+                    </div>
+                    <blockquote
+                      dir="auto"
+                      className="font-serif text-[21px] sm:text-[25px] leading-[1.45] text-[#F3F2EE] whitespace-pre-wrap break-words [overflow-wrap:anywhere]"
+                    >
+                      &ldquo;{revealed.text}&rdquo;
+                    </blockquote>
+                  </div>
+                )}
+
+                {/* Revealed Async Blind Reveal Dilemma */}
+                {revealed.ritual?.kind === "dilemma" && (
+                  <div className="flex flex-col gap-3.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[#34D399]">
+                        <EyeOff className="w-3.5 h-3.5" />
+                        <span>{t("ritualBlindReveal")}</span>
+                      </span>
+                      {readerDilemmaPick ? (
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-mono text-[11px] ${
+                            readerDilemmaPick === revealed.ritual.authorPick
+                              ? "bg-[#34D399]/10 border-[#34D399]/35 text-[#34D399]"
+                              : "bg-[#E6A960]/10 border-[#E6A960]/35 text-[#F4BE7C]"
+                          }`}
+                        >
+                          {readerDilemmaPick === revealed.ritual.authorPick
+                            ? t("ritualSameWavelength")
+                            : t("ritualDifferentWorlds")}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#34D399]/10 border border-[#34D399]/30 font-mono text-[11px] text-[#34D399]">
+                          <Lock className="w-3 h-3" />
+                          <span>{t("ritualPeerLocked")}</span>
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2.5">
+                      {(
+                        [
+                          ["A", revealed.ritual.optionA],
+                          ["B", revealed.ritual.optionB],
+                        ] as const
+                      ).map(([key, label]) => {
+                        const myChoice = readerDilemmaPick === key;
+                        const peerChoice =
+                          readerDilemmaPick !== null &&
+                          revealed.ritual?.kind === "dilemma" &&
+                          revealed.ritual.authorPick === key;
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            disabled={readerDilemmaPick !== null}
+                            onClick={() => setReaderDilemmaPick(key)}
+                            className={`text-start rounded-xl p-4 border transition-all flex flex-col gap-2 ${
+                              myChoice && peerChoice
+                                ? "bg-[#34D399]/14 border-[#34D399]/45 text-[#F3F2EE]"
+                                : myChoice
+                                  ? "bg-[#E6A960]/12 border-[#E6A960]/45 text-[#F3F2EE]"
+                                  : peerChoice
+                                    ? "bg-white/[0.06] border-white/[0.2] text-[#F3F2EE]"
+                                    : "bg-[#0D0E12] border-white/[0.09] hover:border-[#E6A960]/45 text-[#F3F2EE] cursor-pointer"
+                            }`}
+                          >
+                            <span dir="auto" className="text-[15px] font-medium">
+                              {label}
+                            </span>
+                            <div className="flex items-center gap-1.5 min-h-[18px]">
+                              {myChoice && (
+                                <span className="px-2 py-0.5 rounded-full bg-[#E6A960]/20 text-[#F4BE7C] font-mono text-[10px]">
+                                  {t("shareCardYou")}
+                                </span>
+                              )}
+                              {peerChoice && (
+                                <span className="px-2 py-0.5 rounded-full bg-[#34D399]/20 text-[#34D399] font-mono text-[10px]">
+                                  {t("shareCardStranger")}
+                                </span>
+                              )}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Revealed Pass-It-On 3-Word Story */}
+                {revealed.ritual?.kind === "story" && (
+                  <div className="flex flex-col gap-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#93C5FD]">
+                        {t("ritualThreeWordStory")}
+                      </span>
+                      <span className="font-mono text-[11px] text-[#8A8F9B] tabular-nums" dir="ltr">
+                        {revealed.ritual.segments.length}/{revealed.ritual.maxTurns}
+                      </span>
+                    </div>
+
+                    <p dir="auto" className="font-serif text-[22px] sm:text-[25px] leading-[1.48]">
+                      {revealed.ritual.segments.map((seg, idx) => (
+                        <span
+                          key={`${idx}-${seg}`}
+                          className={
+                            idx === 0
+                              ? "italic text-[#C5C8D0]"
+                              : idx % 2 === 1
+                                ? "text-[#F3F2EE]"
+                                : "text-[#F4BE7C]"
+                          }
+                        >
+                          {idx > 0 ? " " : ""}
+                          {seg}
+                        </span>
+                      ))}
+                    </p>
+
+                    {revealed.ritual.segments.length < revealed.ritual.maxTurns && (
+                      <form
+                        onSubmit={handleContinueRevealedStory}
+                        className="flex items-center gap-2 rounded-full bg-[#0D0E12] border border-white/[0.1] focus-within:border-[#E6A960]/55 ps-3.5 pe-2 py-1.5"
+                      >
+                        <input
+                          type="text"
+                          value={storyContinueDraft}
+                          onChange={(e) => setStoryContinueDraft(e.target.value.slice(0, 80))}
+                          placeholder={t("notesStoryPassPlaceholder")}
+                          aria-label={t("notesStoryPassPlaceholder")}
+                          dir="auto"
+                          className="flex-1 min-w-0 bg-transparent border-none outline-none text-[16px] text-[#F3F2EE] placeholder:text-[#666B77]"
+                        />
+                        <span
+                          dir="ltr"
+                          className={`font-mono text-[11px] tabular-nums shrink-0 ${
+                            continueValid
+                              ? "text-[#34D399]"
+                              : continueWords.length > 3
+                                ? "text-[#F87171]"
+                                : "text-[#666B77]"
+                          }`}
+                        >
+                          {continueWords.length}/3
+                        </span>
+                        <button
+                          type="submit"
+                          disabled={!continueValid || submitting}
+                          aria-label={t("notesStoryPassAria")}
+                          className="w-8 h-8 rounded-full bg-[#E6A960] hover:bg-[#F4BE7C] disabled:bg-[#1E212B] disabled:text-[#666B77] text-[#090A0D] flex items-center justify-center shrink-0 cursor-pointer disabled:cursor-default"
+                        >
+                          <ArrowUp className="w-3.5 h-3.5 stroke-[2.5]" />
+                        </button>
+                      </form>
+                    )}
+                  </div>
+                )}
+
+                {/* Revealed Nocturnal Sketch */}
+                {revealed.ritual?.kind === "sketch" && (
+                  <div className="flex flex-col gap-3">
+                    <span className="font-mono text-[11px] text-[#E6A960]">
+                      {revealed.ritual.prompt}
+                    </span>
+                    <SketchPreview strokes={revealed.ritual.strokes} />
+                  </div>
+                )}
               </div>
 
               <div className="flex flex-col gap-4">
@@ -373,11 +1268,31 @@ export function NotesView({
                     <Flame className="w-3.5 h-3.5 shrink-0" />
                     <span>{t("notesBurnedNotice")}</span>
                   </div>
-                  {revealedAtmo && (
-                    <span className="self-start px-2.5 py-0.5 rounded-full bg-[#E6A960]/[0.08] border border-[#E6A960]/25 font-mono text-[11px] text-[#E6A960]">
-                      {revealedAtmo}
-                    </span>
-                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {revealedAtmo && (
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#E6A960]/[0.08] border border-[#E6A960]/25 font-mono text-[11px] text-[#E6A960]">
+                        {revealedAtmo}
+                      </span>
+                    )}
+                    {revealed.ambient && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setAmbient((cur) =>
+                            cur === revealed.ambient ? "off" : revealed.ambient!,
+                          )
+                        }
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border font-mono text-[11px] cursor-pointer ${
+                          ambient === revealed.ambient
+                            ? "bg-[#34D399]/15 border-[#34D399]/40 text-[#34D399]"
+                            : "bg-white/[0.04] border-white/[0.1] text-[#C5C8D0] hover:border-[#34D399]/35"
+                        }`}
+                      >
+                        <AudioLines className="w-3 h-3" />
+                        <span>{sceneLabel(revealed.ambient)}</span>
+                      </button>
+                    )}
+                  </div>
                   {sealedNotice && (
                     <span className="font-mono text-[11px] text-[#8A8F9B]">
                       {t("notesSealedNotice")}

@@ -1,5 +1,7 @@
 export type QuestionTier = "spark" | "deeper" | "midnight";
 
+export type RitualPreset = "question" | "dilemma" | "story" | "canvas" | "ambient";
+
 export type AmbientScene = "off" | "rain" | "ember" | "space" | "cafe";
 
 export type CanvasInkColor = "#E6A960" | "#34D399" | "#F3F2EE" | "#93C5FD" | "#FDA4AF";

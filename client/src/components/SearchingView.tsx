@@ -1,8 +1,9 @@
-import { CheckCircle2, Circle, Loader2 } from "lucide-react";
+import { CheckCircle2, Circle, Loader2, Sparkles, X } from "lucide-react";
 import { useEffect } from "react";
 import { useI18n } from "../i18n";
 import type { TranslationKey } from "../i18n/en";
 import type { SessionPhase } from "../p2p/protocol";
+import type { RitualPreset } from "../rituals/types";
 import { TopBar } from "./TopBar";
 
 interface SearchingViewProps {
@@ -11,9 +12,11 @@ interface SearchingViewProps {
   poolReachable: boolean;
   soundEnabled: boolean;
   statusNote: TranslationKey | null;
+  pendingRitual: RitualPreset | null;
   modalOpen: boolean;
   onToggleSound: () => void;
   onOpenSecurity: () => void;
+  onClearPendingRitual: () => void;
   onCancel: () => void;
 }
 
@@ -49,12 +52,27 @@ export function SearchingView({
   poolReachable,
   soundEnabled,
   statusNote,
+  pendingRitual,
   modalOpen,
   onToggleSound,
   onOpenSecurity,
+  onClearPendingRitual,
   onCancel,
 }: SearchingViewProps) {
   const { meta, t } = useI18n();
+
+  const pendingRitualLabel =
+    pendingRitual === "question"
+      ? t("ritualQuestionDeck")
+      : pendingRitual === "dilemma"
+        ? t("ritualBlindReveal")
+        : pendingRitual === "story"
+          ? t("ritualThreeWordStory")
+          : pendingRitual === "canvas"
+            ? t("ritualSharedCanvas")
+            : pendingRitual === "ambient"
+              ? t("ritualAmbientRoom")
+              : null;
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -126,6 +144,21 @@ export function SearchingView({
             <StepRow label={t("searchingStep2")} state={step2} />
             <StepRow label={t("searchingStep3")} state={step3} />
           </div>
+
+          {pendingRitualLabel && (
+            <div className="mb-5 inline-flex items-center gap-2 ps-3.5 pe-2 py-1.5 rounded-full bg-[#E6A960]/[0.09] border border-[#E6A960]/30 font-mono text-[11px] text-[#F4BE7C]">
+              <Sparkles className="w-3.5 h-3.5 text-[#E6A960] shrink-0" />
+              <span>{t("searchingWithRitual", { ritual: pendingRitualLabel })}</span>
+              <button
+                type="button"
+                onClick={onClearPendingRitual}
+                aria-label={t("cancelButton")}
+                className="w-5 h-5 rounded-full hover:bg-white/[0.1] flex items-center justify-center text-[#E6A960]/80 hover:text-[#F3F2EE] cursor-pointer"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            </div>
+          )}
 
           {phase === "waiting" && (
             <p className="font-mono text-[11px] text-[#666B77] mb-5 max-w-sm">

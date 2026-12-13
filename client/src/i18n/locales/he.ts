@@ -277,6 +277,22 @@ const dict: Translations = {
   ritualChimeShort: "פעמון",
   ritualChimePulse: "הפעמון הדהד",
   ritualTapUnmute: "הקישו כדי להאזין",
+
+  // Homepage Ritual Launchers & Async Rituals
+  landingRitualsHeading: "או התחילו בטקס",
+  landingRitualsModeAria: "בחרו מצב P2P חי או תיבה עיוורת א-סינכרונית",
+  landingRitualsHint: "נפתח אוטומטית ברגע החיבור · 100% E2E P2P",
+  landingRitualsAsyncHint: "חתמו ב-RAM כדי שזר יפתח מאוחר יותר · נשרף בקריאה",
+  landingRitualDescQuestion: "קלפי שיחה מדורגים מקליל ועד חצות",
+  landingRitualDescDilemma: "נעלו בחירות בסתר וחשפו בו־זמנית",
+  landingRitualDescStory: "כתבו יחד סיפור סוריאליסטי שלוש מילים בכל פעם",
+  landingRitualDescCanvas: "ציירו קבוצות כוכבים זוהרות יחד בחשכה",
+  landingRitualDescAmbient: "גשם חצות ונופי צליל ליליים",
+  searchingWithRitual: "מתחילים עם {ritual}",
+  notesTabNote: "פתק",
+  notesDilemmaComposerHint: "בחרו א׳ או ב׳ בסתר — ייחשף כשזר יענה.",
+  notesStoryPassPlaceholder: "הוסיפו 3 מילים והעבירו הלאה…",
+  notesStoryPassAria: "הוסיפו 3 מילים והעבירו את הסיפור לזר הבא",
 };
 
 export default dict;

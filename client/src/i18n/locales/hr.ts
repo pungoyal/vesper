@@ -281,6 +281,22 @@ const dict: Translations = {
   ritualChimeShort: "Zvono",
   ritualChimePulse: "Zvono je odjeknulo",
   ritualTapUnmute: "Dodirni za slušanje",
+
+  // Homepage Ritual Launchers & Async Rituals
+  landingRitualsHeading: "Ili započni ritualom",
+  landingRitualsModeAria: "Odaberi P2P uživo ili asinkroni tajni pretinac",
+  landingRitualsHint: "Automatski se pokreće čim se povežete · 100% E2E P2P",
+  landingRitualsAsyncHint: "Zapečati u RAM-u da stranac otvori kasnije · Spali nakon čitanja",
+  landingRitualDescQuestion: "Stupnjevane karte za razgovor od laganih do ponoćnih",
+  landingRitualDescDilemma: "Tajno zaključajte izbore i otkrijte ih istovremeno",
+  landingRitualDescStory: "Zajedno napišite nadrealnu priču po tri riječi",
+  landingRitualDescCanvas: "Crtajte zajedno sjajna zviježđa u mraku",
+  landingRitualDescAmbient: "Ponoćna kiša i noćni zvučni krajolici",
+  searchingWithRitual: "Početak uz {ritual}",
+  notesTabNote: "Poruka",
+  notesDilemmaComposerHint: "Tajno odaberi A ili B — otkriva se kad stranac odgovori.",
+  notesStoryPassPlaceholder: "Dodaj 3 riječi i proslijedi dalje…",
+  notesStoryPassAria: "Dodaj 3 riječi i proslijedi priču sljedećem strancu",
 };
 
 export default dict;

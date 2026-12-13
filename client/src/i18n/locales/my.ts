@@ -280,6 +280,22 @@ const dict: Translations = {
   ritualChimeShort: "ခေါင်းလောင်းသံ",
   ritualChimePulse: "ခေါင်းလောင်းသံ ပဲ့တင်ထပ်သွားသည်",
   ritualTapUnmute: "နားထောင်ရန် နှိပ်ပါ",
+
+  // Homepage Ritual Launchers & Async Rituals
+  landingRitualsHeading: "သို့မဟုတ် ဓလေ့တစ်ခုဖြင့် စတင်ပါ",
+  landingRitualsModeAria: "တိုက်ရိုက် P2P သို့မဟုတ် အချိန်မရွေး လျှို့ဝှက်စာတိုက် မုဒ် ရွေးချယ်ရန်",
+  landingRitualsHint: "ချိတ်ဆက်မိသည်နှင့် အလိုအလျောက် စတင်မည် · 100% E2E P2P",
+  landingRitualsAsyncHint: "သူစိမ်းဖွင့်ဖတ်ရန် RAM ထဲတွင် ချိပ်ပိတ်ပါ · ဖတ်ပြီးလျှင် ဖျက်",
+  landingRitualDescQuestion: "ပေါ့ပါးမှုမှ သန်းခေါင်ယံအထိ အဆင့်ဆင့် မေးခွန်းကတ်များ",
+  landingRitualDescDilemma: "ရွေးချယ်မှုများကို လျှို့ဝှက်သော့ခတ်ပြီး တစ်ပြိုင်နက် ဖွင့်ဟပါ",
+  landingRitualDescStory: "တစ်ကြိမ်လျှင် စကားလုံးသုံးလုံးဖြင့် စိတ်ကူးယဉ်ပုံပြင် အတူရေးပါ",
+  landingRitualDescCanvas: "အမှောင်ထဲတွင် တောက်ပသော ကြယ်စုများကို အတူဆွဲပါ",
+  landingRitualDescAmbient: "သန်းခေါင်မိုးနှင့် ညဘက်အသံရှုခင်းများ",
+  searchingWithRitual: "{ritual} ဖြင့် စတင်နေသည်",
+  notesTabNote: "မှတ်စု",
+  notesDilemmaComposerHint: "A သို့မဟုတ် B ကို လျှို့ဝှက်ရွေးချယ်ပါ — သူစိမ်းဖြေဆိုမှ ဖွင့်ပြမည်။",
+  notesStoryPassPlaceholder: "စကားလုံး ၃ လုံး ထည့်ပြီး လက်ဆင့်ကမ်းပါ…",
+  notesStoryPassAria: "စကားလုံး ၃ လုံး ထည့်ပြီး နောက်သူစိမ်းထံ ပုံပြင်လက်ဆင့်ကမ်းရန်",
 };
 
 export default dict;

@@ -25,7 +25,13 @@ import { formatAtmosphere, type StrangerAtmosphere } from "../p2p/atmosphere";
 import type { ConnectionTelemetry, SessionPhase, TimelineItem } from "../p2p/protocol";
 import type { ChimePulse, RemoteCursorState } from "../p2p/useVesperSession";
 import { DILEMMA_DECK, pickNextItem, QUESTION_DECK, STORY_SEEDS } from "../rituals/decks";
-import type { AmbientScene, CanvasStroke, QuestionTier, RitualEvent } from "../rituals/types";
+import type {
+  AmbientScene,
+  CanvasStroke,
+  QuestionTier,
+  RitualEvent,
+  RitualPreset,
+} from "../rituals/types";
 import { CryptoInspector } from "./CryptoInspector";
 import { ArtworkCard, BlindRevealCard, QuestionCard, StoryCard } from "./RitualCards";
 import { RitualsTray } from "./RitualsTray";
@@ -47,6 +53,8 @@ interface ChatViewProps {
   peerCanvasActive: boolean;
   ambientScene: AmbientScene;
   lastChime: ChimePulse | null;
+  pendingRitual: RitualPreset | null;
+  onConsumePendingRitual: () => void;
   onToggleSound: () => void;
   onToggleVerified: () => void;
   onSendMessage: (text: string) => Promise<void>;
@@ -88,6 +96,8 @@ export function ChatView({
   peerCanvasActive,
   ambientScene,
   lastChime,
+  pendingRitual,
+  onConsumePendingRitual,
   onToggleSound,
   onToggleVerified,
   onSendMessage,
@@ -303,6 +313,36 @@ export function ChatView({
     setCanvasOpen(true);
     void onSendRitual({ op: "canvas_open", promptIdx: canvasPromptIdx });
   }, [canvasPromptIdx, onSendRitual]);
+
+  // Auto-launch any ritual chosen on the homepage the moment the encrypted P2P channel connects
+  const launchedPendingRef = useRef<boolean>(false);
+  useEffect(() => {
+    if (!isConnected || !pendingRitual || launchedPendingRef.current) return;
+    launchedPendingRef.current = true;
+    const preset = pendingRitual;
+    onConsumePendingRitual();
+
+    if (preset === "question") {
+      handleDealQuestion("spark");
+    } else if (preset === "dilemma") {
+      handleDealDilemma();
+    } else if (preset === "story") {
+      handleStartStory();
+    } else if (preset === "canvas") {
+      handleOpenCanvas();
+    } else if (preset === "ambient") {
+      void onSendRitual({ op: "ambient", scene: "rain" });
+    }
+  }, [
+    handleDealDilemma,
+    handleDealQuestion,
+    handleOpenCanvas,
+    handleStartStory,
+    isConnected,
+    onConsumePendingRitual,
+    onSendRitual,
+    pendingRitual,
+  ]);
 
   // Global keyboard ergonomics (Esc ×2 for Next, Enter on disconnect, type-anywhere focus)
   useEffect(() => {

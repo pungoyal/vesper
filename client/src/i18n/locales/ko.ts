@@ -280,6 +280,22 @@ const dict: Translations = {
   ritualChimeShort: "차임",
   ritualChimePulse: "차임이 울렸습니다",
   ritualTapUnmute: "탭하여 듣기",
+
+  // Homepage Ritual Launchers & Async Rituals
+  landingRitualsHeading: "또는 리추얼로 시작해 보세요",
+  landingRitualsModeAria: "실시간 P2P 또는 비동기 데드드롭 모드 선택",
+  landingRitualsHint: "연결되는 순간 자동 실행 · 100% E2E P2P",
+  landingRitualsAsyncHint: "낯선 이가 나중에 열어보도록 RAM에 봉인 · 열람 즉시 소각",
+  landingRitualDescQuestion: "가벼운 불씨부터 자정의 깊이까지 단계별 질문 카드",
+  landingRitualDescDilemma: "선택을 비밀리에 잠그고 동시에 공개하기",
+  landingRitualDescStory: "한 번에 세 단어씩 이어 쓰는 초현실적인 이야기",
+  landingRitualDescCanvas: "어둠 속에서 빛나는 별자리를 함께 그려보세요",
+  landingRitualDescAmbient: "자정의 빗소리와 밤의 사운드스케이프",
+  searchingWithRitual: "{ritual}로 시작하는 중",
+  notesTabNote: "쪽지",
+  notesDilemmaComposerHint: "A 또는 B를 비밀리에 고르세요 — 낯선 이가 답하면 함께 공개됩니다.",
+  notesStoryPassPlaceholder: "세 단어를 보태어 넘기기…",
+  notesStoryPassAria: "세 단어를 보태고 다음 낯선 이에게 이야기 넘기기",
 };
 
 export default dict;

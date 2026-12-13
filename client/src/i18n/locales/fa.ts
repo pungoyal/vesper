@@ -282,6 +282,22 @@ const dict: Translations = {
   ritualChimeShort: "طنین",
   ritualChimePulse: "نوا طنین انداخت",
   ritualTapUnmute: "برای شنیدن ضربه بزنید",
+
+  // Homepage Ritual Launchers & Async Rituals
+  landingRitualsHeading: "یا با یک آیین آغاز کنید",
+  landingRitualsModeAria: "انتخاب حالت زنده P2P یا صندوق ناشناس ناهمگام",
+  landingRitualsHint: "به محض اتصال خودکار آغاز می‌شود · ۱۰۰٪ E2E P2P",
+  landingRitualsAsyncHint: "در RAM مهروموم می‌شود تا غریبه‌ای بعداً بگشاید · سوختن پس از خواندن",
+  landingRitualDescQuestion: "کارت‌های یخ‌شکن مرحله‌ای، از سبک تا نیمه‌شب",
+  landingRitualDescDilemma: "انتخاب‌ها را پنهانی قفل کنید و هم‌زمان آشکار سازید",
+  landingRitualDescStory: "داستانی سوررئال را سه کلمه به سه کلمه با هم بنویسید",
+  landingRitualDescCanvas: "در تاریکی با هم صورت‌های فلکی درخشان بکشید",
+  landingRitualDescAmbient: "باران نیمه‌شب و صداهای آرام‌بخش شبانه",
+  searchingWithRitual: "آغاز با {ritual}",
+  notesTabNote: "یادداشت",
+  notesDilemmaComposerHint: "پنهانی A یا B را برگزینید — با پاسخ غریبه آشکار می‌شود.",
+  notesStoryPassPlaceholder: "۳ کلمه بیفزایید و بسپارید به بعدی…",
+  notesStoryPassAria: "افزودن ۳ کلمه و سپردن داستان به غریبه بعدی",
 };
 
 export default dict;

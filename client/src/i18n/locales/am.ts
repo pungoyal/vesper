@@ -277,6 +277,22 @@ const dict: Translations = {
   ritualChimeShort: "ደወል",
   ritualChimePulse: "ደወሉ አስተጋባ",
   ritualTapUnmute: "ለማዳመጥ ንካ",
+
+  // Homepage Ritual Launchers & Async Rituals
+  landingRitualsHeading: "ወይም በሥርዓት ጀምር",
+  landingRitualsModeAria: "ቀጥታ P2P ወይም ምስጢር ሳጥን ሁነታን ምረጥ",
+  landingRitualsHint: "እንደተገናኘህ በራስ-ሰር ይከፈታል · 100% E2E P2P",
+  landingRitualsAsyncHint: "እንግዳ በኋላ እንዲከፍተው በRAM አሽግ · ሲነበብ ይቃጠላል",
+  landingRitualDescQuestion: "ከቀላል እስከ እኩለ ሌሊት የተደረጁ የመግቢያ ካርዶች",
+  landingRitualDescDilemma: "ምርጫዎችን በሚስጥር ቆልፉና በአንድ ጊዜ ግለጡ",
+  landingRitualDescStory: "በአንድ ጊዜ ሦስት ቃላት እየጨመራችሁ ምናባዊ ታሪክ አብራችሁ ጻፉ",
+  landingRitualDescCanvas: "በጨለማ ውስጥ የሚያበሩ ሕብረ ከዋክብትን አብራችሁ ሳሉ",
+  landingRitualDescAmbient: "የእኩለ ሌሊት ዝናብ እና የምሽት ድምፆች",
+  searchingWithRitual: "በ{ritual} በመጀመር ላይ",
+  notesTabNote: "ማስታወሻ",
+  notesDilemmaComposerHint: "ሀ ወይም ለን በሚስጥር ምረጥ — እንግዳ ሲመልስ ይገለጣል።",
+  notesStoryPassPlaceholder: "3 ቃላት ጨምርና አሳልፍ…",
+  notesStoryPassAria: "3 ቃላት ጨምርና ታሪኩን ለቀጣዩ እንግዳ አሳልፍ",
 };
 
 export default dict;

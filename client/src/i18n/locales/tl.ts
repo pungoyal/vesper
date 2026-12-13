@@ -283,6 +283,23 @@ const dict: Translations = {
   ritualChimeShort: "Tunog",
   ritualChimePulse: "Umalingawngaw ang tunog",
   ritualTapUnmute: "I-tap upang makinig",
+
+  // Homepage Ritual Launchers & Async Rituals
+  landingRitualsHeading: "O magsimula sa isang ritwal",
+  landingRitualsModeAria: "Pumili ng live P2P o async dead-drop mode",
+  landingRitualsHint: "Kusang magbubukas pagkakonekta · 100% E2E P2P",
+  landingRitualsAsyncHint: "Iselyo sa RAM para buksan ng estranghero · Sunog pagkabasa",
+  landingRitualDescQuestion: "Mga barahang tanong mula magaan hanggang hatinggabi",
+  landingRitualDescDilemma: "Lihim na ikandado ang pasya at sabay na ibunyag",
+  landingRitualDescStory: "Sabay na sumulat ng kakaibang kuwento nang tig-tatlong salita",
+  landingRitualDescCanvas: "Gumuhit ng kumikislap na mga konstelasyon sa dilim",
+  landingRitualDescAmbient: "Ulan sa Hatinggabi at mga panggabing tunog",
+  searchingWithRitual: "Nagsisimula sa {ritual}",
+  notesTabNote: "Sulat",
+  notesDilemmaComposerHint:
+    "Piliin nang lihim ang A o B — mabubunyag kapag sumagot ang estranghero.",
+  notesStoryPassPlaceholder: "Magdagdag ng 3 salita at ipasa…",
+  notesStoryPassAria: "Magdagdag ng 3 salita at ipasa ang kuwento sa susunod na estranghero",
 };
 
 export default dict;

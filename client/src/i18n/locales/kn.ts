@@ -278,6 +278,22 @@ const dict: Translations = {
   ritualChimeShort: "ನಾದ",
   ritualChimePulse: "ನಾದ ಪ್ರತಿಧ್ವನಿಸಿತು",
   ritualTapUnmute: "ಕೇಳಲು ಟ್ಯಾಪ್ ಮಾಡಿ",
+
+  // Homepage Ritual Launchers & Async Rituals
+  landingRitualsHeading: "ಅಥವಾ ಒಂದು ಆಚರಣೆಯೊಂದಿಗೆ ಪ್ರಾರಂಭಿಸಿ",
+  landingRitualsModeAria: "ನೇರ P2P ಅಥವಾ ಅಸಿಂಕ್ ಡೆಡ್-ಡ್ರಾಪ್ ಮೋಡ್ ಆಯ್ಕೆಮಾಡಿ",
+  landingRitualsHint: "ಸಂಪರ್ಕಿತವಾದ ಕ್ಷಣವೇ ತಾನಾಗಿಯೇ ತೆರೆಯುತ್ತದೆ · 100% E2E P2P",
+  landingRitualsAsyncHint: "ಅಪರಿಚಿತರು ನಂತರ ತೆರೆಯಲು RAM ನಲ್ಲಿ ಮುದ್ರೆ · ಓದಿದ ತಕ್ಷಣ ನಾಶ",
+  landingRitualDescQuestion: "ಹಗುರದಿಂದ ನಡುರಾತ್ರಿಯವರೆಗೆ ಕ್ರಮಬದ್ಧ ಪ್ರಶ್ನೆ ಕಾರ್ಡ್‌ಗಳು",
+  landingRitualDescDilemma: "ಆಯ್ಕೆಗಳನ್ನು ರಹಸ್ಯವಾಗಿ ಲಾಕ್ ಮಾಡಿ ಏಕಕಾಲದಲ್ಲಿ ಬಹಿರಂಗಪಡಿಸಿ",
+  landingRitualDescStory: "ಒಮ್ಮೆಗೆ ಮೂರು ಪದಗಳಂತೆ ಅತಿವಾಸ್ತವ ಕಥೆಯನ್ನು ಜೊತೆಯಾಗಿ ಬರೆಯಿರಿ",
+  landingRitualDescCanvas: "ಕತ್ತಲಲ್ಲಿ ಜೊತೆಯಾಗಿ ಹೊಳೆಯುವ ನಕ್ಷತ್ರಪುಂಜಗಳನ್ನು ಬಿಡಿಸಿ",
+  landingRitualDescAmbient: "ನಡುರಾತ್ರಿ ಮಳೆ ಮತ್ತು ರಾತ್ರಿಯ ಧ್ವನಿ ಪರಿಸರಗಳು",
+  searchingWithRitual: "{ritual} ಜೊತೆ ಪ್ರಾರಂಭಿಸಲಾಗುತ್ತಿದೆ",
+  notesTabNote: "ಟಿಪ್ಪಣಿ",
+  notesDilemmaComposerHint: "A ಅಥವಾ B ಅನ್ನು ರಹಸ್ಯವಾಗಿ ಆರಿಸಿ — ಅಪರಿಚಿತರು ಉತ್ತರಿಸಿದಾಗ ಬಹಿರಂಗವಾಗುತ್ತದೆ.",
+  notesStoryPassPlaceholder: "3 ಪದಗಳನ್ನು ಸೇರಿಸಿ ಮುಂದಕ್ಕೆ ಕಳುಹಿಸಿ…",
+  notesStoryPassAria: "3 ಪದಗಳನ್ನು ಸೇರಿಸಿ ಕಥೆಯನ್ನು ಮುಂದಿನ ಅಪರಿಚಿತರಿಗೆ ಕಳುಹಿಸಿ",
 };
 
 export default dict;

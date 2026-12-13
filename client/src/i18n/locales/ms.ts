@@ -283,6 +283,23 @@ const dict: Translations = {
   ritualChimeShort: "Loceng",
   ritualChimePulse: "Gema loceng berbunyi",
   ritualTapUnmute: "Ketik untuk mendengar",
+
+  // Homepage Ritual Launchers & Async Rituals
+  landingRitualsHeading: "Atau mulakan dengan ritual",
+  landingRitualsModeAria: "Pilih mod P2P langsung atau peti rahsia tak segerak",
+  landingRitualsHint: "Dilancarkan automatik sebaik bersambung · 100% E2E P2P",
+  landingRitualsAsyncHint: "Meterai dalam RAM untuk dibuka orang asing · Bakar bila dibaca",
+  landingRitualDescQuestion: "Kad pencair suasana berperingkat dari ringan hingga tengah malam",
+  landingRitualDescDilemma: "Kunci pilihan secara rahsia dan dedahkan serentak",
+  landingRitualDescStory: "Karang cerita surealis bersama tiga patah kata setiap giliran",
+  landingRitualDescCanvas: "Lukis buruj bercahaya bersama dalam gelap",
+  landingRitualDescAmbient: "Hujan Tengah Malam dan lanskap bunyi malam",
+  searchingWithRitual: "Bermula dengan {ritual}",
+  notesTabNote: "Nota",
+  notesDilemmaComposerHint:
+    "Pilih A atau B secara rahsia — didedahkan apabila orang asing menjawab.",
+  notesStoryPassPlaceholder: "Tambah 3 kata dan serahkan…",
+  notesStoryPassAria: "Tambah 3 kata dan teruskan cerita kepada orang asing seterusnya",
 };
 
 export default dict;

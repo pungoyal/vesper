@@ -282,6 +282,22 @@ const dict: Translations = {
   ritualChimeShort: "Klang",
   ritualChimePulse: "Klangen gav genlyd",
   ritualTapUnmute: "Tryk for at lytte",
+
+  // Homepage Ritual Launchers & Async Rituals
+  landingRitualsHeading: "Eller begynd med et ritual",
+  landingRitualsModeAria: "Vælg live P2P eller asynkron død postkasse",
+  landingRitualsHint: "Starter automatisk, så snart I forbindes · 100% E2E P2P",
+  landingRitualsAsyncHint: "Forsegles i RAM til en fremmed senere · Brænd ved læsning",
+  landingRitualDescQuestion: "Graduerede samtalekort fra lette til midnat",
+  landingRitualDescDilemma: "Lås jeres valg i hemmelighed og afslør samtidig",
+  landingRitualDescStory: "Skriv en surrealistisk historie sammen, tre ord ad gangen",
+  landingRitualDescCanvas: "Tegn lysende stjernebilleder sammen i mørket",
+  landingRitualDescAmbient: "Midnatsregn og natlige lydlandskaber",
+  searchingWithRitual: "Starter med {ritual}",
+  notesTabNote: "Note",
+  notesDilemmaComposerHint: "Vælg A eller B i hemmelighed — afsløres, når en fremmed svarer.",
+  notesStoryPassPlaceholder: "Tilføj 3 ord og send den videre…",
+  notesStoryPassAria: "Tilføj 3 ord og send historien videre til næste fremmede",
 };
 
 export default dict;

@@ -284,6 +284,22 @@ const dict: Translations = {
   ritualChimeShort: "Chuông",
   ritualChimePulse: "Tiếng chuông ngân vang",
   ritualTapUnmute: "Chạm để lắng nghe",
+
+  // Homepage Ritual Launchers & Async Rituals
+  landingRitualsHeading: "Hoặc bắt đầu bằng một nghi thức",
+  landingRitualsModeAria: "Chọn chế độ P2P trực tiếp hoặc hộp thư mật bất đồng bộ",
+  landingRitualsHint: "Tự động mở ngay khi vừa kết nối · 100% E2E P2P",
+  landingRitualsAsyncHint: "Niêm phong trong RAM để người lạ mở sau · Đốt ngay khi đọc",
+  landingRitualDescQuestion: "Những lá bài gợi chuyện từ nhẹ nhàng đến sâu lắng nửa đêm",
+  landingRitualDescDilemma: "Khóa kín lựa chọn và hé mở cùng một lúc",
+  landingRitualDescStory: "Cùng viết một câu chuyện siêu thực, mỗi lượt ba từ",
+  landingRitualDescCanvas: "Cùng nhau vẽ những chòm sao phát sáng trong màn đêm",
+  landingRitualDescAmbient: "Mưa Nửa Đêm và không gian âm thanh về đêm",
+  searchingWithRitual: "Bắt đầu với {ritual}",
+  notesTabNote: "Mẩu giấy",
+  notesDilemmaComposerHint: "Chọn kín A hoặc B — sẽ hé mở khi một người lạ trả lời.",
+  notesStoryPassPlaceholder: "Thêm 3 từ rồi truyền tiếp…",
+  notesStoryPassAria: "Thêm 3 từ và truyền câu chuyện cho người lạ tiếp theo",
 };
 
 export default dict;

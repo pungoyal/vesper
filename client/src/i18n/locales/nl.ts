@@ -282,6 +282,22 @@ const dict: Translations = {
   ritualChimeShort: "Klank",
   ritualChimePulse: "Klank weergalmde",
   ritualTapUnmute: "Tik om te luisteren",
+
+  // Homepage Ritual Launchers & Async Rituals
+  landingRitualsHeading: "Of begin met een ritueel",
+  landingRitualsModeAria: "Kies live P2P- of asynchrone dead-drop-modus",
+  landingRitualsHint: "Start direct zodra je verbindt · 100% E2E P2P",
+  landingRitualsAsyncHint: "Verzegeld in RAM voor een vreemde later · Vernietigd na lezen",
+  landingRitualDescQuestion: "Opbouwende ijsbrekerkaarten van licht tot middernacht",
+  landingRitualDescDilemma: "Zet keuzes in het geheim vast en onthul tegelijk",
+  landingRitualDescStory: "Schrijf samen een surrealistisch verhaal, drie woorden per keer",
+  landingRitualDescCanvas: "Teken samen gloeiende sterrenbeelden in het donker",
+  landingRitualDescAmbient: "Middernachtregen en nachtelijke klanklandschappen",
+  searchingWithRitual: "Starten met {ritual}",
+  notesTabNote: "Notitie",
+  notesDilemmaComposerHint: "Kies A of B in het geheim — onthuld zodra een vreemde antwoordt.",
+  notesStoryPassPlaceholder: "Voeg 3 woorden toe en geef door…",
+  notesStoryPassAria: "Voeg 3 woorden toe en geef het verhaal door aan de volgende vreemde",
 };
 
 export default dict;

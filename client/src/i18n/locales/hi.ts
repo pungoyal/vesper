@@ -278,6 +278,22 @@ const dict: Translations = {
   ritualChimeShort: "घंटी",
   ritualChimePulse: "घंटी गूँज उठी",
   ritualTapUnmute: "सुनने के लिए टैप करें",
+
+  // Homepage Ritual Launchers & Async Rituals
+  landingRitualsHeading: "या किसी अनुष्ठान से शुरुआत करें",
+  landingRitualsModeAria: "लाइव P2P या एसिंक डेड-ड्रॉप मोड चुनें",
+  landingRitualsHint: "जुड़ते ही स्वतः शुरू · 100% E2E P2P",
+  landingRitualsAsyncHint: "बाद में किसी अजनबी के खोलने हेतु RAM में मुहरबंद · पढ़ते ही भस्म",
+  landingRitualDescQuestion: "हल्की शुरुआत से अर्धरात्रि तक के स्तरीय प्रश्न कार्ड",
+  landingRitualDescDilemma: "गुप्त रूप से चुनें और एक साथ खुलासा करें",
+  landingRitualDescStory: "एक बार में तीन शब्दों से मिलकर अनूठी कहानी लिखें",
+  landingRitualDescCanvas: "अंधेरे में मिलकर चमकते नक्षत्र बनाएँ",
+  landingRitualDescAmbient: "आधी रात की बारिश और रात्रि ध्वनियाँ",
+  searchingWithRitual: "{ritual} के साथ शुरुआत",
+  notesTabNote: "नोट",
+  notesDilemmaComposerHint: "गुप्त रूप से A या B चुनें — अजनबी के उत्तर देने पर खुलेगा।",
+  notesStoryPassPlaceholder: "3 शब्द जोड़ें और आगे बढ़ाएँ…",
+  notesStoryPassAria: "3 शब्द जोड़ें और कहानी अगले अजनबी को बढ़ाएँ",
 };
 
 export default dict;

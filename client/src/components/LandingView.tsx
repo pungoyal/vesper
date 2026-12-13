@@ -1,6 +1,16 @@
-import { Feather, ShieldCheck } from "lucide-react";
-import { useEffect } from "react";
+import {
+  AudioLines,
+  BookOpen,
+  EyeOff,
+  Feather,
+  Palette,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
+import { useEffect, useState } from "react";
 import { useI18n } from "../i18n";
+import type { TranslationKey } from "../i18n/en";
+import type { RitualPreset } from "../rituals/types";
 import { TopBar } from "./TopBar";
 
 interface LandingViewProps {
@@ -17,7 +27,61 @@ interface LandingViewProps {
   onToggleRelayOnly: () => void;
   onOpenSecurity: () => void;
   onStartMatch: () => void;
+  onStartWithRitual: (preset: RitualPreset, mode: "live" | "async") => void;
   onOpenNotes: () => void;
+}
+
+const RITUAL_SHORTCUTS: ReadonlyArray<{
+  preset: RitualPreset;
+  labelKey: TranslationKey;
+  descKey: TranslationKey;
+  hoverClass: string;
+}> = [
+  {
+    preset: "question",
+    labelKey: "ritualQuestionDeck",
+    descKey: "landingRitualDescQuestion",
+    hoverClass: "hover:border-[#E6A960]/45 hover:text-[#F4BE7C]",
+  },
+  {
+    preset: "dilemma",
+    labelKey: "ritualBlindReveal",
+    descKey: "landingRitualDescDilemma",
+    hoverClass: "hover:border-[#34D399]/45 hover:text-[#34D399]",
+  },
+  {
+    preset: "story",
+    labelKey: "ritualThreeWordStory",
+    descKey: "landingRitualDescStory",
+    hoverClass: "hover:border-[#93C5FD]/45 hover:text-[#93C5FD]",
+  },
+  {
+    preset: "canvas",
+    labelKey: "ritualSharedCanvas",
+    descKey: "landingRitualDescCanvas",
+    hoverClass: "hover:border-[#FDA4AF]/45 hover:text-[#FDA4AF]",
+  },
+  {
+    preset: "ambient",
+    labelKey: "ritualAmbientRoom",
+    descKey: "landingRitualDescAmbient",
+    hoverClass: "hover:border-[#E6A960]/45 hover:text-[#F4BE7C]",
+  },
+];
+
+function RitualIcon({ preset }: { preset: RitualPreset }) {
+  switch (preset) {
+    case "question":
+      return <Sparkles className="w-3.5 h-3.5 text-[#E6A960] shrink-0" />;
+    case "dilemma":
+      return <EyeOff className="w-3.5 h-3.5 text-[#34D399] shrink-0" />;
+    case "story":
+      return <BookOpen className="w-3.5 h-3.5 text-[#93C5FD] shrink-0" />;
+    case "canvas":
+      return <Palette className="w-3.5 h-3.5 text-[#FDA4AF] shrink-0" />;
+    case "ambient":
+      return <AudioLines className="w-3.5 h-3.5 text-[#E6A960] shrink-0" />;
+  }
 }
 
 export function LandingView({
@@ -34,9 +98,15 @@ export function LandingView({
   onToggleRelayOnly,
   onOpenSecurity,
   onStartMatch,
+  onStartWithRitual,
   onOpenNotes,
 }: LandingViewProps) {
   const { t } = useI18n();
+  const [ritualMode, setRitualMode] = useState<"live" | "async">("live");
+  const [hoveredPreset, setHoveredPreset] = useState<RitualPreset | null>(null);
+  const activeShortcut = hoveredPreset
+    ? RITUAL_SHORTCUTS.find((item) => item.preset === hoveredPreset)
+    : null;
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -62,12 +132,12 @@ export function LandingView({
         onOpenSecurity={onOpenSecurity}
       />
 
-      <main className="relative flex-1 flex items-center justify-center px-6 py-14 vesper-hero-halo">
-        <div className="w-full max-w-[680px] mx-auto flex flex-col items-center text-center">
+      <main className="relative flex-1 flex items-center justify-center px-5 sm:px-6 py-10 sm:py-12 vesper-hero-halo">
+        <div className="w-full max-w-[760px] mx-auto flex flex-col items-center text-center">
           <button
             type="button"
             onClick={onOpenSecurity}
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#34D399]/[0.08] border border-[#34D399]/25 hover:border-[#34D399]/45 transition-colors duration-200 mb-8 cursor-pointer"
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#34D399]/[0.08] border border-[#34D399]/25 hover:border-[#34D399]/45 transition-colors duration-200 mb-7 cursor-pointer"
           >
             <ShieldCheck className="w-3.5 h-3.5 text-[#34D399] shrink-0" />
             <span className="font-mono text-[11px] tracking-[0.06em] text-[#34D399] uppercase">
@@ -75,12 +145,12 @@ export function LandingView({
             </span>
           </button>
 
-          <h1 className="font-serif text-[36px] sm:text-[54px] leading-[1.14] tracking-[-0.02em] font-normal text-[#F3F2EE] mb-5">
+          <h1 className="font-serif text-[36px] sm:text-[54px] leading-[1.14] tracking-[-0.02em] font-normal text-[#F3F2EE] mb-4">
             {t("landingTitleBefore")}
             <em className="italic font-normal text-[#E6A960]">{t("landingTitleAccent")}</em>
           </h1>
 
-          <p className="text-[15px] sm:text-[16px] leading-[1.6] text-[#8A8F9B] max-w-xl text-balance mb-10">
+          <p className="text-[15px] sm:text-[16px] leading-[1.6] text-[#8A8F9B] max-w-xl text-balance mb-8 sm:mb-9">
             {t("landingSubtitle")}
           </p>
 
@@ -122,6 +192,75 @@ export function LandingView({
               <span className="text-[12px] text-[#666B77]">{t("ctaLeaveSub")}</span>
             </div>
           </div>
+
+          {/* 1-Click Ritual Launchers (Live P2P or Async Dead-Drop Vault) */}
+          <section
+            aria-label={t("landingRitualsHeading")}
+            className="w-full max-w-[760px] flex flex-col items-center gap-3 mb-8"
+          >
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <span className="font-mono text-[10.5px] uppercase tracking-[0.11em] text-[#666B77] whitespace-nowrap">
+                {t("landingRitualsHeading")}
+              </span>
+
+              <fieldset
+                aria-label={t("landingRitualsModeAria")}
+                className="inline-flex items-center p-0.5 rounded-full bg-[#12141A] border border-white/[0.08]"
+              >
+                <button
+                  type="button"
+                  aria-pressed={ritualMode === "live"}
+                  onClick={() => setRitualMode("live")}
+                  className={`px-2.5 py-0.5 rounded-full font-mono text-[10.5px] transition-colors cursor-pointer ${
+                    ritualMode === "live"
+                      ? "bg-[#E6A960]/18 text-[#F4BE7C]"
+                      : "text-[#8A8F9B] hover:text-[#F3F2EE]"
+                  }`}
+                >
+                  {t("securityColChatShort")}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={ritualMode === "async"}
+                  onClick={() => setRitualMode("async")}
+                  className={`px-2.5 py-0.5 rounded-full font-mono text-[10.5px] transition-colors cursor-pointer ${
+                    ritualMode === "async"
+                      ? "bg-[#34D399]/16 text-[#34D399]"
+                      : "text-[#8A8F9B] hover:text-[#F3F2EE]"
+                  }`}
+                >
+                  {t("securityColNotesShort")}
+                </button>
+              </fieldset>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {RITUAL_SHORTCUTS.map(({ preset, labelKey, descKey, hoverClass }) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => onStartWithRitual(preset, ritualMode)}
+                  onMouseEnter={() => setHoveredPreset(preset)}
+                  onMouseLeave={() => setHoveredPreset((cur) => (cur === preset ? null : cur))}
+                  onFocus={() => setHoveredPreset(preset)}
+                  onBlur={() => setHoveredPreset((cur) => (cur === preset ? null : cur))}
+                  title={t(descKey)}
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#12141A]/80 border border-white/[0.08] text-[12.5px] text-[#C5C8D0] transition-all duration-150 active:scale-[0.97] cursor-pointer ${hoverClass}`}
+                >
+                  <RitualIcon preset={preset} />
+                  <span>{t(labelKey)}</span>
+                </button>
+              ))}
+            </div>
+
+            <p className="min-h-[18px] text-[12px] text-[#8A8F9B]/85 transition-opacity duration-150">
+              {activeShortcut
+                ? t(activeShortcut.descKey)
+                : ritualMode === "live"
+                  ? t("landingRitualsHint")
+                  : t("landingRitualsAsyncHint")}
+            </p>
+          </section>
 
           {/* Whisper-quiet inline privacy preferences (RAM only) */}
           <div className="flex flex-wrap items-center justify-center gap-2.5">

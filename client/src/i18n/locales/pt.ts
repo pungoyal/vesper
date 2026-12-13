@@ -285,6 +285,23 @@ const dict: Translations = {
   ritualChimeShort: "Sino",
   ritualChimePulse: "O sino ressoou",
   ritualTapUnmute: "Toque para ouvir",
+
+  // Homepage Ritual Launchers & Async Rituals
+  landingRitualsHeading: "Ou comece com um ritual",
+  landingRitualsModeAria: "Escolha modo P2P ao vivo ou ponto morto assíncrono",
+  landingRitualsHint: "Inicia assim que conectar · 100% E2E P2P",
+  landingRitualsAsyncHint: "Selado em RAM para um desconhecido abrir depois · Queima ao ler",
+  landingRitualDescQuestion: "Cartas progressivas para quebrar o gelo, do leve à meia-noite",
+  landingRitualDescDilemma: "Trave escolhas em segredo e revele ao mesmo tempo",
+  landingRitualDescStory: "Co-escreva uma história surreal três palavras por vez",
+  landingRitualDescCanvas: "Desenhe constelações luminosas juntos no escuro",
+  landingRitualDescAmbient: "Chuva da meia-noite e paisagens sonoras noturnas",
+  searchingWithRitual: "Começando com {ritual}",
+  notesTabNote: "Bilhete",
+  notesDilemmaComposerHint:
+    "Escolha A ou B em segredo — revelado quando um desconhecido responder.",
+  notesStoryPassPlaceholder: "Adicione 3 palavras e passe adiante…",
+  notesStoryPassAria: "Adicione 3 palavras e passe a história ao próximo desconhecido",
 };
 
 export default dict;

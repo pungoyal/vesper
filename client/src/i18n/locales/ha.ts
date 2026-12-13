@@ -281,6 +281,22 @@ const dict: Translations = {
   ritualChimeShort: "Ƙararrawa",
   ritualChimePulse: "Ƙararrawa ta amsa kuwwa",
   ritualTapUnmute: "Taɓa don ji",
+
+  // Homepage Ritual Launchers & Async Rituals
+  landingRitualsHeading: "Ko ka fara da wata al'ada",
+  landingRitualsModeAria: "Zaɓi yanayin P2P kai-tsaye ko ajiyar sirri",
+  landingRitualsHint: "Yana buɗewa kai-tsaye da zarar kun haɗu · 100% E2E P2P",
+  landingRitualsAsyncHint: "Rufe a cikin RAM don wani baƙo ya buɗe daga baya · Ƙone bayan karatu",
+  landingRitualDescQuestion: "Katunan tambayoyi masu mataki daga sauƙi zuwa tsakar dare",
+  landingRitualDescDilemma: "Kulle zaɓuɓɓuka a asirce & bayyana a lokaci guda",
+  landingRitualDescStory: "Rubuta labari mai ban mamaki tare, kalmomi uku a kowane juyi",
+  landingRitualDescCanvas: "Zana taurari masu haske tare a cikin duhu",
+  landingRitualDescAmbient: "Ruwan Tsakar Dare & sautukan dare masu nutsuwa",
+  searchingWithRitual: "Ana farawa da {ritual}",
+  notesTabNote: "Saƙo",
+  notesDilemmaComposerHint: "Zaɓi A ko B a asirce — zai bayyana idan baƙo ya amsa.",
+  notesStoryPassPlaceholder: "Ƙara kalmomi 3 & miƙa gaba…",
+  notesStoryPassAria: "Ƙara kalmomi 3 kuma miƙa labarin ga baƙo na gaba",
 };
 
 export default dict;

@@ -283,6 +283,22 @@ const dict: Translations = {
   ritualChimeShort: "Ήχος",
   ritualChimePulse: "Ο ήχος αντήχησε",
   ritualTapUnmute: "Πάτησε για ακρόαση",
+
+  // Homepage Ritual Launchers & Async Rituals
+  landingRitualsHeading: "Ή ξεκίνα με μια τελετουργία",
+  landingRitualsModeAria: "Επίλεξε ζωντανό P2P ή ασύγχρονη μυστική θυρίδα",
+  landingRitualsHint: "Ξεκινά αυτόματα μόλις συνδεθείς · 100% E2E P2P",
+  landingRitualsAsyncHint: "Σφράγισε στη RAM για έναν άγνωστο · Καίγεται στην ανάγνωση",
+  landingRitualDescQuestion: "Κάρτες γνωριμίας από ανάλαφρες έως μεταμεσονύχτιες",
+  landingRitualDescDilemma: "Κλειδώστε κρυφά τις επιλογές και αποκαλύψτε τις ταυτόχρονα",
+  landingRitualDescStory: "Γράψτε μαζί μια σουρεαλιστική ιστορία τρεις λέξεις τη φορά",
+  landingRitualDescCanvas: "Σχεδιάστε φωτεινούς αστερισμούς μαζί στο σκοτάδι",
+  landingRitualDescAmbient: "Βροχή τα μεσάνυχτα και νυχτερινά ηχοτοπία",
+  searchingWithRitual: "Έναρξη με {ritual}",
+  notesTabNote: "Σημείωμα",
+  notesDilemmaComposerHint: "Επίλεξε κρυφά Α ή Β — αποκαλύπτεται όταν απαντήσει ένας άγνωστος.",
+  notesStoryPassPlaceholder: "Πρόσθεσε 3 λέξεις και πέρασέ το…",
+  notesStoryPassAria: "Πρόσθεσε 3 λέξεις και στείλε την ιστορία στον επόμενο άγνωστο",
 };
 
 export default dict;

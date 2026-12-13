@@ -282,6 +282,23 @@ const dict: Translations = {
   ritualChimeShort: "Csengő",
   ritualChimePulse: "A csengő felcsendült",
   ritualTapUnmute: "Koppints a hallgatáshoz",
+
+  // Homepage Ritual Launchers & Async Rituals
+  landingRitualsHeading: "Vagy indíts egy rituáléval",
+  landingRitualsModeAria: "Válassz élő P2P vagy aszinkron postaláda módot",
+  landingRitualsHint: "Csatlakozáskor automatikusan elindul · 100% E2E P2P",
+  landingRitualsAsyncHint: "Zárd le a RAM-ban egy idegennek · Olvasáskor elég",
+  landingRitualDescQuestion: "Fokozatos kérdéskártyák a könnyedtől éjfélig",
+  landingRitualDescDilemma: "Rögzítsétek titokban a választást és fedjétek fel egyszerre",
+  landingRitualDescStory: "Írjatok közösen szürreális történetet háromszavanként",
+  landingRitualDescCanvas: "Rajzoljatok fénylő csillagképeket együtt a sötétben",
+  landingRitualDescAmbient: "Éjféli eső és éjszakai hangtájak",
+  searchingWithRitual: "Indítás ezzel: {ritual}",
+  notesTabNote: "Cetli",
+  notesDilemmaComposerHint:
+    "Válassz titokban A-t vagy B-t — akkor fedődik fel, ha egy idegen válaszol.",
+  notesStoryPassPlaceholder: "Adj hozzá 3 szót és add tovább…",
+  notesStoryPassAria: "Adj hozzá 3 szót és add tovább a történetet a következő idegennek",
 };
 
 export default dict;

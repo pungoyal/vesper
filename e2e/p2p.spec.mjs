@@ -194,15 +194,34 @@ async function main() {
     // Return both tabs to Landing; still ZERO WebSockets opened!
     await pageA.getByRole("button", { name: /Back/i }).click();
     await pageB.getByRole("button", { name: /Back/i }).click();
+
+    // Test 1-click Homepage Async Ritual launcher: Dead-Drop mode -> Blind Reveal -> secret pick -> instant reveal!
+    await pageA.getByRole("button", { name: "Dead-Drop", exact: true }).click();
+    await pageA.getByRole("button", { name: "Blind Reveal" }).click();
+    await pageA.getByRole("button", { name: "A", exact: true }).click();
+    await pageA.getByRole("button", { name: "Seal & Exchange" }).click();
+    await pageA.getByText(/Your note is sealed in RAM/).waitFor({ state: "visible" });
+    await pageA.getByRole("button", { name: /Back/i }).click();
+
+    await pageB.getByRole("button", { name: /Leave a Message/i }).click();
+    await pageB.getByRole("button", { name: /Read a stranger's note/i }).click();
+    await pageB.getByText("Stranger locked in").waitFor({ state: "visible" });
+    await pageB.getByText("Know the exact date you will die").click();
+    await pageB.getByText("Same wavelength").waitFor({ state: "visible" });
+    await assertResponsive(pageB, "mobile:async-blind-reveal", true);
+    await pageB.getByRole("button", { name: /Back/i }).click();
+
     assert.equal(
       landingWebSockets,
       0,
-      `Expected 0 WebSockets after Notes flow, saw ${landingWebSockets}`,
+      `Expected 0 WebSockets after Notes & Async Rituals flow, saw ${landingWebSockets}`,
     );
 
-    // Start matching on both tabs
-    await pageA.getByRole("button", { name: /Meet a Stranger/i }).click();
+    // Start matching on Tab A directly from Homepage with Live P2P Question Deck ritual queued!
+    await pageA.getByRole("button", { name: "Live P2P", exact: true }).click();
+    await pageA.getByRole("button", { name: "Question Deck" }).click();
     await pageA.getByText("Finding a stranger…").waitFor({ state: "visible" });
+    await pageA.getByText("Starting with Question Deck").waitFor({ state: "visible" });
     await pageB.getByRole("button", { name: /Meet a Stranger/i }).click();
 
     // Wait for real WebRTC DataChannel + ECDH P-256 + AES-256-GCM handshake on both tabs
@@ -212,6 +231,9 @@ async function main() {
       composerA.waitFor({ state: "visible", timeout: 15_000 }),
       composerB.waitFor({ state: "visible", timeout: 15_000 }),
     ]);
+    // Homepage-launched Question Deck auto-dealt Ritual · 01 to both peers on connect!
+    await pageA.getByText("Ritual · 01").waitFor({ state: "visible", timeout: 5000 });
+    await pageB.getByText("Ritual · 01").waitFor({ state: "visible", timeout: 5000 });
 
     // Verify identical 4-emoji + 8-hex SAS fingerprint on both peers
     const pillA =
@@ -256,12 +278,12 @@ async function main() {
     await assertResponsive(pageB, "mobile:chat", true);
 
     // --- Verify all 5 Encrypted P2P Stranger Rituals live across Desktop A <-> Mobile B ---
-    // 1) Question Deck
+    // 1) Question Deck (Ritual · 02 since Ritual · 01 auto-launched from homepage)
     await pageA.getByRole("button", { name: "Open stranger rituals & activities" }).click();
     await assertResponsive(pageA, "desktop:rituals-tray", false);
     await pageA.getByRole("button", { name: "Question Deck" }).click();
-    await pageA.getByText("Ritual · 01").waitFor({ state: "visible", timeout: 5000 });
-    await pageB.getByText("Ritual · 01").waitFor({ state: "visible", timeout: 5000 });
+    await pageA.getByText("Ritual · 02").waitFor({ state: "visible", timeout: 5000 });
+    await pageB.getByText("Ritual · 02").waitFor({ state: "visible", timeout: 5000 });
 
     // 2) Blind Reveal (secret lock-in + simultaneous reveal)
     await pageA.getByRole("button", { name: "Open stranger rituals & activities" }).click();
@@ -398,7 +420,7 @@ async function main() {
     await pageA.getByText("Handshake Success").waitFor({ state: "visible", timeout: 5000 });
     await pageA.getByText("100%").waitFor({ state: "visible" });
     await pageA.getByText("1 P2P handoffs / 1 matches").waitFor({ state: "visible" });
-    await pageA.getByText(/2 dropped · 2 read/).waitFor({ state: "visible" });
+    await pageA.getByText(/3 dropped · 3 read/).waitFor({ state: "visible" });
     await assertResponsive(pageA, "desktop:admin", false);
 
     // Verify /admin dashboard layout on mobile viewport too

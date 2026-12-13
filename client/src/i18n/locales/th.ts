@@ -278,6 +278,22 @@ const dict: Translations = {
   ritualChimeShort: "เสียงระฆัง",
   ritualChimePulse: "เสียงระฆังกังวานแล้ว",
   ritualTapUnmute: "แตะเพื่อฟัง",
+
+  // Homepage Ritual Launchers & Async Rituals
+  landingRitualsHeading: "หรือเริ่มต้นด้วยพิธีกรรม",
+  landingRitualsModeAria: "เลือกโหมด P2P สด หรือโน้ตลับแบบอะซิงโครนัส",
+  landingRitualsHint: "เริ่มอัตโนมัติทันทีที่เชื่อมต่อ · P2P E2E 100%",
+  landingRitualsAsyncHint: "ผนึกไว้ใน RAM ให้คนแปลกหน้าเปิดภายหลัง · เผาทันทีเมื่ออ่าน",
+  landingRitualDescQuestion: "การ์ดคำถามละลายพฤติกรรม ไล่ระดับจากเบาๆ จนถึงเที่ยงคืน",
+  landingRitualDescDilemma: "ล็อกตัวเลือกเป็นความลับแล้วเปิดเผยพร้อมกัน",
+  landingRitualDescStory: "ร่วมแต่งเรื่องเล่าเหนือจริงทีละสามคำ",
+  landingRitualDescCanvas: "วาดกลุ่มดาวเรืองแสงร่วมกันในความมืด",
+  landingRitualDescAmbient: "ฝนยามเที่ยงคืนและซาวด์สเคปยามค่ำคืน",
+  searchingWithRitual: "กำลังเริ่มด้วย {ritual}",
+  notesTabNote: "โน้ต",
+  notesDilemmaComposerHint: "เลือก A หรือ B เป็นความลับ — จะเปิดเผยเมื่อคนแปลกหน้ามาตอบ",
+  notesStoryPassPlaceholder: "เติม 3 คำแล้วส่งต่อ…",
+  notesStoryPassAria: "เติม 3 คำและส่งต่อเรื่องเล่าให้คนแปลกหน้าคนถัดไป",
 };
 
 export default dict;

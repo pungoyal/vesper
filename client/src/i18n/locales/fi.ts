@@ -284,6 +284,22 @@ const dict: Translations = {
   ritualChimeShort: "Kello",
   ritualChimePulse: "Kello soi",
   ritualTapUnmute: "Napauta kuunnellaksesi",
+
+  // Homepage Ritual Launchers & Async Rituals
+  landingRitualsHeading: "Tai aloita rituaalilla",
+  landingRitualsModeAria: "Valitse suora P2P tai ajastamaton kuollut postilaatikko",
+  landingRitualsHint: "Käynnistyy heti yhdistyessä · 100 % E2E P2P",
+  landingRitualsAsyncHint: "Sinetöi RAM-muistiin tuntemattomalle · Palaa luettaessa",
+  landingRitualDescQuestion: "Asteittain syvenevät kysymyskortit kipinästä keskiyöhön",
+  landingRitualDescDilemma: "Lukitse valinnat salaa ja paljasta samanaikaisesti",
+  landingRitualDescStory: "Kirjoita surrealistinen tarina yhdessä, kolme sanaa kerrallaan",
+  landingRitualDescCanvas: "Piirrä hehkuvia tähtikuvioita yhdessä pimeässä",
+  landingRitualDescAmbient: "Keskiyön sade ja öiset äänimaisemat",
+  searchingWithRitual: "Aloitetaan rituaalilla {ritual}",
+  notesTabNote: "Viesti",
+  notesDilemmaComposerHint: "Valitse A tai B salaa — paljastuu, kun tuntematon vastaa.",
+  notesStoryPassPlaceholder: "Lisää 3 sanaa ja laita kiertämään…",
+  notesStoryPassAria: "Lisää 3 sanaa ja lähetä tarina seuraavalle tuntemattomalle",
 };
 
 export default dict;

@@ -282,6 +282,22 @@ const dict: Translations = {
   ritualChimeShort: "Tını",
   ritualChimePulse: "Tını yankılandı",
   ritualTapUnmute: "Dinlemek için dokun",
+
+  // Homepage Ritual Launchers & Async Rituals
+  landingRitualsHeading: "Ya da bir ritüelle başla",
+  landingRitualsModeAria: "Canlı P2P veya eşzamansız gizli-bırakma modunu seç",
+  landingRitualsHint: "Bağlandığın anda kendiliğinden başlar · %100 E2E P2P",
+  landingRitualsAsyncHint: "Bir yabancının sonra açması için RAM'de mühürle · Okununca yanar",
+  landingRitualDescQuestion: "Hafiften gece yarısına kademeli buz kırıcı kartlar",
+  landingRitualDescDilemma: "Seçimleri gizlice kilitle ve aynı anda aç",
+  landingRitualDescStory: "Her seferinde üç kelimeyle gerçeküstü bir öykü yaz",
+  landingRitualDescCanvas: "Karanlıkta birlikte parlayan takımyıldızlar çiz",
+  landingRitualDescAmbient: "Gece Yarısı Yağmuru ve gece ses manzaraları",
+  searchingWithRitual: "{ritual} ile başlıyor",
+  notesTabNote: "Not",
+  notesDilemmaComposerHint: "A veya B'yi gizlice seç — bir yabancı yanıtladığında açılır.",
+  notesStoryPassPlaceholder: "3 kelime ekle ve devret…",
+  notesStoryPassAria: "3 kelime ekle ve öyküyü sıradaki yabancıya devret",
 };
 
 export default dict;

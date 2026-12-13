@@ -283,6 +283,22 @@ const dict: Translations = {
   ritualChimeShort: "Звън",
   ritualChimePulse: "Звънът отекна",
   ritualTapUnmute: "Докосни, за да слушаш",
+
+  // Homepage Ritual Launchers & Async Rituals
+  landingRitualsHeading: "Или започни с ритуал",
+  landingRitualsModeAria: "Избери директен P2P или асинхронен тайник",
+  landingRitualsHint: "Стартира автоматично при свързване · 100% E2E P2P",
+  landingRitualsAsyncHint: "Запечатай в RAM за непознат по-късно · Изгаря при четене",
+  landingRitualDescQuestion: "Степенувани карти за разговор — от леки до полунощни",
+  landingRitualDescDilemma: "Заключете тайно изборите си и ги разкрийте едновременно",
+  landingRitualDescStory: "Напишете заедно сюрреалистична история по три думи",
+  landingRitualDescCanvas: "Рисувайте заедно светещи съзвездия в тъмното",
+  landingRitualDescAmbient: "Полунощен дъжд и нощни звукови пейзажи",
+  searchingWithRitual: "Започване с {ritual}",
+  notesTabNote: "Бележка",
+  notesDilemmaComposerHint: "Избери А или Б тайно — разкрива се, когато непознат отговори.",
+  notesStoryPassPlaceholder: "Добави 3 думи и предай нататък…",
+  notesStoryPassAria: "Добави 3 думи и предай историята на следващия непознат",
 };
 
 export default dict;

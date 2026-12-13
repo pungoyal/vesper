@@ -279,6 +279,22 @@ const dict: Translations = {
   ritualChimeShort: "チャイム",
   ritualChimePulse: "チャイムが響きました",
   ritualTapUnmute: "タップして聴く",
+
+  // Homepage Ritual Launchers & Async Rituals
+  landingRitualsHeading: "あるいは、リチュアルから始める",
+  landingRitualsModeAria: "ライブP2Pまたは非同期デッドドロップを選択",
+  landingRitualsHint: "つながった瞬間に自動起動 · 100% E2E P2P",
+  landingRitualsAsyncHint: "RAMに封印し誰かが後で開封 · 既読で焼却",
+  landingRitualDescQuestion: "軽やかな火花から真夜中の深淵まで段階的な問いカード",
+  landingRitualDescDilemma: "選択を秘密裏に固定し、同時に開示する",
+  landingRitualDescStory: "3語ずつ紡ぎ合う幻想的なリレー物語",
+  landingRitualDescCanvas: "暗闇に光る星座を二人で描く",
+  landingRitualDescAmbient: "真夜中の雨と夜のサウンドスケープ",
+  searchingWithRitual: "{ritual}で開始します",
+  notesTabNote: "メモ",
+  notesDilemmaComposerHint: "AかBを秘密裏に選択 — 誰かが答えた瞬間に開示されます。",
+  notesStoryPassPlaceholder: "3語を加えて次へ渡す…",
+  notesStoryPassAria: "3語を加えて次の誰かへ物語を渡す",
 };
 
 export default dict;

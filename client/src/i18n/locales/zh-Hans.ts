@@ -277,6 +277,22 @@ const dict: Translations = {
   ritualChimeShort: "轻铃",
   ritualChimePulse: "轻铃已共鸣",
   ritualTapUnmute: "轻点聆听",
+
+  // Homepage Ritual Launchers & Async Rituals
+  landingRitualsHeading: "或者，以一场仪式开场",
+  landingRitualsModeAria: "选择实时 P2P 或异步暗夜密匣模式",
+  landingRitualsHint: "连通瞬间自动开启 · 100% 端到端加密 P2P",
+  landingRitualsAsyncHint: "封存于 RAM，留待陌生人拆封 · 阅后即焚",
+  landingRitualDescQuestion: "从轻浅微光到午夜深谈的分级破冰牌",
+  landingRitualDescDilemma: "暗中锁定选择，而后同时揭晓",
+  landingRitualDescStory: "每人每次三个词，共写一段超现实故事",
+  landingRitualDescCanvas: "在暗夜中一同勾勒微光星图",
+  landingRitualDescAmbient: "午夜细雨与静谧夜色声景",
+  searchingWithRitual: "即将开启：{ritual}",
+  notesTabNote: "纸条",
+  notesDilemmaComposerHint: "暗中选定 A 或 B——待陌生人作答时一同揭晓。",
+  notesStoryPassPlaceholder: "续写 3 个词并传递下去…",
+  notesStoryPassAria: "续写 3 个词并将故事传递给下一位陌生人",
 };
 
 export default dict;

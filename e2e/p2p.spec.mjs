@@ -443,6 +443,19 @@ async function main() {
     await assertResponsive(pageB, "mobile:share-chat-modal", true);
     await pageB.getByRole("button", { name: "Close share modal" }).click();
 
+    // Verify accidental refresh triggers native beforeunload guard and canceling keeps the live P2P session intact
+    const dialogPromise = pageA.waitForEvent("dialog", { timeout: 5000 });
+    const reloadPromise = pageA.evaluate(() => window.location.reload());
+    const beforeUnloadDialog = await dialogPromise;
+    assert.equal(beforeUnloadDialog.type(), "beforeunload");
+    await beforeUnloadDialog.dismiss();
+    await reloadPromise;
+    await composerA.fill("Still here after canceling refresh.");
+    await composerA.press("Enter");
+    await pageB
+      .getByText("Still here after canceling refresh.")
+      .waitFor({ state: "visible", timeout: 5000 });
+
     // Inspect Cryptographic Inspector on mobile Tab B (incl. Privacy Veil parity) and desktop Tab A
     await pageB.getByRole("button", { name: "Inspect end-to-end encryption details" }).click();
     await pageB.getByText("Disconnected (Pure P2P)").waitFor({ state: "visible" });

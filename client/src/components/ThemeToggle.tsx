@@ -1,5 +1,5 @@
 import { Check, Moon, Sun, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { THEMES, useTheme } from "../theme";
 
@@ -10,19 +10,27 @@ interface ThemeToggleProps {
 export function ThemeToggle({ className = "" }: ThemeToggleProps) {
   const { theme, meta, isDark, isAuto, setTheme } = useTheme();
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const activeOptionRef = useRef<HTMLButtonElement | null>(null);
+
+  const close = useCallback(() => {
+    setOpen(false);
+    triggerRef.current?.focus();
+  }, []);
 
   useEffect(() => {
     if (!open) return;
+    activeOptionRef.current?.focus();
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
-        setOpen(false);
+        close();
       }
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [open]);
+  }, [close, open]);
 
   const title = isAuto
     ? `Theme: ${meta.label} (auto from local time) — click to switch`
@@ -31,6 +39,7 @@ export function ThemeToggle({ className = "" }: ThemeToggleProps) {
   return (
     <div className={`relative shrink-0 ${className}`}>
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label="Choose theme"
@@ -51,8 +60,9 @@ export function ThemeToggle({ className = "" }: ThemeToggleProps) {
           <>
             <button
               type="button"
+              tabIndex={-1}
               aria-label="Close theme picker"
-              onClick={() => setOpen(false)}
+              onClick={close}
               className="fixed inset-0 z-40 bg-black/45 md:bg-transparent backdrop-blur-[2px] md:backdrop-blur-none cursor-default"
             />
 
@@ -67,7 +77,7 @@ export function ThemeToggle({ className = "" }: ThemeToggleProps) {
                 </span>
                 <button
                   type="button"
-                  onClick={() => setOpen(false)}
+                  onClick={close}
                   aria-label="Close theme picker"
                   className="w-6 h-6 rounded-full flex items-center justify-center text-slate hover:text-ink hover:bg-linen-subtle cursor-pointer"
                 >
@@ -80,10 +90,11 @@ export function ThemeToggle({ className = "" }: ThemeToggleProps) {
                 return (
                   <button
                     key={opt.id}
+                    ref={selected ? activeOptionRef : undefined}
                     type="button"
                     onClick={() => {
                       setTheme(opt.id);
-                      setOpen(false);
+                      close();
                     }}
                     aria-pressed={selected}
                     className={`w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl text-start transition-colors cursor-pointer ${

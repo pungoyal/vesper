@@ -250,7 +250,7 @@ async function main() {
     // Test 1-click Homepage Async Ritual spotlight: Dead-Drop mode -> Blind Reveal -> secret pick -> instant reveal!
     await pageA.getByRole("button", { name: "Dead-Drop", exact: true }).click();
     await pageA.getByRole("tab", { name: "Blind Reveal" }).click();
-    await pageA.getByRole("button", { name: "Leave a Blind Reveal" }).click();
+    await pageA.getByRole("button", { name: "Blind Reveal · Dead-Drop" }).click();
     await pageA.getByRole("button", { name: "A", exact: true }).click();
     await pageA.getByRole("button", { name: "Seal & Exchange" }).click();
     await pageA.getByText(/Your note is sealed in RAM/).waitFor({ state: "visible" });
@@ -273,7 +273,7 @@ async function main() {
     // Verify Waiting Lounge has a direct "Leave a Message" CTA that transitions cleanly to Dead-Drop
     await pageA.getByRole("button", { name: "Live P2P", exact: true }).click();
     await pageA.getByRole("tab", { name: "Question Deck" }).click();
-    await pageA.getByRole("button", { name: "Start with Question Deck" }).click();
+    await pageA.getByRole("button", { name: "Starting with Question Deck" }).click();
     await pageA.getByText("Finding a stranger…").waitFor({ state: "visible" });
     await pageA.getByText("Starting with Question Deck").waitFor({ state: "visible" });
     await assertResponsive(pageA, "desktop:searching", false);
@@ -284,7 +284,7 @@ async function main() {
     // Now start matching on Tab A directly from Homepage with Live P2P Question Deck ritual queued!
     await pageA.getByRole("button", { name: "Live P2P", exact: true }).click();
     await pageA.getByRole("tab", { name: "Question Deck" }).click();
-    await pageA.getByRole("button", { name: "Start with Question Deck" }).click();
+    await pageA.getByRole("button", { name: "Starting with Question Deck" }).click();
     await pageA.getByText("Finding a stranger…").waitFor({ state: "visible" });
     await pageA.getByText("Starting with Question Deck").waitFor({ state: "visible" });
     await pageB.getByRole("button", { name: /Meet a Stranger/i }).click();

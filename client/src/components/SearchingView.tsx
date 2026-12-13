@@ -332,14 +332,16 @@ export function SearchingView({
             )}
 
             <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5">
-              <button
-                type="button"
-                onClick={onLeaveMessage}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-wax hover:bg-wax-hover text-wax-ink text-[13.5px] font-medium transition-all duration-200 active:scale-95 cursor-pointer"
-              >
-                <Feather className="w-3.5 h-3.5 shrink-0" />
-                <span>{t("ctaLeaveMessage")}</span>
-              </button>
+              {phase === "waiting" && (
+                <button
+                  type="button"
+                  onClick={onLeaveMessage}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-wax hover:bg-wax-hover text-wax-ink text-[13.5px] font-medium transition-all duration-200 active:scale-95 cursor-pointer"
+                >
+                  <Feather className="w-3.5 h-3.5 shrink-0" />
+                  <span>{t("ctaLeaveMessage")}</span>
+                </button>
+              )}
 
               <button
                 type="button"

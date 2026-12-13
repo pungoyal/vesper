@@ -223,6 +223,7 @@ export function sanitizeNoteRitual(raw: unknown): NoteRitual | null {
           cells.push([r, c]);
         }
       }
+      cells.sort((a, b) => a[0] * 16 + a[1] - (b[0] * 16 + b[1]));
       return cells.length > 0
         ? {
             kind: "music",
@@ -350,7 +351,7 @@ export class DeadDropVault {
       payload.ritual?.kind === "sketch"
         ? `sketch:${payload.ritual.prompt}:${payload.ritual.strokes.length}:${JSON.stringify(payload.ritual.strokes[0]?.points[0] ?? [])}:${payload.text}`
         : payload.ritual?.kind === "music"
-          ? `music:${payload.ritual.scale}:${payload.ritual.voice}:${payload.ritual.bpm}:${JSON.stringify(payload.ritual.cells)}:${payload.text}`
+          ? `music:${payload.ritual.scale}:${payload.ritual.voice}:${payload.ritual.bpm}:${JSON.stringify(payload.ritual.cells)}:${payload.text.trim().toLowerCase()}`
           : payload.ritual?.kind === "story"
             ? `story:${payload.ritual.segments.join("|")}`
             : payload.ritual?.kind === "dilemma"

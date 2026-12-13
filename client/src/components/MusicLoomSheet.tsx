@@ -25,6 +25,7 @@ interface MusicLoomStudioProps {
   pattern: MusicPattern;
   compact?: boolean;
   showLegend?: boolean;
+  disabled?: boolean;
   onToggleCell: (row: number, col: number, nextOn: boolean) => void;
   onChangeMeta: (scale: MusicScale, voice: MusicVoice, bpm: number) => void;
   onSeedPreset: (presetIndex: number) => void;
@@ -39,11 +40,13 @@ export function MusicLoomStudio({
   pattern,
   compact = false,
   showLegend = false,
+  disabled = false,
   onToggleCell,
   onChangeMeta,
   onSeedPreset,
   onClear,
 }: MusicLoomStudioProps) {
+  const { t } = useI18n();
   const ownerId = useId();
   const [playing, setPlaying] = useState(false);
   const [playhead, setPlayhead] = useState(-1);
@@ -84,20 +87,22 @@ export function MusicLoomStudio({
     };
   }, []);
 
+  const handleEngineStopped = () => {
+    setPlaying(false);
+    setPlayhead(-1);
+  };
+
   const togglePlay = () => {
     if (playing) {
       musicEngine.stop(ownerId);
-      setPlaying(false);
-      setPlayhead(-1);
       return;
     }
     setPlaying(true);
-    musicEngine.start(ownerId, pattern, (step) => {
-      setPlayhead(step);
-    });
+    musicEngine.start(ownerId, pattern, (step) => setPlayhead(step), handleEngineStopped);
   };
 
   const applyCell = (row: number, col: number, nextOn: boolean) => {
+    if (disabled) return;
     const key = `${row}:${col}`;
     if (visitedRef.current.has(key)) return;
     visitedRef.current.add(key);
@@ -107,7 +112,21 @@ export function MusicLoomStudio({
     onToggleCell(row, col, nextOn);
   };
 
+  /** Unified mouse + touch drag painting via hit-testing so iOS/Android implicit pointer capture works cleanly. */
+  const handleGridPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (disabled || paintModeRef.current === null) return;
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const btn = el?.closest<HTMLButtonElement>("button[data-row][data-col]");
+    if (!btn) return;
+    const row = Number(btn.dataset.row);
+    const col = Number(btn.dataset.col);
+    if (Number.isInteger(row) && Number.isInteger(col)) {
+      applyCell(row, col, paintModeRef.current);
+    }
+  };
+
   const handleSeed = () => {
+    if (disabled) return;
     const nextIdx = presetIdx % MUSIC_PRESETS.length;
     setPresetIdx((n) => (n + 1) % MUSIC_PRESETS.length);
     onSeedPreset(nextIdx);
@@ -120,12 +139,13 @@ export function MusicLoomStudio({
         cells: preset.cells.map(([row, col]) => ({ row, col, by: "me" })),
       };
       setPlaying(true);
-      musicEngine.start(ownerId, seeded, (step) => setPlayhead(step));
+      musicEngine.start(ownerId, seeded, (step) => setPlayhead(step), handleEngineStopped);
     }
   };
 
   const scaleInfo = MUSIC_SCALE_INFO[pattern.scale];
   const nextBpm = () => {
+    if (disabled) return;
     const idx = BPM_OPTIONS.findIndex((b) => b >= pattern.bpm);
     const next = BPM_OPTIONS[(idx + 1) % BPM_OPTIONS.length] ?? 84;
     onChangeMeta(pattern.scale, pattern.voice, next);
@@ -151,8 +171,9 @@ export function MusicLoomStudio({
 
           <button
             type="button"
+            disabled={disabled}
             onClick={handleSeed}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-paper border border-hairline-strong hover:border-wax/60 text-[12px] text-ink transition-colors cursor-pointer active:scale-95"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-paper border border-hairline-strong hover:border-wax/60 text-[12px] text-ink transition-colors cursor-pointer active:scale-95 disabled:opacity-40 disabled:cursor-default"
           >
             <Sparkles className="w-3 h-3 text-wax" />
             <span>Groove</span>
@@ -160,10 +181,11 @@ export function MusicLoomStudio({
 
           <button
             type="button"
+            disabled={disabled}
             onClick={nextBpm}
             aria-label="Change tempo"
             dir="ltr"
-            className="px-2.5 py-1.5 rounded-full bg-paper border border-hairline hover:border-hairline-strong font-mono text-[11px] text-slate hover:text-ink tabular-nums transition-colors cursor-pointer"
+            className="px-2.5 py-1.5 rounded-full bg-paper border border-hairline hover:border-hairline-strong font-mono text-[11px] text-slate hover:text-ink tabular-nums transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-default"
           >
             {pattern.bpm} BPM
           </button>
@@ -174,11 +196,11 @@ export function MusicLoomStudio({
             <div className="hidden sm:inline-flex items-center gap-2.5 pe-2 font-mono text-[10.5px] text-slate">
               <span className="inline-flex items-center gap-1">
                 <span className="w-2 h-2 rounded-full bg-[#E6A960]" />
-                <span>You</span>
+                <span>{t("shareCardYou")}</span>
               </span>
               <span className="inline-flex items-center gap-1">
                 <span className="w-2 h-2 rounded-full bg-[#34D399]" />
-                <span>Stranger</span>
+                <span>{t("shareCardStranger")}</span>
               </span>
             </div>
           )}
@@ -186,41 +208,42 @@ export function MusicLoomStudio({
           <button
             type="button"
             onClick={onClear}
-            disabled={pattern.cells.length === 0}
-            aria-label="Clear melody"
+            disabled={disabled || pattern.cells.length === 0}
+            aria-label={t("ritualCanvasClear")}
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-paper border border-hairline text-[11px] font-mono text-slate hover:text-wax hover:border-wax/40 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-default"
           >
             <Trash2 className="w-3 h-3" />
-            {!compact && <span>Clear</span>}
+            {!compact && <span>{t("ritualCanvasClear")}</span>}
           </button>
         </div>
       </div>
 
-      {/* Tactile 6×16 Illuminated Step Matrix */}
+      {/* Tactile 6×16 Illuminated Step Matrix (fits 375px cleanly, touch-none for drag painting) */}
       <div
         dir="ltr"
-        className="rounded-xl bg-[#0B0D14] border border-white/10 p-2.5 sm:p-3 select-none overflow-x-auto"
+        onPointerMove={handleGridPointerMove}
+        className="rounded-xl bg-[#0B0D14] border border-white/10 p-2 sm:p-3 select-none touch-none"
       >
-        <div className="min-w-[300px] flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1 sm:gap-1.5">
           {Array.from({ length: MUSIC_ROWS }).map((_, row) => {
             const isPerc = row === 5;
             const isBass = row === 4;
             return (
               <div
                 key={row}
-                className={`grid grid-cols-[2.2rem_1fr] items-center gap-2 ${
+                className={`grid grid-cols-[1.85rem_1fr] sm:grid-cols-[2.2rem_1fr] items-center gap-1.5 sm:gap-2 ${
                   isBass ? "pt-1 border-t border-white/8" : ""
                 }`}
               >
                 <span
-                  className={`font-mono text-[9.5px] text-end pe-0.5 tabular-nums ${
+                  className={`font-mono text-[9px] sm:text-[9.5px] text-end pe-0.5 tabular-nums ${
                     isPerc ? "text-[#34D399]/80" : isBass ? "text-[#E6A960]/85" : "text-[#8E96AF]"
                   }`}
                 >
                   {scaleInfo.noteNames[row]}
                 </span>
 
-                <div className="grid grid-cols-16 gap-1">
+                <div className="grid grid-cols-16 gap-0.5 sm:gap-1">
                   {Array.from({ length: MUSIC_STEPS }).map((__, col) => {
                     const owner = cellMap.get(`${row}:${col}`);
                     const active = owner !== undefined;
@@ -231,21 +254,28 @@ export function MusicLoomStudio({
                       <button
                         key={col}
                         type="button"
+                        disabled={disabled}
+                        data-row={row}
+                        data-col={col}
                         aria-label={`${scaleInfo.noteNames[row]} step ${col + 1}`}
                         aria-pressed={active}
                         onPointerDown={(e) => {
+                          if (disabled) return;
                           e.preventDefault();
                           visitedRef.current.clear();
                           const nextOn = !active;
                           paintModeRef.current = nextOn;
                           applyCell(row, col, nextOn);
                         }}
-                        onPointerEnter={() => {
-                          if (paintModeRef.current !== null) {
-                            applyCell(row, col, paintModeRef.current);
+                        onKeyDown={(e) => {
+                          if (disabled) return;
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            visitedRef.current.clear();
+                            applyCell(row, col, !active);
                           }
                         }}
-                        className={`rounded-[5px] transition-all duration-100 cursor-pointer ${
+                        className={`rounded-[4px] sm:rounded-[5px] transition-all duration-100 cursor-pointer disabled:cursor-default focus-visible:outline-1 focus-visible:outline-wax ${
                           compact ? "h-5 sm:h-6" : "h-6 sm:h-7"
                         } ${
                           active
@@ -277,9 +307,10 @@ export function MusicLoomStudio({
               <button
                 key={sc}
                 type="button"
+                disabled={disabled}
                 onClick={() => onChangeMeta(sc, pattern.voice, pattern.bpm)}
                 aria-pressed={active}
-                className={`px-2.5 py-1 rounded-full font-mono text-[10.5px] border transition-colors cursor-pointer ${
+                className={`px-2.5 py-1 rounded-full font-mono text-[10.5px] border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-default ${
                   active
                     ? "bg-ink border-ink text-paper font-medium"
                     : "bg-paper border-hairline text-slate hover:text-ink"
@@ -304,9 +335,10 @@ export function MusicLoomStudio({
               <button
                 key={v}
                 type="button"
+                disabled={disabled}
                 onClick={() => onChangeMeta(pattern.scale, v, pattern.bpm)}
                 aria-pressed={active}
-                className={`px-2.5 py-1 rounded-full font-mono text-[10.5px] border transition-colors cursor-pointer ${
+                className={`px-2.5 py-1 rounded-full font-mono text-[10.5px] border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-default ${
                   active
                     ? "bg-wax-soft border-wax/45 text-wax font-medium"
                     : "bg-paper border-hairline text-slate hover:text-ink"
@@ -378,7 +410,7 @@ export function MusicLoomSheet({
                 {t("ritualMusicLoom")}
               </h2>
               <p className="font-mono text-[10.5px] text-slate truncate">
-                Tap or drag together — every note locks in harmony &amp; syncs live.
+                {t("ritualEncryptedHint")}
               </p>
             </div>
           </div>
@@ -398,6 +430,7 @@ export function MusicLoomSheet({
           <MusicLoomStudio
             pattern={pattern}
             showLegend
+            disabled={!isConnected}
             onToggleCell={(row, col, on) => {
               if (!isConnected) return;
               void onSendRitual({ op: "music_toggle", row, col, on });
@@ -429,10 +462,11 @@ export function MusicLoomSheet({
             <input
               type="text"
               value={title}
+              disabled={!isConnected}
               onChange={(e) => setTitle(e.target.value.slice(0, 60))}
-              placeholder="Name this melody..."
+              placeholder="Name this melody…"
               aria-label="Melody title"
-              className="flex-1 min-w-0 rounded-full bg-paper border border-hairline-strong focus:border-wax outline-none px-4 py-2 text-[16px] sm:text-[13.5px] text-ink placeholder:text-muted"
+              className="flex-1 min-w-0 rounded-full bg-paper border border-hairline-strong focus:border-wax outline-none px-4 py-2 text-[16px] sm:text-[13.5px] text-ink placeholder:text-muted disabled:opacity-50"
             />
 
             <button

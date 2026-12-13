@@ -185,6 +185,27 @@ describe("DeadDropVault", () => {
       ritual: music,
       ambient: null,
     });
+    // Reordered cells canonicalize identically so duplicate spam cannot bypass dedup
+    const reorderedMusic = sanitizeNoteRitual({
+      kind: "music",
+      title: "Raindrop",
+      scale: "pentatonic",
+      voice: "rhodes",
+      bpm: 84,
+      cells: [
+        [5, 8],
+        [4, 0],
+        [0, 2],
+      ],
+    });
+    expect(reorderedMusic).toEqual(music);
+    const dupCheck = vault.exchange({
+      text: "raindrop",
+      atmosphere: null,
+      ritual: reorderedMusic,
+      ambient: null,
+    });
+    expect(dupCheck.duplicate).toBe(true);
     const drawnMusic = vault.draw();
     expect(drawnMusic?.ritual).toEqual(music);
 

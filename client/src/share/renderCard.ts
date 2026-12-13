@@ -1045,20 +1045,30 @@ export async function renderChatCard(options: ChatCardOptions): Promise<Rendered
       ctx.restore();
     } else if (entry.kind === "music") {
       ctx.font = `500 ${Math.round(17 * scale)}px ${FONT_MONO}`;
-      ctx.fillStyle = p.wax;
       ctx.textBaseline = "top";
-      ctx.textAlign = isRtl ? "right" : "left";
-      ctx.fillText(
-        `${options.labels.musicLoom.toUpperCase()} · ${entry.item.title}`,
-        isRtl ? contentRight - innerPad : contentLeft + innerPad,
-        cursorY + Math.round(22 * scale),
-      );
 
+      const bpmText = `${entry.item.bpm} BPM`;
+      ctx.direction = "ltr";
+      const bpmW = ctx.measureText(bpmText).width;
       ctx.fillStyle = p.slate;
       ctx.textAlign = isRtl ? "left" : "right";
       ctx.fillText(
-        `${entry.item.bpm} BPM`,
+        bpmText,
         isRtl ? contentLeft + innerPad : contentRight - innerPad,
+        cursorY + Math.round(22 * scale),
+      );
+
+      ctx.direction = options.dir;
+      const maxTitleW = Math.max(80, contentWidth - innerPad * 2 - bpmW - Math.round(24 * scale));
+      let musicTitle = `${options.labels.musicLoom.toUpperCase()} · ${entry.item.title}`;
+      while (musicTitle.length > 6 && ctx.measureText(musicTitle).width > maxTitleW) {
+        musicTitle = `${musicTitle.slice(0, -2)}…`;
+      }
+      ctx.fillStyle = p.wax;
+      ctx.textAlign = isRtl ? "right" : "left";
+      ctx.fillText(
+        musicTitle,
+        isRtl ? contentRight - innerPad : contentLeft + innerPad,
         cursorY + Math.round(22 * scale),
       );
 

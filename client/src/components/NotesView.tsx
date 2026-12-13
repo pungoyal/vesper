@@ -740,10 +740,15 @@ export function NotesView({
 
   const continueWords = splitWords(storyContinueDraft);
   const continueValid = normalizeStoryWords(storyContinueDraft) !== null;
-  const localAtmoPreview = useMemo(
-    () => formatAtmosphere(buildLocalAtmosphere(), locale, (v) => translateVibe(v, t)),
-    [locale, t],
-  );
+  const [minuteBucket, setMinuteBucket] = useState(() => Math.floor(Date.now() / 60_000));
+  useEffect(() => {
+    const id = window.setInterval(() => setMinuteBucket(Math.floor(Date.now() / 60_000)), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+  const localAtmoPreview = useMemo(() => {
+    void minuteBucket;
+    return formatAtmosphere(buildLocalAtmosphere(), locale, (v) => translateVibe(v, t));
+  }, [locale, minuteBucket, t]);
 
   return (
     <div className="min-h-dvh flex flex-col justify-between bg-paper text-ink animate-fade-in">

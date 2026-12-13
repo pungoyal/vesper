@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { musicEngine } from "./audio/musicEngine";
 import { ChatView } from "./components/ChatView";
 import { LandingView } from "./components/LandingView";
 import { NotesView } from "./components/NotesView";
@@ -22,6 +23,10 @@ function VesperChatApp() {
   const [notesPreset, setNotesPreset] = useState<RitualPreset | null>(null);
   const [noteReceiptIds, setNoteReceiptIds] = useState<string[]>([]);
   const [pendingRitual, setPendingRitual] = useState<RitualPreset | null>(null);
+
+  useEffect(() => {
+    musicEngine.setEnabled(soundEnabled);
+  }, [soundEnabled]);
 
   const session = useVesperSession({
     soundEnabled,

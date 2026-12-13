@@ -556,40 +556,49 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
 
       case "music_toggle": {
         if (origin === "stranger") setPeerMusicActive(true);
-        setMusicPattern((prev) => {
-          const filtered = prev.cells.filter((c) => !(c.row === event.row && c.col === event.col));
-          const cells = event.on
+        const prev = musicPatternRef.current;
+        const filtered = prev.cells.filter((c) => !(c.row === event.row && c.col === event.col));
+        const next: MusicPattern = {
+          ...prev,
+          cells: event.on
             ? [...filtered, { row: event.row, col: event.col, by: origin }]
-            : filtered;
-          return { ...prev, cells };
-        });
+            : filtered,
+        };
+        musicPatternRef.current = next;
+        setMusicPattern(next);
         break;
       }
 
       case "music_meta": {
         if (origin === "stranger") setPeerMusicActive(true);
-        setMusicPattern((prev) => ({
-          ...prev,
+        const next: MusicPattern = {
+          ...musicPatternRef.current,
           scale: event.scale,
           voice: event.voice,
           bpm: event.bpm,
-        }));
+        };
+        musicPatternRef.current = next;
+        setMusicPattern(next);
         break;
       }
 
       case "music_seed": {
         if (origin === "stranger") setPeerMusicActive(true);
-        setMusicPattern({
+        const next: MusicPattern = {
           scale: event.scale,
           voice: event.voice,
           bpm: event.bpm,
           cells: event.cells.map(([row, col]) => ({ row, col, by: origin })),
-        });
+        };
+        musicPatternRef.current = next;
+        setMusicPattern(next);
         break;
       }
 
       case "music_clear": {
-        setMusicPattern((prev) => ({ ...prev, cells: [] }));
+        const next: MusicPattern = { ...musicPatternRef.current, cells: [] };
+        musicPatternRef.current = next;
+        setMusicPattern(next);
         break;
       }
 
@@ -598,6 +607,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
         if (current.cells.length === 0) break;
         const snapshotCells = current.cells.map((c) => ({ ...c }));
         setTimeline((prev) => {
+          if (prev.some((i) => i.id === event.id)) return prev;
           const next: TimelineItem[] = [
             ...prev,
             {

@@ -395,17 +395,20 @@ export function MusicCard({ item }: MusicCardProps) {
     return map;
   }, [item.cells]);
 
+  // Stop playback cleanly if the underlying item changes (e.g., new burned Dead-Drop melody) or on unmount
   useEffect(() => {
+    void item;
+    musicEngine.stop(ownerId);
+    setPlaying(false);
+    setPlayhead(-1);
     return () => {
       musicEngine.stop(ownerId);
     };
-  }, [ownerId]);
+  }, [item, ownerId]);
 
   const togglePlay = () => {
     if (playing) {
       musicEngine.stop(ownerId);
-      setPlaying(false);
-      setPlayhead(-1);
       return;
     }
     setPlaying(true);
@@ -413,6 +416,10 @@ export function MusicCard({ item }: MusicCardProps) {
       ownerId,
       { scale: item.scale, voice: item.voice, bpm: item.bpm, cells: item.cells },
       (step) => setPlayhead(step),
+      () => {
+        setPlaying(false);
+        setPlayhead(-1);
+      },
     );
   };
 

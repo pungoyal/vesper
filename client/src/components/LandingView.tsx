@@ -133,11 +133,17 @@ export function LandingView({
 
   const activeDilemma = DILEMMA_DECK[dilemmaIdx % DILEMMA_DECK.length] ?? DILEMMA_DECK[0]!;
 
-  // Exact string the stranger will receive if region/time sharing is ON
-  const exactAtmospherePreview = useMemo(
-    () => formatAtmosphere(buildLocalAtmosphere(), locale, (v) => translateVibe(v, t)),
-    [locale, t],
-  );
+  // Refresh exact atmosphere preview every 60s so 15-minute & vibe boundaries never go stale
+  const [minuteBucket, setMinuteBucket] = useState(() => Math.floor(Date.now() / 60_000));
+  useEffect(() => {
+    const id = window.setInterval(() => setMinuteBucket(Math.floor(Date.now() / 60_000)), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const exactAtmospherePreview = useMemo(() => {
+    void minuteBucket;
+    return formatAtmosphere(buildLocalAtmosphere(), locale, (v) => translateVibe(v, t));
+  }, [locale, minuteBucket, t]);
 
   useEffect(() => {
     if (spotlight !== "ambient") {
@@ -248,37 +254,37 @@ export function LandingView({
     {
       id: "music",
       label: t("ritualMusicLoom"),
-      caption: "Weave a harmonically locked melody together in real time.",
+      caption: t("ritualEncryptedHint"),
       Icon: Music2,
     },
     {
       id: "question",
       label: t("ritualQuestionDeck"),
-      caption: "Skip small talk with curated midnight questions.",
+      caption: t("landingRitualDescQuestion"),
       Icon: Sparkles,
     },
     {
       id: "canvas",
       label: t("ritualSharedCanvas"),
-      caption: "Draw glowing starlight constellations side by side.",
+      caption: t("landingRitualDescCanvas"),
       Icon: Palette,
     },
     {
       id: "dilemma",
       label: t("ritualBlindReveal"),
-      caption: "Lock your choice secretly — both answers reveal together.",
+      caption: t("landingRitualDescDilemma"),
       Icon: EyeOff,
     },
     {
       id: "story",
       label: t("ritualThreeWordStory"),
-      caption: "Build a surreal midnight story three words at a time.",
+      caption: t("landingRitualDescStory"),
       Icon: BookOpen,
     },
     {
       id: "ambient",
       label: t("ritualAmbientRoom"),
-      caption: "Share rain, fireplace, or chimes synced across both browsers.",
+      caption: t("landingRitualDescAmbient"),
       Icon: AudioLines,
     },
   ];
@@ -763,8 +769,8 @@ export function LandingView({
                 >
                   <span>
                     {ritualMode === "live"
-                      ? `Start with ${activeTabMeta.label}`
-                      : `Leave a ${activeTabMeta.label}`}
+                      ? t("searchingWithRitual", { ritual: activeTabMeta.label })
+                      : `${activeTabMeta.label} · ${t("securityColNotesShort")}`}
                   </span>
                   <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
                 </button>

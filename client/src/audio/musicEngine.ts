@@ -123,6 +123,7 @@ export const MUSIC_PRESETS: readonly MusicPreset[] = [
 ] as const;
 
 type StepListener = (step: number) => void;
+type StopListener = () => void;
 
 /**
  * Pure Web Audio API nocturnal step-sequencer & harmonic synthesizer.
@@ -131,15 +132,18 @@ type StepListener = (step: number) => void;
 class NocturnalMusicEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
+  private outputGain: GainNode | null = null;
   private delayNode: DelayNode | null = null;
-  private delayFeedback: GainNode | null = null;
-  private delayWet: GainNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
 
+  private enabled = true;
   private activeOwnerId: string | null = null;
+  private runId = 0;
   private pattern: MusicPattern | null = null;
   private onStep: StepListener | null = null;
+  private onStop: StopListener | null = null;
   private timerId: number | null = null;
+  private stepTimers = new Set<number>();
   private currentStep = 0;
   private nextNoteTime = 0;
 
@@ -154,7 +158,12 @@ class NocturnalMusicEngine {
       const master = ctx.createGain();
       master.gain.value = 0.42;
 
-      // Lush warm dotted-eighth stereo echo for effortless ambience
+      // Single final output bus so global mute silences both dry notes and echo tails
+      const output = ctx.createGain();
+      output.gain.value = this.enabled ? 1 : 0;
+      output.connect(ctx.destination);
+
+      // Warm dotted-eighth echo for effortless ambience
       const delay = ctx.createDelay(1.0);
       delay.delayTime.value = 0.28;
       const feedback = ctx.createGain();
@@ -165,13 +174,13 @@ class NocturnalMusicEngine {
       const wet = ctx.createGain();
       wet.gain.value = 0.24;
 
-      master.connect(ctx.destination);
+      master.connect(output);
       master.connect(delay);
       delay.connect(delayFilter);
       delayFilter.connect(feedback);
       feedback.connect(delay);
       delayFilter.connect(wet);
-      wet.connect(ctx.destination);
+      wet.connect(output);
 
       // Short noise buffer for warm brushed lo-fi snare / shaker
       const sampleRate = ctx.sampleRate;
@@ -184,15 +193,22 @@ class NocturnalMusicEngine {
 
       this.ctx = ctx;
       this.masterGain = master;
+      this.outputGain = output;
       this.delayNode = delay;
-      this.delayFeedback = feedback;
-      this.delayWet = wet;
       this.noiseBuffer = buffer;
     }
     if (this.ctx.state === "suspended") {
       void this.ctx.resume().catch(() => {});
     }
     return this.ctx;
+  }
+
+  /** Synchronizes global mute state without cutting off visual step state. */
+  setEnabled(enabled: boolean): void {
+    this.enabled = enabled;
+    if (this.ctx && this.outputGain) {
+      this.outputGain.gain.setTargetAtTime(enabled ? 1 : 0, this.ctx.currentTime, 0.02);
+    }
   }
 
   private scheduleNote(
@@ -203,6 +219,7 @@ class NocturnalMusicEngine {
     when: number,
     velocity = 1,
   ): void {
+    if (!this.enabled) return;
     const ctx = this.ensureContext();
     if (!ctx || !this.masterGain) return;
 
@@ -392,19 +409,27 @@ class NocturnalMusicEngine {
 
   /** Instant tactile audio preview when a user taps a cell on the grid. */
   triggerPreview(row: number, col: number, scale: MusicScale, voice: MusicVoice): void {
+    if (!this.enabled) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
     this.scheduleNote(row, col, scale, voice, ctx.currentTime + 0.005, 0.92);
   }
 
-  start(ownerId: string, pattern: MusicPattern, onStep?: StepListener): void {
+  start(
+    ownerId: string,
+    pattern: MusicPattern,
+    onStep?: StepListener,
+    onStop?: StopListener,
+  ): void {
     this.stop();
     const ctx = this.ensureContext();
     if (!ctx) return;
 
+    const myRunId = ++this.runId;
     this.activeOwnerId = ownerId;
     this.pattern = pattern;
     this.onStep = onStep ?? null;
+    this.onStop = onStop ?? null;
     this.currentStep = 0;
     this.nextNoteTime = ctx.currentTime + 0.04;
 
@@ -415,9 +440,14 @@ class NocturnalMusicEngine {
 
     const scheduleAheadSec = 0.11;
     const tick = () => {
-      if (!this.ctx || !this.pattern) return;
+      if (!this.ctx || !this.pattern || this.runId !== myRunId) return;
       const bpm = Math.max(64, Math.min(132, this.pattern.bpm));
       const stepDur = 60 / bpm / 4;
+
+      // Resync cleanly after background-tab throttling so oscillators never burst-fire in the past
+      if (this.nextNoteTime < this.ctx.currentTime - stepDur) {
+        this.nextNoteTime = this.ctx.currentTime + 0.02;
+      }
 
       while (this.nextNoteTime < this.ctx.currentTime + scheduleAheadSec) {
         const step = this.currentStep;
@@ -430,12 +460,13 @@ class NocturnalMusicEngine {
         }
 
         const delayMs = Math.max(0, (when - this.ctx.currentTime) * 1000);
-        const ownerSnapshot = this.activeOwnerId;
-        window.setTimeout(() => {
-          if (this.activeOwnerId === ownerSnapshot) {
+        const timerHandle = window.setTimeout(() => {
+          this.stepTimers.delete(timerHandle);
+          if (this.runId === myRunId) {
             this.onStep?.(step);
           }
         }, delayMs);
+        this.stepTimers.add(timerHandle);
 
         this.nextNoteTime += stepDur;
         this.currentStep = (this.currentStep + 1) % MUSIC_STEPS;
@@ -457,17 +488,21 @@ class NocturnalMusicEngine {
 
   stop(ownerId?: string): void {
     if (ownerId && this.activeOwnerId !== ownerId) return;
+    this.runId += 1;
     if (this.timerId !== null) {
       window.clearInterval(this.timerId);
       this.timerId = null;
     }
+    for (const handle of this.stepTimers) {
+      window.clearTimeout(handle);
+    }
+    this.stepTimers.clear();
+    const prevOnStop = this.onStop;
     this.activeOwnerId = null;
     this.pattern = null;
     this.onStep = null;
-    if (this.delayFeedback && this.ctx && this.delayWet) {
-      // Gently let tails decay cleanly without clicks
-      this.delayWet.gain.setTargetAtTime(0.24, this.ctx.currentTime, 0.05);
-    }
+    this.onStop = null;
+    prevOnStop?.();
   }
 
   isPlaying(ownerId?: string): boolean {

@@ -239,6 +239,7 @@ const dict: Translations = {
   ritualBlindReveal: "默契盲選",
   ritualThreeWordStory: "三詞接龍",
   ritualSharedCanvas: "共繪畫布",
+  ritualMusicLoom: "音樂織機",
   ritualAmbientRoom: "氛圍音室",
   ritualEncryptedHint: "100% 端對端加密 P2P · 伺服器零可見",
   ritualEmptyQuestion: "抽一個問題",

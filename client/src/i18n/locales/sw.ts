@@ -244,6 +244,7 @@ const dict: Translations = {
   ritualBlindReveal: "Chaguo la Siri",
   ritualThreeWordStory: "Hadithi ya Maneno 3",
   ritualSharedCanvas: "Turubai ya Pamoja",
+  ritualMusicLoom: "Kifuma Muziki",
   ritualAmbientRoom: "Chumba cha Sauti",
   ritualEncryptedHint: "100% P2P iliyosimbwa E2E · Seva haioni chochote",
   ritualEmptyQuestion: "Chota swali",

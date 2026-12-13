@@ -1,6 +1,31 @@
 export type QuestionTier = "spark" | "deeper" | "midnight";
 
-export type RitualPreset = "question" | "dilemma" | "story" | "canvas" | "ambient";
+export type RitualPreset = "question" | "dilemma" | "story" | "canvas" | "music" | "ambient";
+
+export type MusicScale = "pentatonic" | "lofi" | "lydian" | "blues";
+export type MusicVoice = "rhodes" | "bell" | "pluck";
+
+export const MUSIC_SCALES: readonly MusicScale[] = [
+  "pentatonic",
+  "lofi",
+  "lydian",
+  "blues",
+] as const;
+
+export const MUSIC_VOICES: readonly MusicVoice[] = ["rhodes", "bell", "pluck"] as const;
+
+export interface MusicCell {
+  row: number;
+  col: number;
+  by: "me" | "stranger";
+}
+
+export interface MusicPattern {
+  scale: MusicScale;
+  voice: MusicVoice;
+  bpm: number;
+  cells: MusicCell[];
+}
 
 export type AmbientScene = "off" | "rain" | "ember" | "space" | "cafe";
 
@@ -100,6 +125,17 @@ export type RitualItem =
       strokes: CanvasStroke[];
       by: "me" | "stranger";
       timestamp: number;
+    }
+  | {
+      kind: "music";
+      id: string;
+      title: string;
+      scale: MusicScale;
+      voice: MusicVoice;
+      bpm: number;
+      cells: MusicCell[];
+      by: "me" | "stranger";
+      timestamp: number;
     };
 
 /** Encrypted wire events sent inside `DecryptedPayload` over WebRTC DataChannel. */
@@ -126,13 +162,27 @@ export type RitualEvent =
   | { op: "canvas_clear" }
   | { op: "canvas_drop"; id: string; prompt: string }
   | { op: "ambient"; scene: AmbientScene }
-  | { op: "chime"; note: number };
+  | { op: "chime"; note: number }
+  | { op: "music_open" }
+  | { op: "music_toggle"; row: number; col: number; on: boolean }
+  | { op: "music_meta"; scale: MusicScale; voice: MusicVoice; bpm: number }
+  | {
+      op: "music_seed";
+      scale: MusicScale;
+      voice: MusicVoice;
+      bpm: number;
+      cells: Array<[number, number]>;
+    }
+  | { op: "music_clear" }
+  | { op: "music_drop"; id: string; title: string };
 
 const ALLOWED_TIERS = new Set<string>(["spark", "deeper", "midnight"]);
 const ALLOWED_INKS = new Set<string>(CANVAS_INKS);
 const ALLOWED_TOOLS = new Set<string>(CANVAS_TOOLS);
 const ALLOWED_SIZES = new Set<string>(BRUSH_SIZES);
 const ALLOWED_SCENES = new Set<string>(AMBIENT_SCENES);
+const ALLOWED_MUSIC_SCALES = new Set<string>(MUSIC_SCALES);
+const ALLOWED_MUSIC_VOICES = new Set<string>(MUSIC_VOICES);
 
 function cleanString(val: unknown, maxLen: number): string | null {
   if (typeof val !== "string") return null;
@@ -301,6 +351,107 @@ export function sanitizeRitualEvent(raw: unknown): RitualEvent | null {
       const note = obj.note;
       if (typeof note !== "number" || !Number.isInteger(note) || note < 0 || note > 4) return null;
       return { op: "chime", note };
+    }
+
+    case "music_open":
+      return { op: "music_open" };
+
+    case "music_toggle": {
+      const row = obj.row;
+      const col = obj.col;
+      if (
+        typeof row !== "number" ||
+        !Number.isInteger(row) ||
+        row < 0 ||
+        row > 5 ||
+        typeof col !== "number" ||
+        !Number.isInteger(col) ||
+        col < 0 ||
+        col > 15
+      ) {
+        return null;
+      }
+      return { op: "music_toggle", row, col, on: Boolean(obj.on) };
+    }
+
+    case "music_meta": {
+      const bpm = obj.bpm;
+      if (
+        typeof obj.scale !== "string" ||
+        !ALLOWED_MUSIC_SCALES.has(obj.scale) ||
+        typeof obj.voice !== "string" ||
+        !ALLOWED_MUSIC_VOICES.has(obj.voice) ||
+        typeof bpm !== "number" ||
+        !Number.isInteger(bpm) ||
+        bpm < 64 ||
+        bpm > 132
+      ) {
+        return null;
+      }
+      return {
+        op: "music_meta",
+        scale: obj.scale as MusicScale,
+        voice: obj.voice as MusicVoice,
+        bpm,
+      };
+    }
+
+    case "music_seed": {
+      const bpm = obj.bpm;
+      if (
+        typeof obj.scale !== "string" ||
+        !ALLOWED_MUSIC_SCALES.has(obj.scale) ||
+        typeof obj.voice !== "string" ||
+        !ALLOWED_MUSIC_VOICES.has(obj.voice) ||
+        typeof bpm !== "number" ||
+        !Number.isInteger(bpm) ||
+        bpm < 64 ||
+        bpm > 132 ||
+        !Array.isArray(obj.cells) ||
+        obj.cells.length > 96
+      ) {
+        return null;
+      }
+      const seen = new Set<string>();
+      const cells: Array<[number, number]> = [];
+      for (const pair of obj.cells) {
+        if (!Array.isArray(pair) || pair.length !== 2) return null;
+        const [r, c] = pair;
+        if (
+          typeof r !== "number" ||
+          !Number.isInteger(r) ||
+          r < 0 ||
+          r > 5 ||
+          typeof c !== "number" ||
+          !Number.isInteger(c) ||
+          c < 0 ||
+          c > 15
+        ) {
+          return null;
+        }
+        const key = `${r}:${c}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          cells.push([r, c]);
+        }
+      }
+      return {
+        op: "music_seed",
+        scale: obj.scale as MusicScale,
+        voice: obj.voice as MusicVoice,
+        bpm,
+        cells,
+      };
+    }
+
+    case "music_clear":
+      return { op: "music_clear" };
+
+    case "music_drop": {
+      const id = cleanString(obj.id, 64);
+      const title = cleanString(obj.title, 80);
+      if (!id || !title) return null;
+      return { op: "music_drop", id, title };
     }
 
     default:

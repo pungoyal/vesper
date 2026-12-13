@@ -239,6 +239,7 @@ const dict: Translations = {
   ritualBlindReveal: "ድብቅ ምርጫ",
   ritualThreeWordStory: "ባለ 3-ቃል ታሪክ",
   ritualSharedCanvas: "የጋራ ሸራ",
+  ritualMusicLoom: "የሙዚቃ ሽመና",
   ritualAmbientRoom: "የድባብ ክፍል",
   ritualEncryptedHint: "100% E2E የተመሰጠረ P2P · የአገልጋይ እይታ ዜሮ",
   ritualEmptyQuestion: "ጥያቄ ምረጥ",

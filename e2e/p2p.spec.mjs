@@ -130,14 +130,14 @@ async function main() {
       `Expected 0 WebSockets on Landing, saw ${landingWebSockets}`,
     );
 
-    // Verify automatic timezone-based theme + 1-click top-right toggle (with zero storage writes)
+    // Verify automatic timezone-based theme (Obsidian night / Paper day) + 4-theme top-right picker
     for (const [label, pg] of [
       ["Berlin", pageA],
       ["Tokyo", pageB],
     ]) {
       const check = await pg.evaluate(() => {
         const h = new Date().getHours();
-        const expected = h >= 19 || h < 6 ? "dark" : "light";
+        const expected = h >= 19 || h < 6 ? "obsidian" : "paper";
         return {
           expected,
           actual: document.documentElement.dataset.theme,
@@ -145,34 +145,52 @@ async function main() {
         };
       });
       assert.equal(check.actual, check.expected, `${label} auto theme mismatch`);
-      assert.equal(check.hasDarkClass, check.expected === "dark");
+      assert.equal(check.hasDarkClass, check.expected === "obsidian");
     }
 
     const beforeTheme = await pageA.evaluate(() => document.documentElement.dataset.theme);
+    await pageA.getByRole("button", { name: "Choose theme" }).click();
+    await assertResponsive(pageA, "desktop:theme-picker", false);
+    const targetLabel = beforeTheme === "obsidian" ? "Twilight Paper" : "Obsidian Ember";
+    const expectedAfter = beforeTheme === "obsidian" ? "paper" : "obsidian";
+    await pageA.getByRole("button", { name: targetLabel }).click();
+    assert.equal(
+      await pageA.evaluate(() => document.documentElement.dataset.theme),
+      expectedAfter,
+      "Expected theme picker to switch theme",
+    );
+    await assertResponsive(pageA, `desktop:landing-${expectedAfter}`, false);
+    // Also test Midnight Moss & restore original theme
+    await pageA.getByRole("button", { name: "Choose theme" }).click();
+    await pageA.getByRole("button", { name: "Midnight Moss" }).click();
+    assert.equal(await pageA.evaluate(() => document.documentElement.dataset.theme), "moss");
+    await pageA.getByRole("button", { name: "Choose theme" }).click();
     await pageA
-      .getByRole("button", { name: /Switch to (Celestial Indigo|Twilight Paper)/i })
-      .click();
-    const afterTheme = await pageA.evaluate(() => document.documentElement.dataset.theme);
-    assert.notEqual(afterTheme, beforeTheme, "Expected 1-click theme toggle to switch modes");
-    await assertResponsive(pageA, `desktop:landing-${afterTheme}`, false);
-    await pageA
-      .getByRole("button", { name: /Switch to (Celestial Indigo|Twilight Paper)/i })
+      .getByRole("button", {
+        name: beforeTheme === "obsidian" ? "Obsidian Ember" : "Twilight Paper",
+      })
       .click();
     assert.equal(
       await pageA.evaluate(() => document.documentElement.dataset.theme),
       beforeTheme,
-      "Expected second click to restore theme",
+      "Expected theme picker to restore theme",
     );
 
-    // Confirm default: coarse region & local time toggle is ON by default
+    // Confirm default: coarse region & local time toggle shows exact preview and is ON by default
     const atmoSwitchA = pageA.getByRole("switch", { name: /Share coarse region/i });
     const atmoSwitchB = pageB.getByRole("switch", { name: /Share coarse region/i });
     assert.equal(await atmoSwitchA.getAttribute("aria-checked"), "true");
     assert.equal(await atmoSwitchB.getAttribute("aria-checked"), "true");
+    const atmoPreviewTextA = (await atmoSwitchA.textContent()) ?? "";
+    assert.ok(
+      atmoPreviewTextA.includes("Germany") && atmoPreviewTextA.includes("~"),
+      `Expected exact region & time preview in toggle, got: ${atmoPreviewTextA}`,
+    );
 
     // Opt out on Tab B only, leaving Tab A sharing coarse region/time by default
     await atmoSwitchB.click();
     assert.equal(await atmoSwitchB.getAttribute("aria-checked"), "false");
+    assert.ok(((await atmoSwitchB.textContent()) ?? "").includes("Hidden"));
 
     // Open Security modal briefly on both desktop and mobile and verify layout & honest IP disclosure
     await pageA.getByRole("button", { name: "Security" }).click();
@@ -229,9 +247,10 @@ async function main() {
     await pageA.getByRole("button", { name: /Back/i }).click();
     await pageB.getByRole("button", { name: /Back/i }).click();
 
-    // Test 1-click Homepage Async Ritual launcher: Dead-Drop mode -> Blind Reveal -> secret pick -> instant reveal!
+    // Test 1-click Homepage Async Ritual spotlight: Dead-Drop mode -> Blind Reveal -> secret pick -> instant reveal!
     await pageA.getByRole("button", { name: "Dead-Drop", exact: true }).click();
-    await pageA.getByRole("button", { name: "Blind Reveal" }).click();
+    await pageA.getByRole("tab", { name: "Blind Reveal" }).click();
+    await pageA.getByRole("button", { name: "Leave a Blind Reveal" }).click();
     await pageA.getByRole("button", { name: "A", exact: true }).click();
     await pageA.getByRole("button", { name: "Seal & Exchange" }).click();
     await pageA.getByText(/Your note is sealed in RAM/).waitFor({ state: "visible" });
@@ -251,9 +270,21 @@ async function main() {
       `Expected 0 WebSockets after Notes & Async Rituals flow, saw ${landingWebSockets}`,
     );
 
-    // Start matching on Tab A directly from Homepage with Live P2P Question Deck ritual queued!
+    // Verify Waiting Lounge has a direct "Leave a Message" CTA that transitions cleanly to Dead-Drop
     await pageA.getByRole("button", { name: "Live P2P", exact: true }).click();
-    await pageA.getByRole("button", { name: "Question Deck" }).click();
+    await pageA.getByRole("tab", { name: "Question Deck" }).click();
+    await pageA.getByRole("button", { name: "Start with Question Deck" }).click();
+    await pageA.getByText("Finding a stranger…").waitFor({ state: "visible" });
+    await pageA.getByText("Starting with Question Deck").waitFor({ state: "visible" });
+    await assertResponsive(pageA, "desktop:searching", false);
+    await pageA.getByRole("button", { name: /Leave a Message/i }).click();
+    await pageA.getByRole("button", { name: "Seal & Exchange" }).waitFor({ state: "visible" });
+    await pageA.getByRole("button", { name: /Back/i }).click();
+
+    // Now start matching on Tab A directly from Homepage with Live P2P Question Deck ritual queued!
+    await pageA.getByRole("button", { name: "Live P2P", exact: true }).click();
+    await pageA.getByRole("tab", { name: "Question Deck" }).click();
+    await pageA.getByRole("button", { name: "Start with Question Deck" }).click();
     await pageA.getByText("Finding a stranger…").waitFor({ state: "visible" });
     await pageA.getByText("Starting with Question Deck").waitFor({ state: "visible" });
     await pageB.getByRole("button", { name: /Meet a Stranger/i }).click();
@@ -385,6 +416,16 @@ async function main() {
     await ritualsDialogA.getByRole("button", { name: "D", exact: true }).click();
     await pageA.keyboard.press("Escape");
 
+    // 6) Music Loom duet ritual: open, seed groove, drop playable melody card into both timelines
+    await pageA.getByRole("button", { name: "Open stranger rituals & activities" }).click();
+    await ritualsDialogA.getByRole("button", { name: "Music Loom" }).click();
+    const musicDialogA = pageA.getByRole("dialog", { name: "Music Loom" });
+    await musicDialogA.waitFor({ state: "visible", timeout: 5000 });
+    await assertResponsive(pageA, "desktop:music-loom", false);
+    await musicDialogA.getByRole("button", { name: "Groove" }).click();
+    await musicDialogA.getByRole("button", { name: "Drop to Chat" }).click();
+    await pageB.getByText(/Raindrop/).waitFor({ state: "visible", timeout: 5000 });
+
     // Verify Desktop Table Studio stays mounted and blurs under Privacy Veil
     const tableStudioA = pageA.locator("section[aria-label='Table Studio']");
     await tableStudioA.waitFor({ state: "visible", timeout: 5000 });
@@ -427,9 +468,10 @@ async function main() {
       undefined,
       { timeout: 5000 },
     );
-    // Verify Paper Edition toggle in Keepsake Atelier (Warm Linen <-> Twilight Indigo)
-    await pageA.getByRole("button", { name: "Warm Linen" }).click();
-    await pageA.getByRole("button", { name: "Twilight Indigo" }).click();
+    // Verify Paper Edition swatches in Keepsake Atelier (Obsidian <-> Paper <-> Indigo)
+    await pageA.getByRole("button", { name: "Paper" }).click();
+    await pageA.getByRole("button", { name: "Indigo" }).click();
+    await pageA.getByRole("button", { name: "Obsidian" }).click();
     await assertResponsive(pageA, "desktop:share-chat-modal", false);
     const [download] = await Promise.all([
       pageA.waitForEvent("download"),
@@ -518,7 +560,9 @@ async function main() {
     await assertResponsive(pageI18n, "mobile:ja-inferred", true);
 
     // Switch language via searchable LanguagePicker to Arabic (RTL)
-    await pageI18n.locator("button[aria-haspopup='dialog']").click();
+    await pageI18n
+      .locator("button[aria-haspopup='dialog']:not([aria-label='Choose theme'])")
+      .click();
     await assertResponsive(pageI18n, "mobile:language-picker", true);
     await pageI18n.locator("input[type='search']").fill("Arabic");
     await pageI18n.getByText("العربية").click();

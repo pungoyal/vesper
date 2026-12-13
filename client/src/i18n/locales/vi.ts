@@ -246,6 +246,7 @@ const dict: Translations = {
   ritualBlindReveal: "Chọn Kín & Mở",
   ritualThreeWordStory: "Truyện 3 Từ",
   ritualSharedCanvas: "Bảng Vẽ Chung",
+  ritualMusicLoom: "Khung dệt nhạc",
   ritualAmbientRoom: "Phòng Âm Thanh",
   ritualEncryptedHint: "100% P2P mã hóa đầu cuối · Máy chủ hoàn toàn không thấy",
   ritualEmptyQuestion: "Rút một câu hỏi",

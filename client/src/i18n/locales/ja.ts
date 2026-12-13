@@ -241,6 +241,7 @@ const dict: Translations = {
   ritualBlindReveal: "ブラインド選択",
   ritualThreeWordStory: "三語物語",
   ritualSharedCanvas: "共有キャンバス",
+  ritualMusicLoom: "音の織り機",
   ritualAmbientRoom: "アンビエント空間",
   ritualEncryptedHint: "100% E2E暗号化P2P · サーバーからは一切見えません",
   ritualEmptyQuestion: "問いを1枚引く",

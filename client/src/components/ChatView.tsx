@@ -38,15 +38,18 @@ import {
   type AmbientScene,
   type CanvasStroke,
   CHIME_KEYS,
+  type MusicPattern,
   type QuestionTier,
   type RitualEvent,
   type RitualPreset,
 } from "../rituals/types";
 import { CryptoInspector } from "./CryptoInspector";
+import { MusicLoomSheet } from "./MusicLoomSheet";
 import {
   ArtworkCard,
   BlindRevealCard,
   drawNocturnalStrokes,
+  MusicCard,
   QuestionCard,
   StoryCard,
 } from "./RitualCards";
@@ -69,6 +72,8 @@ interface ChatViewProps {
   canvasPromptIdx: number;
   remoteCursor: RemoteCursorState | null;
   peerCanvasActive: boolean;
+  musicPattern: MusicPattern;
+  peerMusicActive: boolean;
   ambientScene: AmbientScene;
   lastChime: ChimePulse | null;
   pendingRitual: RitualPreset | null;
@@ -144,6 +149,8 @@ export function ChatView({
   canvasPromptIdx,
   remoteCursor,
   peerCanvasActive,
+  musicPattern,
+  peerMusicActive,
   ambientScene,
   lastChime,
   pendingRitual,
@@ -163,6 +170,7 @@ export function ChatView({
   const [shareOpen, setShareOpen] = useState(false);
   const [ritualsOpen, setRitualsOpen] = useState(false);
   const [canvasOpen, setCanvasOpen] = useState(false);
+  const [musicOpen, setMusicOpen] = useState(false);
   const [chimeFlash, setChimeFlash] = useState(false);
   const [privacyVeil, setPrivacyVeil] = useState(false);
   const [confirmNext, setConfirmNext] = useState(false);
@@ -300,6 +308,7 @@ export function ChatView({
       setShareOpen(false);
       setRitualsOpen(false);
       setCanvasOpen(false);
+      setMusicOpen(false);
       onNextStranger();
       return;
     }
@@ -318,6 +327,7 @@ export function ChatView({
     setShareOpen(false);
     setRitualsOpen(false);
     setCanvasOpen(false);
+    setMusicOpen(false);
     setBurningOut(true);
     window.setTimeout(() => {
       onBurn();
@@ -368,6 +378,11 @@ export function ChatView({
     void onSendRitual({ op: "canvas_open", promptIdx: canvasPromptIdx });
   }, [canvasPromptIdx, onSendRitual]);
 
+  const handleOpenMusic = useCallback(() => {
+    setMusicOpen(true);
+    void onSendRitual({ op: "music_open" });
+  }, [onSendRitual]);
+
   const launchedPendingRef = useRef<boolean>(false);
   useEffect(() => {
     if (!isConnected || !pendingRitual || launchedPendingRef.current) return;
@@ -383,6 +398,8 @@ export function ChatView({
       handleStartStory();
     } else if (preset === "canvas") {
       handleOpenCanvas();
+    } else if (preset === "music") {
+      handleOpenMusic();
     } else if (preset === "ambient") {
       void onSendRitual({ op: "ambient", scene: "rain" });
     }
@@ -390,6 +407,7 @@ export function ChatView({
     handleDealDilemma,
     handleDealQuestion,
     handleOpenCanvas,
+    handleOpenMusic,
     handleStartStory,
     isConnected,
     onConsumePendingRitual,
@@ -399,11 +417,12 @@ export function ChatView({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (shareOpen || canvasOpen) {
+      if (shareOpen || canvasOpen || musicOpen) {
         if (e.key === "Escape") {
           e.preventDefault();
           setShareOpen(false);
           setCanvasOpen(false);
+          setMusicOpen(false);
         }
         return;
       }
@@ -475,6 +494,7 @@ export function ChatView({
     canvasOpen,
     inspectorOpen,
     isConnected,
+    musicOpen,
     onNextStranger,
     privacyVeil,
     ritualsOpen,
@@ -708,62 +728,77 @@ export function ChatView({
         </div>
       </header>
 
-      {/* Subtle Floating Room Bar (Ambient / Chime / Peer Canvas notifications) */}
-      {isConnected && (activeAmbientLabel || (peerCanvasActive && !canvasOpen) || chimeFlash) && (
-        <div className="shrink-0 z-10 px-3 sm:px-6 pt-1.5 flex flex-wrap items-center justify-center gap-2 animate-fade-in">
-          {activeAmbientLabel && (
-            <div
-              className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border font-mono text-[11px] transition-all ${
-                chimeFlash
-                  ? "bg-wax-soft border-wax/50 text-wax"
-                  : "bg-linen border-hairline text-ink"
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => {
-                  if (!soundEnabled) onToggleSound();
-                  else setRitualsOpen(true);
-                }}
-                className="inline-flex items-center gap-1.5 hover:text-twilight cursor-pointer"
+      {/* Subtle Floating Room Bar (Ambient / Chime / Peer Canvas / Peer Music notifications) */}
+      {isConnected &&
+        (activeAmbientLabel ||
+          (peerCanvasActive && !canvasOpen) ||
+          (peerMusicActive && !musicOpen) ||
+          chimeFlash) && (
+          <div className="shrink-0 z-10 px-3 sm:px-6 pt-1.5 flex flex-wrap items-center justify-center gap-2 animate-fade-in">
+            {activeAmbientLabel && (
+              <div
+                className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border font-mono text-[11px] transition-all ${
+                  chimeFlash
+                    ? "bg-wax-soft border-wax/50 text-wax"
+                    : "bg-linen border-hairline text-ink"
+                }`}
               >
-                <AudioLines className="w-3.5 h-3.5 text-twilight" />
-                <span>{activeAmbientLabel}</span>
-                {!soundEnabled && <span className="text-muted">· {t("ritualTapUnmute")}</span>}
-              </button>
-              <span className="w-px h-3 bg-hairline-strong" />
-              <button
-                type="button"
-                onClick={() =>
-                  void onSendRitual({ op: "chime", note: Math.floor(Math.random() * 5) })
-                }
-                className="inline-flex items-center gap-1 text-verdigris hover:underline cursor-pointer"
-              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!soundEnabled) onToggleSound();
+                    else setRitualsOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 hover:text-twilight cursor-pointer"
+                >
+                  <AudioLines className="w-3.5 h-3.5 text-twilight" />
+                  <span>{activeAmbientLabel}</span>
+                  {!soundEnabled && <span className="text-muted">· {t("ritualTapUnmute")}</span>}
+                </button>
+                <span className="w-px h-3 bg-hairline-strong" />
+                <button
+                  type="button"
+                  onClick={() =>
+                    void onSendRitual({ op: "chime", note: Math.floor(Math.random() * 5) })
+                  }
+                  className="inline-flex items-center gap-1 text-verdigris hover:underline cursor-pointer"
+                >
+                  <Music2 className="w-3 h-3" />
+                  <span>{t("ritualChimeShort")}</span>
+                </button>
+              </div>
+            )}
+
+            {!activeAmbientLabel && chimeFlash && (
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-wax-soft border border-wax/40 font-mono text-[11px] text-wax animate-fade-in">
                 <Music2 className="w-3 h-3" />
-                <span>{t("ritualChimeShort")}</span>
+                <span>{t("ritualChimePulse")}</span>
+              </div>
+            )}
+
+            {peerCanvasActive && !canvasOpen && (
+              <button
+                type="button"
+                onClick={handleOpenCanvas}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-verdigris-soft border border-verdigris/35 hover:bg-verdigris hover:text-verdigris-ink font-mono text-[11px] text-verdigris transition-colors cursor-pointer"
+              >
+                <Palette className="w-3.5 h-3.5" />
+                <span>{t("ritualJoinCanvas")}</span>
               </button>
-            </div>
-          )}
+            )}
 
-          {!activeAmbientLabel && chimeFlash && (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-wax-soft border border-wax/40 font-mono text-[11px] text-wax animate-fade-in">
-              <Music2 className="w-3 h-3" />
-              <span>{t("ritualChimePulse")}</span>
-            </div>
-          )}
-
-          {peerCanvasActive && !canvasOpen && (
-            <button
-              type="button"
-              onClick={handleOpenCanvas}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-verdigris-soft border border-verdigris/35 hover:bg-verdigris hover:text-verdigris-ink font-mono text-[11px] text-verdigris transition-colors cursor-pointer"
-            >
-              <Palette className="w-3.5 h-3.5" />
-              <span>{t("ritualJoinCanvas")}</span>
-            </button>
-          )}
-        </div>
-      )}
+            {peerMusicActive && !musicOpen && (
+              <button
+                type="button"
+                onClick={handleOpenMusic}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-wax-soft border border-wax/40 hover:bg-wax hover:text-wax-ink font-mono text-[11px] text-wax transition-colors cursor-pointer"
+              >
+                <Music2 className="w-3.5 h-3.5" />
+                <span>{t("ritualMusicLoom")}</span>
+              </button>
+            )}
+          </div>
+        )}
 
       {/* Split-Table Workspace: Conversational Manuscript + Permanent Desktop Table Studio */}
       <div className="flex-1 min-h-0 max-w-6xl w-full mx-auto flex overflow-hidden">
@@ -820,6 +855,14 @@ export function ChatView({
                         <EyeOff className="w-3.5 h-3.5 text-verdigris" />
                         <span>{t("ritualBlindReveal")}</span>
                       </button>
+                      <button
+                        type="button"
+                        onClick={handleOpenMusic}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-linen border border-hairline-strong hover:border-wax/50 text-[12.5px] text-ink transition-colors cursor-pointer active:scale-95"
+                      >
+                        <Music2 className="w-3.5 h-3.5 text-wax" />
+                        <span>{t("ritualMusicLoom")}</span>
+                      </button>
                     </div>
                   </div>
                 )}
@@ -865,6 +908,10 @@ export function ChatView({
 
                   if (item.kind === "artwork") {
                     return <ArtworkCard key={item.id} item={item} />;
+                  }
+
+                  if (item.kind === "music") {
+                    return <MusicCard key={item.id} item={item} />;
                   }
 
                   const prev = timeline[idx - 1];
@@ -982,11 +1029,13 @@ export function ChatView({
                   open={ritualsOpen}
                   ambientScene={ambientScene}
                   peerCanvasActive={peerCanvasActive}
+                  peerMusicActive={peerMusicActive}
                   onClose={() => setRitualsOpen(false)}
                   onDealQuestion={handleDealQuestion}
                   onDealDilemma={handleDealDilemma}
                   onStartStory={handleStartStory}
                   onOpenCanvas={handleOpenCanvas}
+                  onOpenMusic={handleOpenMusic}
                   onSelectAmbient={(scene) => void onSendRitual({ op: "ambient", scene })}
                   onSendChime={(note) => void onSendRitual({ op: "chime", note })}
                 />
@@ -1012,7 +1061,7 @@ export function ChatView({
                     }`}
                   >
                     <Sparkles className="w-4 h-4" />
-                    {peerCanvasActive && !canvasOpen && (
+                    {((peerCanvasActive && !canvasOpen) || (peerMusicActive && !musicOpen)) && (
                       <span className="absolute -top-0.5 -end-0.5 w-2.5 h-2.5 rounded-full bg-verdigris ring-2 ring-linen" />
                     )}
                   </button>
@@ -1162,6 +1211,20 @@ export function ChatView({
                     <span className="truncate">{t("ritualThreeWordStory")}</span>
                   </button>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={handleOpenMusic}
+                  className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-linen border border-hairline hover:border-wax/55 text-[12.5px] text-ink transition-all cursor-pointer active:scale-[0.98]"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Music2 className="w-3.5 h-3.5 text-wax shrink-0" />
+                    <span>{t("ritualMusicLoom")}</span>
+                  </span>
+                  <span className="font-mono text-[10.5px] text-slate">
+                    {peerMusicActive ? "● live" : "duet"}
+                  </span>
+                </button>
               </div>
             </div>
 
@@ -1237,6 +1300,15 @@ export function ChatView({
         remoteCursor={remoteCursor}
         onSendRitual={onSendRitual}
         onClose={() => setCanvasOpen(false)}
+      />
+
+      {/* Shared Nocturnal Music Loom Modal */}
+      <MusicLoomSheet
+        open={musicOpen}
+        isConnected={isConnected}
+        pattern={musicPattern}
+        onSendRitual={onSendRitual}
+        onClose={() => setMusicOpen(false)}
       />
 
       {/* Keyboard Shortcuts Popover */}

@@ -239,6 +239,7 @@ const dict: Translations = {
   ritualBlindReveal: "రహస్య ఎంపిక",
   ritualThreeWordStory: "3 పదాల కథ",
   ritualSharedCanvas: "ఉమ్మడి కాన్వాస్",
+  ritualMusicLoom: "సంగీత మగ్గం",
   ritualAmbientRoom: "ధ్వని గది",
   ritualEncryptedHint: "100% E2E ఎన్‌క్రిప్టెడ్ P2P · సర్వర్‌కు ఏమీ కనిపించదు",
   ritualEmptyQuestion: "ఒక ప్రశ్న తీయండి",

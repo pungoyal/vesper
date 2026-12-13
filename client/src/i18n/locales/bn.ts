@@ -240,6 +240,7 @@ const dict: Translations = {
   ritualBlindReveal: "গোপন প্রকাশ",
   ritualThreeWordStory: "৩-শব্দের গল্প",
   ritualSharedCanvas: "যৌথ ক্যানভাস",
+  ritualMusicLoom: "সুরের তাঁত",
   ritualAmbientRoom: "আবহ কক্ষ",
   ritualEncryptedHint: "১০০% এন্ড-টু-এন্ড এনক্রিপ্টেড P2P · সার্ভারে শূন্য দৃশ্যমানতা",
   ritualEmptyQuestion: "একটি প্রশ্ন তুলুন",

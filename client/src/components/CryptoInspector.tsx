@@ -5,8 +5,7 @@ import {
   EyeOff,
   Flame,
   Lock,
-  Moon,
-  Sun,
+  Palette,
   Volume2,
   VolumeX,
   X,
@@ -47,7 +46,7 @@ export function CryptoInspector({
   onClose,
 }: CryptoInspectorProps) {
   const { locale, t } = useI18n();
-  const { theme, toggleTheme } = useTheme();
+  const { meta: themeMeta, toggleTheme } = useTheme();
   if (!open) return null;
 
   const fp = telemetry.fingerprint;
@@ -191,15 +190,10 @@ export function CryptoInspector({
           <button
             type="button"
             onClick={toggleTheme}
-            aria-pressed={theme === "dark"}
             className="col-span-2 inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-hairline bg-paper font-mono text-[11px] text-ink transition-colors cursor-pointer"
           >
-            {theme === "dark" ? (
-              <Sun className="w-3.5 h-3.5 text-wax" />
-            ) : (
-              <Moon className="w-3.5 h-3.5 text-twilight" />
-            )}
-            <span>{theme === "dark" ? "Twilight Paper" : "Celestial Indigo"}</span>
+            <Palette className="w-3.5 h-3.5 text-wax" />
+            <span>{themeMeta.label}</span>
           </button>
         </div>
 

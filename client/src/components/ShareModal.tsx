@@ -57,10 +57,10 @@ function WhatsAppLogo({ className }: { className?: string }) {
 export function ShareModal({ open, source, onClose }: ShareModalProps) {
   const { locale, meta, t } = useI18n();
   const { theme } = useTheme();
+  const defaultEdition = (): PaperEdition =>
+    theme === "paper" ? "linen" : theme === "indigo" ? "indigo" : "obsidian";
   const [format, setFormat] = useState<ShareFormat>("auto");
-  const [edition, setEdition] = useState<PaperEdition>(() =>
-    theme === "dark" ? "indigo" : "linen",
-  );
+  const [edition, setEdition] = useState<PaperEdition>(defaultEdition);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [showVibe, setShowVibe] = useState(true);
   const [showTimestamps, setShowTimestamps] = useState(false);
@@ -78,7 +78,7 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
   useEffect(() => {
     if (open && !wasOpenRef.current && source) {
       setFormat("auto");
-      setEdition(theme === "dark" ? "indigo" : "linen");
+      setEdition(theme === "paper" ? "linen" : theme === "indigo" ? "indigo" : "obsidian");
       setShowVibe(Boolean(source.atmosphereLabel));
       setShowTimestamps(false);
       setStatusMessage(null);
@@ -149,6 +149,7 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
       blindReveal: t("ritualBlindReveal"),
       threeWordStory: t("ritualThreeWordStory"),
       sharedCanvas: t("ritualSharedCanvas"),
+      musicLoom: t("ritualMusicLoom"),
       sameWavelength: t("ritualSameWavelength"),
       differentWorlds: t("ritualDifferentWorlds"),
     }),
@@ -327,6 +328,12 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
         };
       case "artwork":
         return { tag: t("ritualSharedCanvas"), isWax: true, preview: item.prompt };
+      case "music":
+        return {
+          tag: t("ritualMusicLoom"),
+          isWax: true,
+          preview: `${item.title} · ${item.bpm} BPM`,
+        };
     }
   };
 
@@ -414,33 +421,37 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
               </div>
 
               {/* Paper Edition Swatch Toggle */}
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  aria-pressed={edition === "indigo"}
-                  onClick={() => setEdition("indigo")}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-[12px] font-medium transition-colors cursor-pointer ${
-                    edition === "indigo"
-                      ? "bg-linen border-ink text-ink"
-                      : "bg-paper border-hairline text-slate hover:text-ink"
-                  }`}
-                >
-                  <span className="w-3.5 h-3.5 rounded-full bg-[#131C38] border border-white/25 shrink-0" />
-                  <span className="truncate">Twilight Indigo</span>
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={edition === "linen"}
-                  onClick={() => setEdition("linen")}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-[12px] font-medium transition-colors cursor-pointer ${
-                    edition === "linen"
-                      ? "bg-linen border-ink text-ink"
-                      : "bg-paper border-hairline text-slate hover:text-ink"
-                  }`}
-                >
-                  <span className="w-3.5 h-3.5 rounded-full bg-[#F5F0E6] border border-[#17203B]/30 shrink-0" />
-                  <span className="truncate">Warm Linen</span>
-                </button>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(
+                  [
+                    ["obsidian", "Obsidian", "#090A0D", "#E6A960"],
+                    ["linen", "Paper", "#F5F0E6", "#C84B31"],
+                    ["indigo", "Indigo", "#131C38", "#7997F2"],
+                  ] as const
+                ).map(([id, label, bg, accent]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={edition === id}
+                    onClick={() => setEdition(id)}
+                    className={`flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl border text-[12px] font-medium transition-colors cursor-pointer ${
+                      edition === id
+                        ? "bg-linen border-ink text-ink"
+                        : "bg-paper border-hairline text-slate hover:text-ink"
+                    }`}
+                  >
+                    <span
+                      className="w-3.5 h-3.5 rounded-full border border-hairline-strong flex items-center justify-center shrink-0"
+                      style={{ backgroundColor: bg }}
+                    >
+                      <span
+                        className="w-1.5 h-1.5 rounded-full"
+                        style={{ backgroundColor: accent }}
+                      />
+                    </span>
+                    <span className="truncate">{label}</span>
+                  </button>
+                ))}
               </div>
 
               {/* Privacy & Display Toggles */}

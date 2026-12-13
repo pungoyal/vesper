@@ -109,6 +109,13 @@ function VesperChatApp() {
           onOpenSecurity={() => setSecurityOpen(true)}
           onSelectPendingRitual={(preset) => setPendingRitual(preset)}
           onClearPendingRitual={() => setPendingRitual(null)}
+          onLeaveMessage={() => {
+            const preset = pendingRitual;
+            setPendingRitual(null);
+            session.cancelSearch();
+            setNotesPreset(preset);
+            setNotesOpen(true);
+          }}
           onCancel={() => {
             setPendingRitual(null);
             session.cancelSearch();
@@ -130,6 +137,8 @@ function VesperChatApp() {
           canvasPromptIdx={session.canvasPromptIdx}
           remoteCursor={session.remoteCursor}
           peerCanvasActive={session.peerCanvasActive}
+          musicPattern={session.musicPattern}
+          peerMusicActive={session.peerMusicActive}
           ambientScene={session.ambientScene}
           lastChime={session.lastChime}
           pendingRitual={pendingRitual}

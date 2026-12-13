@@ -245,6 +245,7 @@ const dict: Translations = {
   ritualBlindReveal: "Bulag na Bunyag",
   ritualThreeWordStory: "Kuwentong 3-Salita",
   ritualSharedCanvas: "Sabay na Guhit",
+  ritualMusicLoom: "Habihan ng Musika",
   ritualAmbientRoom: "Silid ng Tunog",
   ritualEncryptedHint: "100% E2E encrypted P2P · Walang nakikita ang server",
   ritualEmptyQuestion: "Bumunot ng tanong",

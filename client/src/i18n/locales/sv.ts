@@ -243,6 +243,7 @@ const dict: Translations = {
   ritualBlindReveal: "Blint avslöjande",
   ritualThreeWordStory: "3-ordsberättelse",
   ritualSharedCanvas: "Delad duk",
+  ritualMusicLoom: "Musikväv",
   ritualAmbientRoom: "Stämningsrum",
   ritualEncryptedHint: "100 % E2E-krypterad P2P · Noll serverinsyn",
   ritualEmptyQuestion: "Dra en fråga",

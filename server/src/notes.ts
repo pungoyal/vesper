@@ -39,6 +39,14 @@ export type NoteRitual =
       kind: "sketch";
       prompt: string;
       strokes: SketchStroke[];
+    }
+  | {
+      kind: "music";
+      title: string;
+      scale: "pentatonic" | "lofi" | "lydian" | "blues";
+      voice: "rhodes" | "bell" | "pluck";
+      bpm: number;
+      cells: Array<[number, number]>;
     };
 
 export interface StoredNotePayload {
@@ -85,6 +93,8 @@ const ALLOWED_INKS = new Set([
 ]);
 const ALLOWED_TOOLS = new Set(["glow", "stardust", "aurora", "line", "eraser"]);
 const ALLOWED_SIZES = new Set(["s", "m", "l"]);
+const ALLOWED_MUSIC_SCALES = new Set(["pentatonic", "lofi", "lydian", "blues"]);
+const ALLOWED_MUSIC_VOICES = new Set(["rhodes", "bell", "pluck"]);
 const MAX_SKETCH_STROKES = 50;
 const MAX_SKETCH_POINTS_PER_STROKE = 80;
 const MAX_STORY_SEGMENTS = 8;
@@ -170,6 +180,59 @@ export function sanitizeNoteRitual(raw: unknown): NoteRitual | null {
         strokes.push({ color: so.color, tool, size, sym, points });
       }
       return strokes.length > 0 ? { kind: "sketch", prompt, strokes } : null;
+    }
+    case "music": {
+      const title = cleanLine(obj.title, 80);
+      const bpm = obj.bpm;
+      if (
+        !title ||
+        typeof obj.scale !== "string" ||
+        !ALLOWED_MUSIC_SCALES.has(obj.scale) ||
+        typeof obj.voice !== "string" ||
+        !ALLOWED_MUSIC_VOICES.has(obj.voice) ||
+        typeof bpm !== "number" ||
+        !Number.isInteger(bpm) ||
+        bpm < 64 ||
+        bpm > 132 ||
+        !Array.isArray(obj.cells) ||
+        obj.cells.length === 0 ||
+        obj.cells.length > 96
+      ) {
+        return null;
+      }
+      const seen = new Set<string>();
+      const cells: Array<[number, number]> = [];
+      for (const pair of obj.cells) {
+        if (!Array.isArray(pair) || pair.length !== 2) return null;
+        const [r, c] = pair;
+        if (
+          typeof r !== "number" ||
+          !Number.isInteger(r) ||
+          r < 0 ||
+          r > 5 ||
+          typeof c !== "number" ||
+          !Number.isInteger(c) ||
+          c < 0 ||
+          c > 15
+        ) {
+          return null;
+        }
+        const key = `${r}:${c}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          cells.push([r, c]);
+        }
+      }
+      return cells.length > 0
+        ? {
+            kind: "music",
+            title,
+            scale: obj.scale as "pentatonic" | "lofi" | "lydian" | "blues",
+            voice: obj.voice as "rhodes" | "bell" | "pluck",
+            bpm,
+            cells,
+          }
+        : null;
     }
     default:
       return null;
@@ -286,11 +349,13 @@ export class DeadDropVault {
     const key =
       payload.ritual?.kind === "sketch"
         ? `sketch:${payload.ritual.prompt}:${payload.ritual.strokes.length}:${JSON.stringify(payload.ritual.strokes[0]?.points[0] ?? [])}:${payload.text}`
-        : payload.ritual?.kind === "story"
-          ? `story:${payload.ritual.segments.join("|")}`
-          : payload.ritual?.kind === "dilemma"
-            ? `dilemma:${payload.ritual.optionA}|${payload.ritual.optionB}|${payload.ritual.authorPick}`
-            : payload.text.trim().toLowerCase().replace(/\s+/g, " ");
+        : payload.ritual?.kind === "music"
+          ? `music:${payload.ritual.scale}:${payload.ritual.voice}:${payload.ritual.bpm}:${JSON.stringify(payload.ritual.cells)}:${payload.text}`
+          : payload.ritual?.kind === "story"
+            ? `story:${payload.ritual.segments.join("|")}`
+            : payload.ritual?.kind === "dilemma"
+              ? `dilemma:${payload.ritual.optionA}|${payload.ritual.optionB}|${payload.ritual.authorPick}`
+              : payload.text.trim().toLowerCase().replace(/\s+/g, " ");
     return crypto.createHmac("sha256", this.dedupSalt).update(key).digest("hex");
   }
 

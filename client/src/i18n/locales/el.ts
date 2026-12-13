@@ -245,6 +245,7 @@ const dict: Translations = {
   ritualBlindReveal: "Τυφλή αποκάλυψη",
   ritualThreeWordStory: "Ιστορία 3 λέξεων",
   ritualSharedCanvas: "Κοινός καμβάς",
+  ritualMusicLoom: "Αργαλειός Μουσικής",
   ritualAmbientRoom: "Ατμοσφαιρικό δωμάτιο",
   ritualEncryptedHint: "100% E2E κρυπτογραφημένο P2P · Μηδενική ορατότητα διακομιστή",
   ritualEmptyQuestion: "Τράβηξε μια ερώτηση",

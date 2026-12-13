@@ -12,6 +12,7 @@ import {
   FlipHorizontal2,
   Grid2x2,
   Lock,
+  Music2,
   Palette,
   PenTool,
   Redo2,
@@ -25,6 +26,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { chimes } from "../audio/chimes";
+import { MUSIC_PRESETS } from "../audio/musicEngine";
 import { soundscape } from "../audio/soundscape";
 import { useI18n } from "../i18n";
 import { translateCoarseAge, translateVibe } from "../i18n/helpers";
@@ -51,6 +53,9 @@ import {
   type CanvasInkColor,
   type CanvasStroke,
   type CanvasTool,
+  type MusicPattern,
+  type MusicScale,
+  type MusicVoice,
   normalizeStoryWords,
   type QuestionTier,
   type RitualPreset,
@@ -58,6 +63,8 @@ import {
   splitWords,
 } from "../rituals/types";
 import { LanguagePicker } from "./LanguagePicker";
+import { MusicLoomStudio } from "./MusicLoomSheet";
+import { MusicCard } from "./RitualCards";
 import { ShareModal, type ShareSource } from "./ShareModal";
 import { ThemeToggle } from "./ThemeToggle";
 import { VesperStar } from "./TopBar";
@@ -80,6 +87,14 @@ export type NoteRitualPayload =
       kind: "sketch";
       prompt: string;
       strokes: AsyncSketchStroke[];
+    }
+  | {
+      kind: "music";
+      title: string;
+      scale: MusicScale;
+      voice: MusicVoice;
+      bpm: number;
+      cells: Array<[number, number]>;
     };
 
 interface RevealedNote {
@@ -90,7 +105,7 @@ interface RevealedNote {
   coarseAge: string;
 }
 
-type ComposeTab = "note" | "question" | "dilemma" | "story" | "sketch";
+type ComposeTab = "note" | "question" | "dilemma" | "story" | "sketch" | "music";
 
 interface NotesViewProps {
   soundEnabled: boolean;
@@ -114,6 +129,7 @@ function presetToTab(preset?: RitualPreset | null): ComposeTab {
   if (preset === "dilemma") return "dilemma";
   if (preset === "story") return "story";
   if (preset === "canvas") return "sketch";
+  if (preset === "music") return "music";
   return "note";
 }
 
@@ -191,6 +207,15 @@ export function NotesView({
   const [sketchRedo, setSketchRedo] = useState<AsyncSketchStroke[]>([]);
   const sketchCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const sketchDrawingRef = useRef<boolean>(false);
+
+  // Async Music Loom composer
+  const [musicTitle, setMusicTitle] = useState("Raindrop");
+  const [musicPattern, setMusicPattern] = useState<MusicPattern>(() => ({
+    scale: MUSIC_PRESETS[0]!.scale,
+    voice: MUSIC_PRESETS[0]!.voice,
+    bpm: MUSIC_PRESETS[0]!.bpm,
+    cells: MUSIC_PRESETS[0]!.cells.map(([row, col]) => ({ row, col, by: "me" })),
+  }));
 
   // Vault state
   const [submitting, setSubmitting] = useState(false);
@@ -420,7 +445,9 @@ export function NotesView({
         ? dilemmaOptA.trim().length > 0 && dilemmaOptB.trim().length > 0 && dilemmaPick !== null
         : tab === "story"
           ? storyValid
-          : sketchStrokes.length > 0);
+          : tab === "music"
+            ? musicPattern.cells.length > 0
+            : sketchStrokes.length > 0);
 
   const handleExchange = async (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -491,6 +518,22 @@ export function NotesView({
       if (ok) {
         setSketchStrokes([]);
         setSketchRedo([]);
+      }
+      return;
+    }
+
+    if (tab === "music") {
+      const cleanTitle = musicTitle.trim() || "Midnight Melody";
+      const ok = await postExchange(cleanTitle, {
+        kind: "music",
+        title: cleanTitle,
+        scale: musicPattern.scale,
+        voice: musicPattern.voice,
+        bpm: musicPattern.bpm,
+        cells: musicPattern.cells.map((c) => [c.row, c.col]),
+      });
+      if (ok) {
+        setMusicPattern((prev) => ({ ...prev, cells: [] }));
       }
     }
   };
@@ -652,6 +695,25 @@ export function NotesView({
         ],
       };
     }
+    if (r.kind === "music") {
+      return {
+        kind: "chat",
+        atmosphereLabel: revealedAtmo,
+        items: [
+          {
+            kind: "music",
+            id: "async-music",
+            title: r.title,
+            scale: r.scale,
+            voice: r.voice,
+            bpm: r.bpm,
+            cells: r.cells.map(([row, col]) => ({ row, col, by: "stranger" })),
+            by: "stranger",
+            timestamp: ts,
+          },
+        ],
+      };
+    }
     return {
       kind: "chat",
       atmosphereLabel: revealedAtmo,
@@ -678,6 +740,10 @@ export function NotesView({
 
   const continueWords = splitWords(storyContinueDraft);
   const continueValid = normalizeStoryWords(storyContinueDraft) !== null;
+  const localAtmoPreview = useMemo(
+    () => formatAtmosphere(buildLocalAtmosphere(), locale, (v) => translateVibe(v, t)),
+    [locale, t],
+  );
 
   return (
     <div className="min-h-dvh flex flex-col justify-between bg-paper text-ink animate-fade-in">
@@ -748,6 +814,7 @@ export function NotesView({
                     ["dilemma", t("ritualBlindReveal"), EyeOff],
                     ["story", t("ritualThreeWordStory"), BookOpen],
                     ["sketch", t("ritualSharedCanvas"), Palette],
+                    ["music", t("ritualMusicLoom"), Music2],
                   ] as const
                 ).map(([key, label, Icon]) => {
                   const active = tab === key;
@@ -1141,6 +1208,49 @@ export function NotesView({
                   </div>
                 )}
 
+                {tab === "music" && (
+                  <div className="flex flex-col gap-3">
+                    <input
+                      type="text"
+                      value={musicTitle}
+                      onChange={(e) => setMusicTitle(e.target.value.slice(0, 60))}
+                      placeholder="Name this melody..."
+                      aria-label="Melody title"
+                      className="rounded-xl bg-paper border border-hairline-strong focus:border-wax outline-none px-3.5 py-2 text-[16px] sm:text-[14px] text-ink placeholder:text-muted"
+                    />
+
+                    <MusicLoomStudio
+                      compact
+                      pattern={musicPattern}
+                      onToggleCell={(row, col, on) =>
+                        setMusicPattern((prev) => {
+                          const filtered = prev.cells.filter(
+                            (c) => !(c.row === row && c.col === col),
+                          );
+                          return {
+                            ...prev,
+                            cells: on ? [...filtered, { row, col, by: "me" }] : filtered,
+                          };
+                        })
+                      }
+                      onChangeMeta={(scale, voice, bpm) =>
+                        setMusicPattern((prev) => ({ ...prev, scale, voice, bpm }))
+                      }
+                      onSeedPreset={(idx) => {
+                        const preset = MUSIC_PRESETS[idx % MUSIC_PRESETS.length]!;
+                        setMusicTitle(preset.name);
+                        setMusicPattern({
+                          scale: preset.scale,
+                          voice: preset.voice,
+                          bpm: preset.bpm,
+                          cells: preset.cells.map(([row, col]) => ({ row, col, by: "me" })),
+                        });
+                      }}
+                      onClear={() => setMusicPattern((prev) => ({ ...prev, cells: [] }))}
+                    />
+                  </div>
+                )}
+
                 {/* Attachments: Solar Vibe + Ambient Soundscape */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
@@ -1161,9 +1271,9 @@ export function NotesView({
                         }`}
                       />
                       <span>
-                        {t("notesAttachVibe", {
-                          state: shareAtmosphere ? t("stateOn") : t("stateOff"),
-                        })}
+                        {shareAtmosphere
+                          ? `${localAtmoPreview} · ${t("stateOn")}`
+                          : t("notesAttachVibe", { state: t("stateOff") })}
                       </span>
                     </button>
 
@@ -1416,6 +1526,26 @@ export function NotesView({
                     <span className="font-mono text-[11px] text-wax">{revealed.ritual.prompt}</span>
                     <SketchPreview strokes={revealed.ritual.strokes} />
                   </div>
+                )}
+
+                {revealed.ritual?.kind === "music" && (
+                  <MusicCard
+                    item={{
+                      kind: "music",
+                      id: "revealed-music",
+                      title: revealed.ritual.title,
+                      scale: revealed.ritual.scale,
+                      voice: revealed.ritual.voice,
+                      bpm: revealed.ritual.bpm,
+                      cells: revealed.ritual.cells.map(([row, col]) => ({
+                        row,
+                        col,
+                        by: "stranger",
+                      })),
+                      by: "stranger",
+                      timestamp: Date.now(),
+                    }}
+                  />
                 )}
               </div>
 

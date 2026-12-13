@@ -2,7 +2,7 @@ import { drawNocturnalStrokes } from "../components/RitualCards";
 import type { TimelineItem } from "../p2p/protocol";
 
 export type ShareFormat = "auto" | "square" | "story";
-export type PaperEdition = "indigo" | "linen";
+export type PaperEdition = "obsidian" | "linen" | "indigo";
 
 interface CardPalette {
   outerBg: string;
@@ -36,6 +36,36 @@ interface CardPalette {
 }
 
 const CARD_PALETTES: Record<PaperEdition, CardPalette> = {
+  obsidian: {
+    outerBg: "#090A0D",
+    haloInner: "rgba(230, 169, 96, 0.14)",
+    haloMid: "rgba(52, 211, 153, 0.05)",
+    haloOuter: "rgba(9, 10, 13, 0)",
+    cardTop: "#14161D",
+    cardMid: "#111319",
+    cardBottom: "#0E1015",
+    cardStroke: "rgba(243, 242, 238, 0.12)",
+    divider: "rgba(243, 242, 238, 0.09)",
+    ink: "#F3F2EE",
+    slate: "#A6A8B2",
+    muted: "#7D808D",
+    wax: "#E6A960",
+    waxSoft: "rgba(230, 169, 96, 0.16)",
+    waxBorder: "rgba(230, 169, 96, 0.42)",
+    verdigris: "#34D399",
+    verdigrisSoft: "rgba(52, 211, 153, 0.14)",
+    verdigrisBorder: "rgba(52, 211, 153, 0.36)",
+    twilight: "#93C5FD",
+    meBubbleBg: "rgba(230, 169, 96, 0.14)",
+    meBubbleBorder: "rgba(230, 169, 96, 0.34)",
+    peerBubbleBg: "#171A22",
+    peerBubbleBorder: "rgba(243, 242, 238, 0.1)",
+    ritualBg: "#151821",
+    ritualBorder: "rgba(243, 242, 238, 0.11)",
+    optBg: "#0C0E13",
+    fadeStart: "rgba(14, 16, 21, 0)",
+    fadeEnd: "rgba(14, 16, 21, 0.96)",
+  },
   indigo: {
     outerBg: "#0E1426",
     haloInner: "rgba(121, 151, 242, 0.14)",
@@ -107,6 +137,7 @@ export interface CardLabels {
   blindReveal: string;
   threeWordStory: string;
   sharedCanvas: string;
+  musicLoom: string;
   sameWavelength: string;
   differentWorlds: string;
 }
@@ -540,6 +571,13 @@ type LayoutEntry =
       artH: number;
       cardH: number;
       gapBefore: number;
+    }
+  | {
+      kind: "music";
+      item: Extract<TimelineItem, { kind: "music" }>;
+      gridH: number;
+      cardH: number;
+      gapBefore: number;
     };
 
 function layoutChatBubbles(
@@ -684,6 +722,14 @@ function layoutChatBubbles(
       const cardH = Math.round(66 * scale) + artH + Math.round(20 * scale);
       totalHeight += gapBefore + cardH;
       items.push({ kind: "artwork", item: entry, artH, cardH, gapBefore });
+      return;
+    }
+
+    if (entry.kind === "music") {
+      const gridH = Math.round(168 * scale);
+      const cardH = Math.round(74 * scale) + gridH + Math.round(24 * scale);
+      totalHeight += gapBefore + cardH;
+      items.push({ kind: "music", item: entry, gridH, cardH, gapBefore });
     }
   });
 
@@ -997,6 +1043,63 @@ export async function renderChatCard(options: ChatCardOptions): Promise<Rendered
       ctx.translate(artX, artY);
       drawNocturnalStrokes(ctx, artW, entry.artH, entry.item.strokes, 4 * scale);
       ctx.restore();
+    } else if (entry.kind === "music") {
+      ctx.font = `500 ${Math.round(17 * scale)}px ${FONT_MONO}`;
+      ctx.fillStyle = p.wax;
+      ctx.textBaseline = "top";
+      ctx.textAlign = isRtl ? "right" : "left";
+      ctx.fillText(
+        `${options.labels.musicLoom.toUpperCase()} · ${entry.item.title}`,
+        isRtl ? contentRight - innerPad : contentLeft + innerPad,
+        cursorY + Math.round(22 * scale),
+      );
+
+      ctx.fillStyle = p.slate;
+      ctx.textAlign = isRtl ? "left" : "right";
+      ctx.fillText(
+        `${entry.item.bpm} BPM`,
+        isRtl ? contentLeft + innerPad : contentRight - innerPad,
+        cursorY + Math.round(22 * scale),
+      );
+
+      const gx = contentLeft + Math.round(20 * scale);
+      const gy = cursorY + Math.round(62 * scale);
+      const gw = contentWidth - Math.round(40 * scale);
+      const gh = entry.gridH;
+
+      drawRoundedRect(ctx, gx, gy, gw, gh, Math.round(16 * scale));
+      ctx.fillStyle = p.optBg;
+      ctx.fill();
+      ctx.strokeStyle = p.ritualBorder;
+      ctx.stroke();
+
+      const pad = Math.round(12 * scale);
+      const cellGap = Math.round(5 * scale);
+      const cols = 16;
+      const rows = 6;
+      const cw = (gw - pad * 2 - cellGap * (cols - 1)) / cols;
+      const ch = (gh - pad * 2 - cellGap * (rows - 1)) / rows;
+
+      const activeMap = new Map<string, "me" | "stranger">();
+      for (const c of entry.item.cells) {
+        activeMap.set(`${c.row}:${c.col}`, c.by);
+      }
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cx = gx + pad + c * (cw + cellGap);
+          const cy = gy + pad + r * (ch + cellGap);
+          const owner = activeMap.get(`${r}:${c}`);
+          drawRoundedRect(ctx, cx, cy, cw, ch, Math.round(5 * scale));
+          if (owner) {
+            ctx.fillStyle = owner === "me" ? p.wax : p.verdigris;
+            ctx.fill();
+          } else {
+            ctx.fillStyle = c % 4 === 0 ? p.cardStroke : p.divider;
+            ctx.fill();
+          }
+        }
+      }
     }
 
     ctx.restore();

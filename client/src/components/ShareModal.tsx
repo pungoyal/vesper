@@ -9,6 +9,7 @@ import {
   canCopyImageToClipboard,
   canNativeShareFiles,
   canvasToPngBlob,
+  type PaperEdition,
   type RenderedCard,
   renderChatCard,
   renderNoteCard,
@@ -16,6 +17,7 @@ import {
   type ShareFormat,
   selectDefaultMessageIds,
 } from "../share/renderCard";
+import { useTheme } from "../theme";
 
 export type ShareSource =
   | {
@@ -54,7 +56,11 @@ function WhatsAppLogo({ className }: { className?: string }) {
 
 export function ShareModal({ open, source, onClose }: ShareModalProps) {
   const { locale, meta, t } = useI18n();
+  const { theme } = useTheme();
   const [format, setFormat] = useState<ShareFormat>("auto");
+  const [edition, setEdition] = useState<PaperEdition>(() =>
+    theme === "dark" ? "indigo" : "linen",
+  );
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [showVibe, setShowVibe] = useState(true);
   const [showTimestamps, setShowTimestamps] = useState(false);
@@ -69,10 +75,10 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
   const clipboardAvailable = useMemo(() => canCopyImageToClipboard(), []);
   const hostLabel = useMemo(() => resolveShareHost(), []);
 
-  // Reset smart defaults only when transitioning closed -> open
   useEffect(() => {
     if (open && !wasOpenRef.current && source) {
       setFormat("auto");
+      setEdition(theme === "dark" ? "indigo" : "linen");
       setShowVibe(Boolean(source.atmosphereLabel));
       setShowTimestamps(false);
       setStatusMessage(null);
@@ -85,9 +91,8 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
       }
     }
     wasOpenRef.current = open;
-  }, [open, source]);
+  }, [open, source, theme]);
 
-  // Clean up status timers and dereference preview data URL on close
   useEffect(() => {
     if (!open) {
       setRendered(null);
@@ -150,7 +155,6 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
     [t],
   );
 
-  // Render crisp PNG locally in browser RAM whenever options change
   useEffect(() => {
     if (!open || !source) return;
     let cancelled = false;
@@ -162,6 +166,7 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
           ? await renderChatCard({
               items: selectedItems,
               format,
+              edition,
               atmosphereLabel: atmo,
               showTimestamps,
               locale,
@@ -174,6 +179,7 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
               atmosphereLabel: atmo,
               ageLabel: source.ageLabel,
               format,
+              edition,
               dir: meta.dir,
               hostLabel,
               labels: cardLabels,
@@ -190,6 +196,7 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
     };
   }, [
     cardLabels,
+    edition,
     format,
     hostLabel,
     locale,
@@ -253,13 +260,11 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
     async (app: "X" | "WhatsApp") => {
       if (!rendered) return;
 
-      // Mobile browsers with Web Share Level 2 can attach the PNG directly into WhatsApp/X
       if (nativeShareAvailable) {
         await handleNativeShare();
         return;
       }
 
-      // Desktop: copy PNG to clipboard (or download fallback) first, then open composer
       const copied = await copyImageToClipboard();
       if (copied) {
         flashStatus(t("sharePasteHint", { app }));
@@ -287,7 +292,6 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
   const toggleMessageId = (id: string) => {
     setSelectedIds((prev) => {
       if (prev.includes(id)) {
-        // Keep at least one message selected so the card is never empty
         if (prev.length <= 1) return prev;
         return prev.filter((item) => item !== id);
       }
@@ -299,37 +303,37 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
 
   const totalMessages = source.kind === "chat" ? source.items.length : 0;
 
-  const describeItem = (item: TimelineItem): { tag: string; isAmber: boolean; preview: string } => {
+  const describeItem = (item: TimelineItem): { tag: string; isWax: boolean; preview: string } => {
     switch (item.kind) {
       case "message":
         return {
           tag: item.sender === "me" ? t("shareCardYou") : t("shareCardStranger"),
-          isAmber: item.sender === "me",
+          isWax: item.sender === "me",
           preview: item.text,
         };
       case "question":
-        return { tag: t("ritualQuestionDeck"), isAmber: true, preview: item.prompt };
+        return { tag: t("ritualQuestionDeck"), isWax: true, preview: item.prompt };
       case "dilemma":
         return {
           tag: t("ritualBlindReveal"),
-          isAmber: false,
+          isWax: false,
           preview: `${item.optionA} / ${item.optionB}`,
         };
       case "story":
         return {
           tag: t("ritualThreeWordStory"),
-          isAmber: false,
+          isWax: false,
           preview: item.segments.map((s) => s.text).join(" "),
         };
       case "artwork":
-        return { tag: t("ritualSharedCanvas"), isAmber: true, preview: item.prompt };
+        return { tag: t("ritualSharedCanvas"), isWax: true, preview: item.prompt };
     }
   };
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2 sm:p-5">
       <div
-        className="fixed inset-0 bg-black/75 backdrop-blur-sm animate-fade-in"
+        className="fixed inset-0 bg-night-inlay/55 backdrop-blur-sm animate-fade-in"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -338,61 +342,54 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
         role="dialog"
         aria-modal="true"
         aria-label={t("shareScreenshotTitle")}
-        className="relative z-10 w-full max-w-[900px] max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2.5rem)] rounded-2xl bg-[#12141A] border border-white/[0.1] shadow-[0_32px_90px_-16px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden animate-panel-in"
+        className="relative z-10 w-full max-w-[920px] max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2.5rem)] rounded-2xl vesper-modal flex flex-col overflow-hidden animate-panel-in"
       >
-        {/* Modal Header */}
-        <div className="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-white/[0.07]">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-7 h-7 rounded-full bg-[#E6A960]/12 border border-[#E6A960]/30 flex items-center justify-center shrink-0">
-              <Share2 className="w-3.5 h-3.5 text-[#E6A960]" />
-            </div>
-            <div className="min-w-0">
-              <h2 className="text-[15px] sm:text-[16px] font-medium text-[#F3F2EE] truncate">
-                {t("shareScreenshotTitle")}
-              </h2>
-              <p className="font-mono text-[10.5px] text-[#34D399]/90 flex items-center gap-1 truncate">
-                <ShieldCheck className="w-3 h-3 shrink-0" />
-                <span className="truncate">{t("sharePrivacyNote")}</span>
-              </p>
-            </div>
+        {/* Keepsake Atelier Header */}
+        <div className="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-hairline">
+          <div className="min-w-0">
+            <h2 className="font-serif text-[20px] sm:text-[22px] leading-tight text-ink truncate">
+              {t("shareScreenshotTitle")}
+            </h2>
+            <p className="font-mono text-[10.5px] text-verdigris flex items-center gap-1.5 mt-0.5 truncate">
+              <ShieldCheck className="w-3 h-3 shrink-0" />
+              <span className="truncate">{t("sharePrivacyNote")}</span>
+            </p>
           </div>
 
           <button
             type="button"
             onClick={onClose}
             aria-label={t("shareCloseAria")}
-            className="flex items-center justify-center w-8 h-8 rounded-full text-[#8A8F9B] hover:text-[#F3F2EE] hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
+            className="flex items-center justify-center w-8 h-8 rounded-full text-slate hover:text-ink hover:bg-linen-subtle transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Body: Live Preview + Controls */}
+        {/* Body: Live Gallery Print Stage + Print Controls */}
         <div className="flex-1 min-h-0 overflow-y-auto vesper-scroll grid grid-cols-1 lg:grid-cols-[1.12fr_0.88fr]">
-          {/* Preview Stage */}
-          <div className="bg-[#090A0D]/90 p-3.5 sm:p-5 flex flex-col items-center justify-center gap-2.5 border-b lg:border-b-0 lg:border-e border-white/[0.07]">
+          {/* Preview Mat */}
+          <div className="bg-linen-subtle/90 p-4 sm:p-6 flex flex-col items-center justify-center gap-2.5 border-b lg:border-b-0 lg:border-e border-hairline">
             {rendered ? (
               <img
                 src={rendered.dataUrl}
                 alt={t("shareScreenshotTitle")}
-                className="max-w-full max-h-[28dvh] sm:max-h-[42dvh] lg:max-h-[58dvh] w-auto h-auto rounded-xl border border-white/[0.08] shadow-2xl object-contain"
+                className="max-w-full max-h-[28dvh] sm:max-h-[42dvh] lg:max-h-[58dvh] w-auto h-auto rounded-xl border border-hairline-strong shadow-2xl object-contain"
               />
             ) : (
-              <div className="w-full h-48 rounded-xl bg-[#12141A] border border-white/[0.06] animate-pulse" />
+              <div className="w-full h-48 rounded-xl bg-linen border border-hairline animate-pulse" />
             )}
 
             {rendered?.truncated && (
-              <p className="font-mono text-[11px] text-[#E6A960]/90 text-center">
-                {t("shareOverflowHint")}
-              </p>
+              <p className="font-mono text-[11px] text-wax text-center">{t("shareOverflowHint")}</p>
             )}
           </div>
 
-          {/* Controls & Share Actions */}
+          {/* Print Controls & Actions */}
           <div className="flex flex-col justify-between min-w-0">
-            <div className="p-4 sm:p-5 flex flex-col gap-3.5 sm:gap-4">
-              {/* Aspect Ratio Presets */}
-              <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#0D0E12] border border-white/[0.07]">
+            <div className="p-4 sm:p-5 flex flex-col gap-4">
+              {/* Format Presets */}
+              <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-linen-subtle border border-hairline">
                 {(
                   [
                     ["auto", t("shareFormatAuto")],
@@ -407,13 +404,43 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
                     aria-pressed={format === value}
                     className={`py-2 px-2 rounded-lg text-[12px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
                       format === value
-                        ? "bg-[#E6A960]/16 text-[#F4BE7C] border border-[#E6A960]/35"
-                        : "text-[#8A8F9B] hover:text-[#F3F2EE] border border-transparent"
+                        ? "bg-ink text-paper"
+                        : "text-slate hover:text-ink border border-transparent"
                     }`}
                   >
                     {label}
                   </button>
                 ))}
+              </div>
+
+              {/* Paper Edition Swatch Toggle */}
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  aria-pressed={edition === "indigo"}
+                  onClick={() => setEdition("indigo")}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-[12px] font-medium transition-colors cursor-pointer ${
+                    edition === "indigo"
+                      ? "bg-linen border-ink text-ink"
+                      : "bg-paper border-hairline text-slate hover:text-ink"
+                  }`}
+                >
+                  <span className="w-3.5 h-3.5 rounded-full bg-[#131C38] border border-white/25 shrink-0" />
+                  <span className="truncate">Twilight Indigo</span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={edition === "linen"}
+                  onClick={() => setEdition("linen")}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-[12px] font-medium transition-colors cursor-pointer ${
+                    edition === "linen"
+                      ? "bg-linen border-ink text-ink"
+                      : "bg-paper border-hairline text-slate hover:text-ink"
+                  }`}
+                >
+                  <span className="w-3.5 h-3.5 rounded-full bg-[#F5F0E6] border border-[#17203B]/30 shrink-0" />
+                  <span className="truncate">Warm Linen</span>
+                </button>
               </div>
 
               {/* Privacy & Display Toggles */}
@@ -427,14 +454,12 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
                       onClick={() => setShowVibe((v) => !v)}
                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-mono text-[11px] transition-colors cursor-pointer ${
                         showVibe
-                          ? "bg-[#E6A960]/[0.1] border-[#E6A960]/35 text-[#F4BE7C]"
-                          : "bg-[#0D0E12] border-white/[0.08] text-[#8A8F9B]"
+                          ? "bg-wax-soft border-wax/35 text-ink"
+                          : "bg-paper border-hairline text-slate"
                       }`}
                     >
                       <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          showVibe ? "bg-[#E6A960]" : "bg-[#666B77]"
-                        }`}
+                        className={`w-1.5 h-1.5 rounded-full ${showVibe ? "bg-wax" : "bg-muted"}`}
                       />
                       <span>{t("shareShowVibe")}</span>
                     </button>
@@ -448,13 +473,13 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
                       onClick={() => setShowTimestamps((v) => !v)}
                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-mono text-[11px] transition-colors cursor-pointer ${
                         showTimestamps
-                          ? "bg-[#E6A960]/[0.1] border-[#E6A960]/35 text-[#F4BE7C]"
-                          : "bg-[#0D0E12] border-white/[0.08] text-[#8A8F9B]"
+                          ? "bg-wax-soft border-wax/35 text-ink"
+                          : "bg-paper border-hairline text-slate"
                       }`}
                     >
                       <span
                         className={`w-1.5 h-1.5 rounded-full ${
-                          showTimestamps ? "bg-[#E6A960]" : "bg-[#666B77]"
+                          showTimestamps ? "bg-wax" : "bg-muted"
                         }`}
                       />
                       <span>{t("shareShowTime")}</span>
@@ -463,11 +488,11 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
                 </div>
               )}
 
-              {/* Selective Message Picker (Chat Mode) */}
+              {/* Selective Moments Picker */}
               {source.kind === "chat" && totalMessages > 1 && (
                 <div className="flex flex-col gap-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] text-[#8A8F9B]">
+                    <span className="font-mono text-[11px] text-slate">
                       {t("shareSelectMessages", {
                         selected: selectedItems.length,
                         total: totalMessages,
@@ -478,7 +503,7 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
                         <button
                           type="button"
                           onClick={() => setSelectedIds(selectDefaultMessageIds(source.items))}
-                          className="px-2 py-0.5 rounded-md bg-[#0D0E12] border border-white/[0.08] font-mono text-[10.5px] text-[#8A8F9B] hover:text-[#F3F2EE] cursor-pointer"
+                          className="px-2 py-0.5 rounded-md bg-paper border border-hairline font-mono text-[10.5px] text-slate hover:text-ink cursor-pointer"
                         >
                           {t("shareSelectRecent")}
                         </button>
@@ -486,14 +511,14 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
                       <button
                         type="button"
                         onClick={() => setSelectedIds(source.items.map((m) => m.id))}
-                        className="px-2 py-0.5 rounded-md bg-[#0D0E12] border border-white/[0.08] font-mono text-[10.5px] text-[#8A8F9B] hover:text-[#F3F2EE] cursor-pointer"
+                        className="px-2 py-0.5 rounded-md bg-paper border border-hairline font-mono text-[10.5px] text-slate hover:text-ink cursor-pointer"
                       >
                         {t("shareSelectAll")}
                       </button>
                     </div>
                   </div>
 
-                  <div className="max-h-36 overflow-y-auto vesper-scroll rounded-xl bg-[#0D0E12] border border-white/[0.07] p-1.5 flex flex-col gap-1">
+                  <div className="max-h-36 overflow-y-auto vesper-scroll rounded-xl bg-paper border border-hairline p-1.5 flex flex-col gap-1">
                     {source.items.map((item) => {
                       const active = selectedIds.includes(item.id);
                       const desc = describeItem(item);
@@ -505,22 +530,20 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
                           aria-pressed={active}
                           className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-start text-[12px] transition-colors cursor-pointer ${
                             active
-                              ? "bg-white/[0.06] text-[#F3F2EE]"
-                              : "text-[#666B77] hover:bg-white/[0.03]"
+                              ? "bg-linen-subtle text-ink"
+                              : "text-muted hover:bg-linen-subtle/50"
                           }`}
                         >
                           <span
                             className={`w-4 h-4 rounded flex items-center justify-center shrink-0 border ${
-                              active
-                                ? "bg-[#E6A960] border-[#E6A960] text-[#090A0D]"
-                                : "border-white/[0.15]"
+                              active ? "bg-wax border-wax text-wax-ink" : "border-hairline-strong"
                             }`}
                           >
                             {active && <Check className="w-3 h-3 stroke-[2.75]" />}
                           </span>
                           <span
                             className={`font-mono text-[10px] shrink-0 ${
-                              desc.isAmber ? "text-[#E6A960]" : "text-[#8A8F9B]"
+                              desc.isWax ? "text-wax" : "text-slate"
                             }`}
                           >
                             {desc.tag}
@@ -536,21 +559,20 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
               )}
             </div>
 
-            {/* Action Buttons (sticky at bottom on mobile for instant 1-tap sharing) */}
-            <div className="sticky bottom-0 z-10 bg-[#12141A]/95 backdrop-blur-md px-4 sm:px-5 py-3.5 sm:py-4 flex flex-col gap-2 border-t border-white/[0.07]">
+            {/* Action Buttons */}
+            <div className="sticky bottom-0 z-10 bg-linen/95 backdrop-blur-md px-4 sm:px-5 py-3.5 sm:py-4 flex flex-col gap-2 border-t border-hairline">
               {statusMessage && (
-                <output className="px-3 py-2 rounded-xl bg-[#34D399]/10 border border-[#34D399]/25 font-mono text-[11px] text-[#34D399] text-center animate-fade-in">
+                <output className="px-3 py-2 rounded-xl bg-verdigris-soft border border-verdigris/30 font-mono text-[11px] text-verdigris text-center animate-fade-in">
                   {statusMessage}
                 </output>
               )}
 
-              {/* Primary CTA: Native Share on Mobile, Copy Image on Desktop */}
               {nativeShareAvailable ? (
                 <button
                   type="button"
                   disabled={!rendered}
                   onClick={() => void handleNativeShare()}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-[#E6A960] hover:bg-[#F4BE7C] text-[#090A0D] text-[14px] font-medium transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50"
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-wax hover:bg-wax-hover text-wax-ink text-[14px] font-medium transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50"
                 >
                   <Share2 className="w-4 h-4 shrink-0" />
                   <span>{t("shareNativeButton")}</span>
@@ -568,7 +590,7 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
                       void triggerDownload();
                     }
                   }}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-[#E6A960] hover:bg-[#F4BE7C] text-[#090A0D] text-[14px] font-medium transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50"
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-wax hover:bg-wax-hover text-wax-ink text-[14px] font-medium transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50"
                 >
                   {copiedState ? (
                     <Check className="w-4 h-4 shrink-0" />
@@ -587,13 +609,12 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
                 </button>
               )}
 
-              {/* Secondary Row: X (Twitter), WhatsApp, Save PNG */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 <button
                   type="button"
                   disabled={!rendered}
                   onClick={() => void handleSocialLaunch("X")}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#0D0E12] border border-white/[0.1] hover:border-white/[0.25] text-[12.5px] font-medium text-[#F3F2EE] transition-colors active:scale-[0.98] cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-paper border border-hairline-strong hover:border-ink/40 text-[12.5px] font-medium text-ink transition-colors active:scale-[0.98] cursor-pointer disabled:opacity-50"
                 >
                   <XLogo className="w-3.5 h-3.5 shrink-0" />
                   <span>X</span>
@@ -603,7 +624,7 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
                   type="button"
                   disabled={!rendered}
                   onClick={() => void handleSocialLaunch("WhatsApp")}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#0D0E12] border border-white/[0.1] hover:border-[#25D366]/45 hover:text-[#4ADE80] text-[12.5px] font-medium text-[#F3F2EE] transition-colors active:scale-[0.98] cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-paper border border-hairline-strong hover:border-verdigris/60 text-[12.5px] font-medium text-ink transition-colors active:scale-[0.98] cursor-pointer disabled:opacity-50"
                 >
                   <WhatsAppLogo className="w-4 h-4 shrink-0 text-[#25D366]" />
                   <span className="truncate">WhatsApp</span>
@@ -613,10 +634,10 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
                   type="button"
                   disabled={!rendered}
                   onClick={() => void triggerDownload()}
-                  className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#0D0E12] border border-white/[0.1] hover:border-[#E6A960]/45 text-[12.5px] font-medium text-[#C5C8D0] hover:text-[#F3F2EE] transition-colors active:scale-[0.98] cursor-pointer disabled:opacity-50"
+                  className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-paper border border-hairline-strong hover:border-wax/50 text-[12.5px] font-medium text-ink transition-colors active:scale-[0.98] cursor-pointer disabled:opacity-50"
                 >
                   {downloadedState ? (
-                    <Check className="w-3.5 h-3.5 shrink-0 text-[#34D399]" />
+                    <Check className="w-3.5 h-3.5 shrink-0 text-verdigris" />
                   ) : (
                     <Download className="w-3.5 h-3.5 shrink-0" />
                   )}

@@ -7,6 +7,7 @@ import { SecurityModal } from "./components/SecurityModal";
 import { I18nProvider, useI18n } from "./i18n";
 import { useVesperSession } from "./p2p/useVesperSession";
 import type { RitualPreset } from "./rituals/types";
+import { ThemeProvider } from "./theme";
 
 const AdminDashboard = lazy(() => import("./components/AdminDashboard"));
 
@@ -94,6 +95,7 @@ function VesperChatApp() {
         <SearchingView
           phase={session.phase}
           matchingCount={session.matchingCount}
+          notesWaiting={session.notesWaiting}
           poolReachable={session.poolReachable}
           soundEnabled={soundEnabled}
           statusNote={session.statusNote}
@@ -101,6 +103,7 @@ function VesperChatApp() {
           modalOpen={securityOpen}
           onToggleSound={() => setSoundEnabled((s) => !s)}
           onOpenSecurity={() => setSecurityOpen(true)}
+          onSelectPendingRitual={(preset) => setPendingRitual(preset)}
           onClearPendingRitual={() => setPendingRitual(null)}
           onCancel={() => {
             setPendingRitual(null);
@@ -155,15 +158,19 @@ export function App() {
 
   if (isAdminRoute) {
     return (
-      <Suspense fallback={<div className="min-h-dvh bg-[#090A0D]" />}>
-        <AdminDashboard />
-      </Suspense>
+      <ThemeProvider>
+        <Suspense fallback={<div className="min-h-dvh bg-paper" />}>
+          <AdminDashboard />
+        </Suspense>
+      </ThemeProvider>
     );
   }
 
   return (
-    <I18nProvider>
-      <VesperChatApp />
-    </I18nProvider>
+    <ThemeProvider>
+      <I18nProvider>
+        <VesperChatApp />
+      </I18nProvider>
+    </ThemeProvider>
   );
 }

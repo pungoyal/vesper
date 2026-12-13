@@ -130,6 +130,40 @@ async function main() {
       `Expected 0 WebSockets on Landing, saw ${landingWebSockets}`,
     );
 
+    // Verify automatic timezone-based theme + 1-click top-right toggle (with zero storage writes)
+    for (const [label, pg] of [
+      ["Berlin", pageA],
+      ["Tokyo", pageB],
+    ]) {
+      const check = await pg.evaluate(() => {
+        const h = new Date().getHours();
+        const expected = h >= 19 || h < 6 ? "dark" : "light";
+        return {
+          expected,
+          actual: document.documentElement.dataset.theme,
+          hasDarkClass: document.documentElement.classList.contains("dark"),
+        };
+      });
+      assert.equal(check.actual, check.expected, `${label} auto theme mismatch`);
+      assert.equal(check.hasDarkClass, check.expected === "dark");
+    }
+
+    const beforeTheme = await pageA.evaluate(() => document.documentElement.dataset.theme);
+    await pageA
+      .getByRole("button", { name: /Switch to (Celestial Indigo|Twilight Paper)/i })
+      .click();
+    const afterTheme = await pageA.evaluate(() => document.documentElement.dataset.theme);
+    assert.notEqual(afterTheme, beforeTheme, "Expected 1-click theme toggle to switch modes");
+    await assertResponsive(pageA, `desktop:landing-${afterTheme}`, false);
+    await pageA
+      .getByRole("button", { name: /Switch to (Celestial Indigo|Twilight Paper)/i })
+      .click();
+    assert.equal(
+      await pageA.evaluate(() => document.documentElement.dataset.theme),
+      beforeTheme,
+      "Expected second click to restore theme",
+    );
+
     // Confirm default: coarse region & local time toggle is ON by default
     const atmoSwitchA = pageA.getByRole("switch", { name: /Share coarse region/i });
     const atmoSwitchB = pageB.getByRole("switch", { name: /Share coarse region/i });

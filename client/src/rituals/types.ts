@@ -47,6 +47,8 @@ export const AMBIENT_SCENES: readonly AmbientScene[] = [
   "cafe",
 ] as const;
 
+export const CHIME_KEYS = ["D", "E", "F♯", "A", "B"] as const;
+
 export interface CanvasStroke {
   id: string;
   sender: "me" | "stranger";

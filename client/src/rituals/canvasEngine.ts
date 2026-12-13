@@ -137,8 +137,8 @@ function drawSinglePath(
   ctx.lineJoin = "round";
 
   if (tool === "eraser") {
-    ctx.strokeStyle = "#0A0B0F";
-    ctx.fillStyle = "#0A0B0F";
+    ctx.strokeStyle = "#131C38";
+    ctx.fillStyle = "#131C38";
     ctx.lineWidth = lineWidth * 3.2;
     ctx.shadowBlur = 0;
   } else if (tool === "aurora") {
@@ -198,21 +198,21 @@ export function renderNocturnalCanvas(
   options: DrawCanvasOptions = {},
 ): void {
   const baseLineWidth = options.baseLineWidth ?? 4.2;
-  ctx.fillStyle = "#0A0B0F";
+  ctx.fillStyle = "#131C38";
   ctx.fillRect(0, 0, width, height);
 
-  // Subtle ambient vignette
+  // Subtle twilight sky zenith sheen
   const grad = ctx.createRadialGradient(
     width * 0.5,
-    height * 0.45,
+    height * 0.42,
     10,
     width * 0.5,
-    height * 0.45,
+    height * 0.42,
     Math.max(width, height) * 0.72,
   );
-  grad.addColorStop(0, "rgba(230, 169, 96, 0.05)");
-  grad.addColorStop(0.58, "rgba(52, 211, 153, 0.018)");
-  grad.addColorStop(1, "rgba(10, 11, 15, 0)");
+  grad.addColorStop(0, "rgba(121, 151, 242, 0.11)");
+  grad.addColorStop(0.55, "rgba(220, 93, 66, 0.045)");
+  grad.addColorStop(1, "rgba(11, 17, 34, 0.32)");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, width, height);
 

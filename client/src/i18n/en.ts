@@ -1,6 +1,6 @@
 export const en = {
   // Document & brand
-  docTitle: "vesper — private p2p stranger chat",
+  docTitle: "vesper — nocturnal ritual salon",
   docTitleUnread: "• New message — vesper",
 
   // TopBar & Language Switcher
@@ -21,10 +21,11 @@ export const en = {
   languageMatchHint: "Matching prefers your selected language",
 
   // LandingView
-  landingBadge: "P2P · ECDH AES-256 · ZERO LOGS",
-  landingTitleBefore: "Speak freely with a ",
-  landingTitleAccent: "stranger.",
-  landingSubtitle: "Direct browser-to-browser chat, or burn-after-reading notes left in the dark.",
+  landingBadge: "A NOCTURNAL RITUAL SALON FOR TWO",
+  landingTitleBefore: "Sit across from a stranger, ",
+  landingTitleAccent: "then let the night erase it.",
+  landingSubtitle:
+    "Draw constellations, play blind dilemmas, co-write surreal stories, or share midnight rain — direct browser-to-browser, or sealed in RAM for whoever wanders in next.",
   ctaMeetStranger: "Meet a Stranger",
   ctaMeetSub: "Live 1-on-1 E2E P2P text chat",
   ctaLeaveMessage: "Leave a Message",

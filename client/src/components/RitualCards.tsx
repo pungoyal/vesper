@@ -11,13 +11,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import {
-  MUSIC_ROWS,
-  MUSIC_SCALE_INFO,
-  MUSIC_STEPS,
-  MUSIC_VOICE_LABELS,
-  musicEngine,
-} from "../audio/musicEngine";
+import { MUSIC_ROWS, MUSIC_STEPS, MUSIC_VOICE_LABELS, musicEngine } from "../audio/musicEngine";
 import { useI18n } from "../i18n";
 import { renderNocturnalCanvas } from "../rituals/canvasEngine";
 import {
@@ -395,16 +389,24 @@ export function MusicCard({ item }: MusicCardProps) {
     return map;
   }, [item.cells]);
 
-  // Stop playback cleanly if the underlying item changes (e.g., new burned Dead-Drop melody) or on unmount
+  const patternKey = useMemo(
+    () =>
+      `${item.id}|${item.scale}|${item.voice}|${item.bpm}|${item.cells
+        .map((c) => `${c.row}:${c.col}:${c.by}`)
+        .join(",")}`,
+    [item.id, item.scale, item.voice, item.bpm, item.cells],
+  );
+
+  // Stop playback cleanly only when the underlying melody content actually changes or on unmount
   useEffect(() => {
-    void item;
+    void patternKey;
     musicEngine.stop(ownerId);
     setPlaying(false);
     setPlayhead(-1);
     return () => {
       musicEngine.stop(ownerId);
     };
-  }, [item, ownerId]);
+  }, [patternKey, ownerId]);
 
   const togglePlay = () => {
     if (playing) {
@@ -425,25 +427,29 @@ export function MusicCard({ item }: MusicCardProps) {
 
   return (
     <article className="w-full my-4 rounded-2xl vesper-card overflow-hidden animate-msg-in">
-      <div className="px-4 sm:px-5 py-3 flex items-center justify-between gap-2 border-b border-hairline">
-        <div className="flex items-center gap-2 min-w-0">
-          <Music2 className="w-3.5 h-3.5 text-wax shrink-0" />
-          <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-wax shrink-0">
-            {t("ritualMusicLoom")}
+      <div className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="w-8 h-8 rounded-full bg-wax-soft border border-wax/25 flex items-center justify-center text-wax shrink-0">
+            <Music2 className="w-3.5 h-3.5" />
           </span>
-          <span dir="auto" className="text-[12.5px] font-medium text-ink truncate">
-            · {item.title}
-          </span>
+          <div className="min-w-0">
+            <div dir="auto" className="text-[14px] font-medium text-ink truncate">
+              {item.title}
+            </div>
+            <div className="text-[11px] text-slate truncate">
+              {t("ritualMusicLoom")} · {MUSIC_VOICE_LABELS[item.voice]} · {item.bpm} BPM
+            </div>
+          </div>
         </div>
 
         <button
           type="button"
           onClick={togglePlay}
           aria-pressed={playing}
-          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-mono text-[11px] transition-colors cursor-pointer shrink-0 ${
+          className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-all active:scale-95 cursor-pointer shrink-0 ${
             playing
-              ? "bg-verdigris text-verdigris-ink font-medium"
-              : "bg-wax hover:bg-wax-hover text-wax-ink font-medium"
+              ? "bg-verdigris text-verdigris-ink"
+              : "bg-wax hover:bg-wax-hover text-wax-ink vesper-amber-cta"
           }`}
         >
           {playing ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
@@ -451,8 +457,8 @@ export function MusicCard({ item }: MusicCardProps) {
         </button>
       </div>
 
-      <div className="p-3 sm:p-4 bg-[#0B0D14] flex flex-col gap-2" dir="ltr">
-        <div className="flex flex-col gap-1">
+      <div className="px-4 sm:px-5 pb-4 pt-1 flex flex-col gap-1" dir="ltr">
+        <div className="rounded-xl bg-night-inlay/85 border border-white/8 p-2.5 flex flex-col gap-1">
           {Array.from({ length: MUSIC_ROWS }).map((_, r) => (
             <div key={r} className="grid grid-cols-16 gap-1">
               {Array.from({ length: MUSIC_STEPS }).map((__, c) => {
@@ -462,11 +468,11 @@ export function MusicCard({ item }: MusicCardProps) {
                 return (
                   <span
                     key={c}
-                    className={`h-2.5 sm:h-3 rounded-[3px] transition-all duration-100 ${
+                    className={`h-2 sm:h-2.5 rounded-full transition-all duration-100 ${
                       active
                         ? owner === "stranger"
-                          ? `bg-[#34D399] ${isHead ? "scale-110 shadow-[0_0_10px_#34D399]" : ""}`
-                          : `bg-[#E6A960] ${isHead ? "scale-110 shadow-[0_0_10px_#E6A960]" : ""}`
+                          ? `bg-[#5EEAD4] ${isHead ? "scale-110 shadow-[0_0_12px_#5EEAD4]" : ""}`
+                          : `bg-[#F5B769] ${isHead ? "scale-110 shadow-[0_0_12px_#F5B769]" : ""}`
                         : isHead
                           ? "bg-white/20"
                           : c % 4 === 0
@@ -478,13 +484,6 @@ export function MusicCard({ item }: MusicCardProps) {
               })}
             </div>
           ))}
-        </div>
-
-        <div className="flex items-center justify-between pt-1 font-mono text-[10px] text-[#9AA2BA]">
-          <span>
-            {MUSIC_SCALE_INFO[item.scale].label} · {MUSIC_VOICE_LABELS[item.voice]}
-          </span>
-          <span className="tabular-nums">{item.bpm} BPM</span>
         </div>
       </div>
     </article>

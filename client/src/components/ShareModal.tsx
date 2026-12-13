@@ -424,9 +424,9 @@ export function ShareModal({ open, source, onClose }: ShareModalProps) {
               <div className="grid grid-cols-3 gap-1.5">
                 {(
                   [
-                    ["obsidian", "Obsidian", "#090A0D", "#E6A960"],
-                    ["linen", "Paper", "#F5F0E6", "#C84B31"],
-                    ["indigo", "Indigo", "#131C38", "#7997F2"],
+                    ["obsidian", "Velvet", "#131117", "#F5B769"],
+                    ["linen", "Linen", "#F7F2E9", "#A83820"],
+                    ["indigo", "Indigo", "#0F1529", "#F4978E"],
                   ] as const
                 ).map(([id, label, bg, accent]) => (
                   <button

@@ -111,6 +111,7 @@ interface NotesViewProps {
   soundEnabled: boolean;
   shareAtmosphere: boolean;
   initialPreset?: RitualPreset | null;
+  initialDraft?: string;
   receiptIds?: string[];
   onRecordReceiptId?: (id: string) => void;
   onToggleShareAtmosphere: () => void;
@@ -166,6 +167,7 @@ export function NotesView({
   soundEnabled,
   shareAtmosphere,
   initialPreset,
+  initialDraft,
   receiptIds,
   onRecordReceiptId,
   onToggleShareAtmosphere,
@@ -179,7 +181,7 @@ export function NotesView({
   );
 
   // Plain / Question draft
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(() => initialDraft ?? "");
   const [questionTier, setQuestionTier] = useState<QuestionTier>("deeper");
   const [questionPrompt, setQuestionPrompt] = useState<string>(() =>
     pickNextItem(QUESTION_DECK.deeper),
@@ -770,11 +772,31 @@ export function NotesView({
     return formatAtmosphere(buildLocalAtmosphere(), locale, (v) => translateVibe(v, t));
   }, [locale, minuteBucket, t]);
 
+  const revealedMusicItem = useMemo(() => {
+    if (revealed?.ritual?.kind !== "music") return null;
+    const r = revealed.ritual;
+    return {
+      kind: "music" as const,
+      id: "revealed-music",
+      title: r.title,
+      scale: r.scale,
+      voice: r.voice,
+      bpm: r.bpm,
+      cells: r.cells.map(([row, col]) => ({
+        row,
+        col,
+        by: "stranger" as const,
+      })),
+      by: "stranger" as const,
+      timestamp: 0,
+    };
+  }, [revealed?.ritual]);
+
   return (
     <div className="min-h-dvh flex flex-col justify-between bg-paper text-ink animate-fade-in">
-      {/* Floating Archival Poste Restante Header */}
+      {/* Floating Velvet Hearth Bottle Post Header */}
       <header className="w-full shrink-0 z-20 px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pt-5 pb-1">
-        <div className="max-w-6xl mx-auto flex items-center justify-between gap-2 sm:gap-3 bg-linen/92 backdrop-blur-md border border-hairline rounded-full px-3 sm:px-5 py-2 sm:py-2.5 shadow-[var(--v-card-shadow)]">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-2 sm:gap-3 vesper-card rounded-full px-3 sm:px-5 py-2 sm:py-2.5">
           <button
             type="button"
             onClick={onBack}
@@ -787,23 +809,23 @@ export function NotesView({
             </kbd>
           </button>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="w-7 h-7 rounded-full bg-wax-soft border border-wax/25 flex items-center justify-center shrink-0">
+              <VesperStar className="w-2.5 h-2.5" />
+            </span>
             <span className="font-serif text-[20px] sm:text-[21px] leading-none tracking-[-0.02em] text-ink lowercase font-medium">
               vesper
             </span>
-            <VesperStar className="w-2.5 h-2.5" />
             <span className="hidden sm:inline text-muted">·</span>
-            <span className="hidden sm:inline font-mono text-[11px] text-slate">
-              {t("deadDropTag")}
-            </span>
+            <span className="hidden sm:inline text-[12.5px] text-slate">{t("deadDropTag")}</span>
           </div>
 
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <LanguagePicker compact />
 
-            <div className="hidden sm:inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-verdigris-soft border border-verdigris/25 whitespace-nowrap shrink-0">
+            <div className="hidden sm:inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1 rounded-full bg-verdigris-soft border border-verdigris/25 whitespace-nowrap shrink-0">
               <span className="w-1.5 h-1.5 rounded-full bg-verdigris vesper-verdigris-glow shrink-0" />
-              <span className="font-mono text-[10px] sm:text-[11px] text-verdigris tracking-[0.03em]">
+              <span className="text-[11.5px] font-medium text-verdigris">
                 <span className="hidden md:inline">{t("notesBadgeFull")}</span>
                 <span className="md:hidden">{t("notesBadgeShort")}</span>
               </span>
@@ -818,13 +840,14 @@ export function NotesView({
       <main className="flex-1 flex items-center justify-center px-3 sm:px-6 py-6 sm:py-10 vesper-salon-halo">
         <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 items-stretch">
           {/* Folio I: Compose & Seal */}
-          <section className="min-w-0 rounded-2xl vesper-card p-5 sm:p-8 flex flex-col justify-between gap-6">
+          <section className="min-w-0 rounded-3xl vesper-card p-5 sm:p-8 flex flex-col justify-between gap-6">
             <div className="flex flex-col gap-5">
               <div className="flex flex-col gap-2">
-                <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
-                  folio i · {t("deadDropTag")}
+                <span className="self-start inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-wax-soft border border-wax/25 text-[11.5px] font-medium text-wax">
+                  <Feather className="w-3 h-3" />
+                  <span>{t("deadDropTag")}</span>
                 </span>
-                <h1 className="font-serif text-[28px] sm:text-[34px] leading-[1.14] tracking-[-0.015em] text-ink">
+                <h1 className="font-serif text-[28px] sm:text-[34px] leading-[1.14] tracking-[-0.015em] text-ink mt-1">
                   {t("notesTitle")}
                 </h1>
                 <p className="text-[14px] leading-[1.6] text-slate">{t("notesSubtitle")}</p>
@@ -929,7 +952,7 @@ export function NotesView({
                         placeholder={t("notesPlaceholder")}
                         aria-label={t("notesTextareaAria")}
                         dir="auto"
-                        className="w-full rounded-xl bg-paper border border-hairline-strong focus:border-wax outline-none resize-none p-4 pb-8 text-[16px] leading-[1.6] text-ink placeholder:text-muted transition-colors vesper-scroll"
+                        className="w-full rounded-2xl bg-paper/75 border border-hairline focus:border-wax/55 focus:ring-2 focus:ring-wax/15 outline-none resize-none p-4 pb-8 text-[16px] leading-[1.6] text-ink placeholder:text-muted transition-all vesper-scroll"
                       />
                       <span className="absolute bottom-3 end-3.5 font-mono text-[11px] text-muted tabular-nums">
                         {draft.length}/{MAX_NOTE_CHARS}
@@ -1276,47 +1299,52 @@ export function NotesView({
                   </div>
                 )}
 
-                {/* Attachments: Solar Vibe + Ambient Soundscape */}
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                {/* Attachments: Transparent Sliding Switch + Cozy Sound Mood */}
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       role="switch"
                       aria-checked={shareAtmosphere}
                       onClick={onToggleShareAtmosphere}
-                      className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border font-mono text-[11px] transition-colors cursor-pointer ${
-                        shareAtmosphere
-                          ? "bg-wax-soft border-wax/35 text-ink"
-                          : "bg-paper border-hairline text-slate hover:border-hairline-strong"
-                      }`}
+                      className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-paper/60 border border-hairline hover:border-wax/45 text-[12px] transition-colors cursor-pointer"
                     >
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                          shareAtmosphere ? "bg-wax" : "bg-muted"
-                        }`}
-                      />
-                      <span>
+                      <span className={shareAtmosphere ? "text-ink font-medium" : "text-slate"}>
                         {shareAtmosphere
-                          ? `${localAtmoPreview} · ${t("stateOn")}`
+                          ? localAtmoPreview
                           : t("notesAttachVibe", { state: t("stateOff") })}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className={`relative inline-flex items-center w-8 h-4.5 rounded-full transition-colors shrink-0 p-0.5 ${
+                          shareAtmosphere
+                            ? "bg-verdigris/85 justify-end"
+                            : "bg-linen-subtle border border-hairline justify-start"
+                        }`}
+                      >
+                        <span
+                          className={`w-3.5 h-3.5 rounded-full shadow-sm transition-colors duration-150 ${
+                            shareAtmosphere ? "bg-verdigris-ink" : "bg-ink/85"
+                          }`}
+                        />
                       </span>
                     </button>
 
                     <button
                       type="button"
                       onClick={cycleAmbient}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-mono text-[11px] transition-colors cursor-pointer ${
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[12px] transition-colors cursor-pointer ${
                         ambient !== "off"
-                          ? "bg-twilight border-twilight text-twilight-ink font-medium"
-                          : "bg-paper border-hairline text-slate hover:border-hairline-strong"
+                          ? "bg-verdigris-soft border-verdigris/40 text-verdigris font-medium"
+                          : "bg-paper/60 border-hairline text-slate hover:text-ink hover:border-hairline-strong"
                       }`}
                     >
-                      <AudioLines className="w-3 h-3 shrink-0" />
+                      <AudioLines className="w-3.5 h-3.5 shrink-0" />
                       <span>{sceneLabel(ambient)}</span>
                     </button>
                   </div>
 
-                  <span className="hidden sm:inline font-mono text-[10px] text-muted" dir="ltr">
+                  <span className="hidden sm:inline font-mono text-[10.5px] text-muted" dir="ltr">
                     ⌘/Ctrl + Enter
                   </span>
                 </div>
@@ -1334,7 +1362,7 @@ export function NotesView({
                 type="submit"
                 form="dead-drop-form"
                 disabled={!canSubmit}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 sm:py-2.5 rounded-full bg-wax hover:bg-wax-hover disabled:bg-linen-subtle disabled:text-muted text-wax-ink text-[14px] font-medium transition-all active:scale-[0.98] cursor-pointer disabled:cursor-default shadow-[0_8px_22px_-10px_rgba(200,75,49,0.5)]"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 sm:py-2.5 rounded-full bg-wax hover:bg-wax-hover disabled:bg-linen-subtle disabled:text-muted disabled:shadow-none text-wax-ink text-[14px] font-medium transition-all active:scale-[0.98] cursor-pointer disabled:cursor-default vesper-amber-cta"
               >
                 <Feather className="w-3.5 h-3.5 shrink-0" />
                 <span>{submitting ? t("notesSealing") : t("notesSealExchange")}</span>
@@ -1354,7 +1382,7 @@ export function NotesView({
           {/* Folio II: Unwrapped Stranger Correspondence or Waiting Envelope */}
           {revealed ? (
             <section
-              className={`min-w-0 rounded-2xl vesper-envelope-card p-5 sm:p-8 flex flex-col justify-between gap-6 ${
+              className={`min-w-0 rounded-3xl vesper-envelope-card p-5 sm:p-8 flex flex-col justify-between gap-6 ${
                 burning ? "animate-burn-out" : "animate-panel-in"
               }`}
             >
@@ -1553,25 +1581,7 @@ export function NotesView({
                   </div>
                 )}
 
-                {revealed.ritual?.kind === "music" && (
-                  <MusicCard
-                    item={{
-                      kind: "music",
-                      id: "revealed-music",
-                      title: revealed.ritual.title,
-                      scale: revealed.ritual.scale,
-                      voice: revealed.ritual.voice,
-                      bpm: revealed.ritual.bpm,
-                      cells: revealed.ritual.cells.map(([row, col]) => ({
-                        row,
-                        col,
-                        by: "stranger",
-                      })),
-                      by: "stranger",
-                      timestamp: Date.now(),
-                    }}
-                  />
-                )}
+                {revealedMusicItem && <MusicCard item={revealedMusicItem} />}
               </div>
 
               <div className="flex flex-col gap-4 mt-auto">
@@ -1646,7 +1656,7 @@ export function NotesView({
               </div>
             </section>
           ) : (
-            <section className="min-w-0 rounded-2xl bg-linen-subtle/75 border border-dashed border-hairline-strong p-5 sm:p-8 flex flex-col items-center justify-center text-center gap-4 min-h-[260px] sm:min-h-[320px]">
+            <section className="min-w-0 rounded-3xl vesper-card border-dashed p-5 sm:p-8 flex flex-col items-center justify-center text-center gap-4 min-h-[260px] sm:min-h-[320px]">
               <div className="w-12 h-12 rounded-full bg-wax text-wax-ink flex items-center justify-center shadow-[0_8px_22px_-8px_rgba(200,75,49,0.55)]">
                 <Sparkles className="w-5 h-5" />
               </div>
@@ -1683,8 +1693,8 @@ export function NotesView({
 
       <ShareModal open={shareOpen} source={shareSource} onClose={() => setShareOpen(false)} />
 
-      <footer className="w-full shrink-0 border-t border-hairline bg-linen/50 pb-[env(safe-area-inset-bottom)]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 font-mono text-[11px] text-muted text-center sm:text-start">
+      <footer className="w-full shrink-0 border-t border-hairline bg-paper/60 pb-[env(safe-area-inset-bottom)]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[12px] text-muted text-center sm:text-start">
           <span>{t("notesFooterLeft")}</span>
           <span>{t("notesFooterRight")}</span>
         </div>

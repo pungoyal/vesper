@@ -11,7 +11,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { soundscape } from "../audio/soundscape";
 import { useI18n } from "../i18n";
 import type { TranslationKey } from "../i18n/en";
@@ -60,7 +60,7 @@ function StepRow({ label, state }: { label: string; state: StepState }) {
       {state === "pending" && <Circle className="w-[17px] h-[17px] text-muted/50 shrink-0" />}
 
       <span
-        className={`font-mono text-[12px] tracking-[0.015em] transition-colors duration-300 ${
+        className={`text-[13.5px] transition-colors duration-300 ${
           state === "done"
             ? "text-verdigris"
             : state === "active"
@@ -258,6 +258,26 @@ export function SearchingView({
     ? formatAtmosphere(bridgeNote.atmosphere, locale, (v) => translateVibe(v, t))
     : null;
 
+  const bridgeMusicItem = useMemo(() => {
+    if (bridgeNote?.ritual?.kind !== "music") return null;
+    const r = bridgeNote.ritual;
+    return {
+      kind: "music" as const,
+      id: "bridge-music",
+      title: r.title,
+      scale: r.scale,
+      voice: r.voice,
+      bpm: r.bpm,
+      cells: r.cells.map(([row, col]) => ({
+        row,
+        col,
+        by: "stranger" as const,
+      })),
+      by: "stranger" as const,
+      timestamp: 0,
+    };
+  }, [bridgeNote?.ritual]);
+
   return (
     <div className="min-h-dvh flex flex-col justify-between bg-paper text-ink animate-fade-in">
       <TopBar
@@ -271,31 +291,39 @@ export function SearchingView({
 
       <main className="flex-1 flex items-center px-4 sm:px-6 py-8 sm:py-12 vesper-salon-halo">
         <div className="w-full max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-          {/* Left Column: Quiet Astronomical Pairing Beacon */}
+          {/* Left Column: Warm Lantern Pairing Beacon */}
           <div className="lg:col-span-5 flex flex-col items-center lg:items-start text-center lg:text-start">
             <div
               aria-hidden="true"
-              className="relative w-36 h-36 flex items-center justify-center mb-6"
+              className="relative w-32 h-32 flex items-center justify-center mb-6"
             >
               <div className="absolute inset-0 rounded-full border border-hairline" />
-              <div className="absolute inset-5 rounded-full border border-hairline-strong" />
-              <div className="absolute inset-10 rounded-full border border-twilight/25" />
+              <div className="absolute inset-4 rounded-full border border-wax/25" />
+              <div className="absolute inset-8 rounded-full border border-verdigris/25" />
 
-              <div className="absolute inset-3 rounded-full border border-wax/35 animate-ripple-1" />
-              <div className="absolute inset-3 rounded-full border border-twilight/30 animate-ripple-2" />
-              <div className="absolute inset-3 rounded-full border border-verdigris/25 animate-ripple-3" />
+              <div className="absolute inset-2 rounded-full border border-wax/35 animate-ripple-1" />
+              <div className="absolute inset-2 rounded-full border border-verdigris/30 animate-ripple-2" />
+              <div className="absolute inset-2 rounded-full border border-twilight/25 animate-ripple-3" />
 
-              <div className="relative flex items-center justify-center animate-ember">
-                <div className="absolute w-10 h-10 rounded-full bg-wax/20 blur-md" />
-                <div className="w-3 h-3 rounded-full bg-wax vesper-wax-glow" />
+              {/* Orbiting warm firefly dots */}
+              <span className="absolute top-2 right-5 w-2 h-2 rounded-full bg-wax vesper-wax-glow" />
+              <span className="absolute bottom-3 left-5 w-2 h-2 rounded-full bg-verdigris vesper-verdigris-glow" />
+
+              <div className="relative w-12 h-12 rounded-full bg-wax-soft border border-wax/35 flex items-center justify-center animate-ember">
+                <Sparkles className="w-5 h-5 text-wax" />
               </div>
             </div>
 
-            <h1 className="font-serif text-[32px] sm:text-[36px] leading-[1.16] tracking-[-0.02em] font-normal text-ink mb-6">
+            <h1 className="font-serif text-[34px] sm:text-[40px] leading-[1.12] tracking-[-0.02em] font-normal text-ink mb-3">
               {headline}
             </h1>
 
-            <div className="w-full max-w-[340px] flex flex-col items-start gap-3 mb-5 text-start">
+            <p className="text-[14.5px] leading-[1.6] text-slate max-w-sm mb-6">
+              Take a slow breath. We&apos;re gently pairing you with one other quiet soul for a
+              private, unhurried room.
+            </p>
+
+            <div className="w-full max-w-[340px] flex flex-col items-start gap-3 mb-6 text-start">
               <StepRow
                 label={
                   phase === "waiting" ? t("searchingStep1Waiting") : t("searchingStep1Matched")
@@ -307,7 +335,7 @@ export function SearchingView({
             </div>
 
             {pendingRitualLabel && (
-              <div className="mb-4 inline-flex items-center gap-2 ps-3.5 pe-2 py-1.5 rounded-full bg-wax-soft border border-wax/30 font-mono text-[11px] text-wax">
+              <div className="mb-4 inline-flex items-center gap-2 ps-3.5 pe-2 py-1.5 rounded-full bg-wax-soft border border-wax/30 text-[12px] text-wax">
                 <Sparkles className="w-3.5 h-3.5 shrink-0" />
                 <span>{t("searchingWithRitual", { ritual: pendingRitualLabel })}</span>
                 <button
@@ -322,23 +350,21 @@ export function SearchingView({
             )}
 
             {phase === "waiting" && (
-              <p className="font-mono text-[11px] text-muted mb-4 max-w-sm">
+              <p className="text-[12px] text-muted mb-5 max-w-sm">
                 {t("searchingLangPref", { lang: meta.name })}
               </p>
             )}
 
-            {statusNote && (
-              <p className="font-mono text-[11px] text-slate mb-5 max-w-sm">{t(statusNote)}</p>
-            )}
+            {statusNote && <p className="text-[12px] text-slate mb-5 max-w-sm">{t(statusNote)}</p>}
 
             <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5">
               {phase === "waiting" && (
                 <button
                   type="button"
                   onClick={onLeaveMessage}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-wax hover:bg-wax-hover text-wax-ink text-[13.5px] font-medium transition-all duration-200 active:scale-95 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-wax hover:bg-wax-hover text-wax-ink text-[14px] font-medium transition-all duration-200 active:scale-95 cursor-pointer vesper-amber-cta"
                 >
-                  <Feather className="w-3.5 h-3.5 shrink-0" />
+                  <Feather className="w-4 h-4 shrink-0" />
                   <span>{t("ctaLeaveMessage")}</span>
                 </button>
               )}
@@ -346,22 +372,22 @@ export function SearchingView({
               <button
                 type="button"
                 onClick={onCancel}
-                className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-linen border border-hairline-strong hover:border-ink/40 text-slate hover:text-ink transition-all duration-200 active:scale-95 cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-full vesper-card hover:border-wax/45 text-slate hover:text-ink transition-all duration-200 active:scale-95 cursor-pointer"
               >
                 <span className="text-[14px]">{t("cancelButton")}</span>
-                <kbd className="px-1.5 py-0.5 rounded bg-linen-subtle text-muted font-mono text-[11px] border border-hairline">
+                <kbd className="px-1.5 py-0.5 rounded bg-paper/60 text-muted font-mono text-[11px] border border-hairline">
                   Esc
                 </kbd>
               </button>
             </div>
           </div>
 
-          {/* Right Column: Live <-> Async Bridge (Never a Dead Waiting Screen) */}
-          <section className="lg:col-span-7 rounded-2xl vesper-card p-5 sm:p-7 flex flex-col gap-5">
+          {/* Right Column: Cozy Companion Card (Passing Bottle + Warm-up Pebbles) */}
+          <section className="lg:col-span-7 rounded-3xl vesper-card p-5 sm:p-7 flex flex-col gap-6">
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-hairline">
-              <h2 className="font-serif text-[22px] text-ink">{t("deadDropTag")}</h2>
-              <span className="font-mono text-[10.5px] uppercase tracking-[0.09em] text-muted">
-                {t("securityColNotesShort")}
+              <h2 className="font-serif text-[23px] leading-tight text-ink">While you wait</h2>
+              <span className="px-2.5 py-0.5 rounded-full bg-wax-soft border border-wax/25 text-[11px] font-medium text-wax">
+                {t("deadDropTag")}
               </span>
             </div>
 
@@ -510,25 +536,7 @@ export function SearchingView({
                 )}
 
                 {/* Music Loom Melody */}
-                {bridgeNote.ritual?.kind === "music" && (
-                  <MusicCard
-                    item={{
-                      kind: "music",
-                      id: "bridge-music",
-                      title: bridgeNote.ritual.title,
-                      scale: bridgeNote.ritual.scale,
-                      voice: bridgeNote.ritual.voice,
-                      bpm: bridgeNote.ritual.bpm,
-                      cells: bridgeNote.ritual.cells.map(([row, col]) => ({
-                        row,
-                        col,
-                        by: "stranger",
-                      })),
-                      by: "stranger",
-                      timestamp: Date.now(),
-                    }}
-                  />
-                )}
+                {bridgeMusicItem && <MusicCard item={bridgeMusicItem} />}
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-hairline">
                   <div className="flex flex-wrap items-center gap-2">
@@ -571,13 +579,13 @@ export function SearchingView({
                 </div>
               </div>
             ) : (
-              <div className="rounded-xl bg-linen-subtle/75 border border-hairline p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="rounded-2xl bg-paper/50 border border-hairline p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="flex flex-col gap-1.5">
-                  <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] text-wax">
+                  <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-wax">
                     <span className="w-1.5 h-1.5 rounded-full bg-wax" />
                     <span>{notesWaiting ? t("notesWaitingTitle") : t("notesBadgeShort")}</span>
                   </span>
-                  <p className="font-serif text-[20px] leading-snug text-ink">
+                  <p className="font-serif text-[21px] leading-snug text-ink">
                     {bridgeEmpty ? t("notesQuietTitle") : t("notesPlaceholderTitle")}
                   </p>
                   <p className="text-[13px] leading-relaxed text-slate max-w-md">
@@ -590,7 +598,7 @@ export function SearchingView({
                     type="button"
                     disabled={drawingNote}
                     onClick={() => void handleDrawWhileWaiting()}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-linen border border-wax/45 hover:bg-wax hover:text-wax-ink text-wax text-[13px] font-medium transition-all cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-wax-soft border border-wax/40 hover:bg-wax hover:text-wax-ink text-wax text-[13px] font-medium transition-all cursor-pointer disabled:opacity-50"
                   >
                     <Feather className="w-3.5 h-3.5" />
                     <span>{t("notesReadStranger")}</span>
@@ -599,25 +607,81 @@ export function SearchingView({
               </div>
             )}
 
-            {/* Prep Mood & Queue an Opening Ritual */}
-            <div className="flex flex-col gap-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[10.5px] uppercase tracking-[0.09em] text-slate">
-                  {t("ritualQuestionDeck")}
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setPreviewQuestion(pickNextItem(QUESTION_DECK.midnight, previewQuestion))
-                  }
-                  className="inline-flex items-center gap-1 font-mono text-[11px] text-twilight hover:text-wax cursor-pointer"
-                >
-                  <RefreshCw className="w-3 h-3" />
-                  <span>{t("ritualDrawAnother")}</span>
-                </button>
+            {/* Warm up the room: Glowing Chime Pebbles + Cozy Sounds + Midnight Card */}
+            <div className="flex flex-col gap-4">
+              <div className="flex items-center justify-between">
+                <span className="text-[13.5px] font-medium text-ink">Warm up the room</span>
+                <span className="text-[11.5px] text-muted">Tap a chime pebble</span>
               </div>
 
-              <div className="rounded-xl bg-night-inlay text-night-ink p-4 sm:p-5 flex flex-col gap-3">
+              <div className="grid grid-cols-5 gap-2" dir="ltr">
+                {CHIME_KEYS.map((label, idx) => (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => {
+                      if (soundEnabled) soundscape.playChime(idx);
+                    }}
+                    className={`h-11 rounded-2xl border flex items-center justify-center gap-1.5 text-[12px] font-medium transition-all active:scale-95 cursor-pointer ${
+                      idx % 2 === 0
+                        ? "bg-wax-soft border-wax/30 text-wax hover:border-wax"
+                        : "bg-verdigris-soft border-verdigris/30 text-verdigris hover:border-verdigris"
+                    }`}
+                  >
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        idx % 2 === 0 ? "bg-wax" : "bg-verdigris"
+                      }`}
+                    />
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                {(
+                  [
+                    ["rain", t("ritualSceneRain")],
+                    ["ember", t("ritualSceneEmber")],
+                  ] as const
+                ).map(([scene, label]) => {
+                  const active = waitAmbient === scene;
+                  return (
+                    <button
+                      key={scene}
+                      type="button"
+                      onClick={() => setWaitAmbient((cur) => (cur === scene ? "off" : scene))}
+                      aria-pressed={active}
+                      className={`inline-flex items-center justify-center gap-2 py-2 px-3 rounded-full border text-[12.5px] transition-colors cursor-pointer ${
+                        active
+                          ? "bg-verdigris-soft text-verdigris border-verdigris/45 font-medium"
+                          : "bg-paper/55 border-hairline text-slate hover:text-ink"
+                      }`}
+                    >
+                      <AudioLines className="w-3.5 h-3.5" />
+                      <span>{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="rounded-2xl bg-night-inlay/80 text-night-ink border border-white/10 p-4 sm:p-5 flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#F5B769]">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>{t("ritualQuestionDeck")}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPreviewQuestion(pickNextItem(QUESTION_DECK.midnight, previewQuestion))
+                    }
+                    className="inline-flex items-center gap-1 text-[11.5px] text-night-muted hover:text-[#F5B769] cursor-pointer"
+                  >
+                    <RefreshCw className="w-3 h-3" />
+                    <span>{t("ritualDrawAnother")}</span>
+                  </button>
+                </div>
                 <p dir="auto" className="font-serif italic text-[19px] leading-[1.38]">
                   &ldquo;{previewQuestion}&rdquo;
                 </p>
@@ -625,55 +689,12 @@ export function SearchingView({
                   <button
                     type="button"
                     onClick={() => onSelectPendingRitual("question")}
-                    className="self-start inline-flex items-center gap-1.5 font-mono text-[11px] text-[#F4BE7C] hover:underline cursor-pointer"
+                    className="self-start inline-flex items-center gap-1.5 text-[12px] text-[#F5B769] hover:underline cursor-pointer"
                   >
                     <Sparkles className="w-3 h-3" />
                     <span>{t("ritualEmptyQuestion")}</span>
                   </button>
                 )}
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setWaitAmbient((cur) =>
-                      cur === "rain" ? "ember" : cur === "ember" ? "off" : "rain",
-                    )
-                  }
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-mono text-[11px] transition-colors cursor-pointer ${
-                    waitAmbient !== "off"
-                      ? "bg-twilight text-twilight-ink border-twilight font-medium"
-                      : "bg-linen-subtle border-hairline text-slate hover:text-ink"
-                  }`}
-                >
-                  <AudioLines className="w-3.5 h-3.5" />
-                  <span>
-                    {waitAmbient === "rain"
-                      ? t("ritualSceneRain")
-                      : waitAmbient === "ember"
-                        ? t("ritualSceneEmber")
-                        : t("ritualAmbientRoom")}
-                  </span>
-                </button>
-
-                <div className="flex items-center gap-1.5" dir="ltr">
-                  <span className="font-mono text-[10px] text-muted me-1">
-                    {t("ritualChimeShort")}
-                  </span>
-                  {CHIME_KEYS.map((label, idx) => (
-                    <button
-                      key={label}
-                      type="button"
-                      onClick={() => {
-                        if (soundEnabled) soundscape.playChime(idx);
-                      }}
-                      className="w-7 h-7 rounded-full bg-paper border border-hairline-strong hover:border-wax/60 hover:text-wax font-mono text-[10.5px] text-ink transition-all active:scale-90 cursor-pointer"
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
               </div>
             </div>
           </section>

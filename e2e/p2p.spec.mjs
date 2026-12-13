@@ -163,7 +163,7 @@ async function main() {
     const beforeTheme = await pageA.evaluate(() => document.documentElement.dataset.theme);
     await pageA.getByRole("button", { name: "Choose theme" }).click();
     await assertResponsive(pageA, "desktop:theme-picker", false);
-    const targetLabel = beforeTheme === "obsidian" ? "Twilight Paper" : "Obsidian Ember";
+    const targetLabel = beforeTheme === "obsidian" ? "Sunlit Linen" : "Velvet Hearth";
     const expectedAfter = beforeTheme === "obsidian" ? "paper" : "obsidian";
     await pageA.getByRole("button", { name: targetLabel }).click();
     assert.equal(
@@ -179,7 +179,7 @@ async function main() {
     await pageA.getByRole("button", { name: "Choose theme" }).click();
     await pageA
       .getByRole("button", {
-        name: beforeTheme === "obsidian" ? "Obsidian Ember" : "Twilight Paper",
+        name: beforeTheme === "obsidian" ? "Velvet Hearth" : "Sunlit Linen",
       })
       .click();
     assert.equal(
@@ -205,33 +205,65 @@ async function main() {
     assert.ok(((await atmoSwitchB.textContent()) ?? "").includes("Hidden"));
 
     // Open Security modal briefly on both desktop and mobile and verify layout & honest IP disclosure
-    await pageA.getByRole("button", { name: "Security" }).click();
+    await pageA.getByRole("button", { name: "Safe & Private" }).click();
     await pageA.getByText("Built to know nothing about you.").waitFor({ state: "visible" });
     await pageA.getByText("Honest IP disclosure:").waitFor({ state: "visible" });
     await assertResponsive(pageA, "desktop:security-modal", false);
     await pageA.getByRole("button", { name: "Got it" }).click();
 
-    await pageB.getByRole("button", { name: "Security" }).click();
+    await pageB.getByRole("button", { name: "Safe & Private" }).click();
     await pageB.getByText("Built to know nothing about you.").waitFor({ state: "visible" });
     await assertResponsive(pageB, "mobile:security-modal", true);
     await pageB.getByRole("button", { name: "Got it" }).click();
 
-    // Test asynchronous "Leave a Message" burn-after-reading dead-drop across Tab A & Tab B
-    await pageA.getByRole("button", { name: /Leave a Message/i }).click();
+    // Verify 1280px floating orbit cards never overlap hero <h1>
+    const orbitCollision = await pageA.evaluate(() => {
+      const h1 = document.querySelector("h1")?.getBoundingClientRect();
+      const cards = Array.from(document.querySelectorAll("main section:first-of-type > button"))
+        .map((el) => el.getBoundingClientRect())
+        .filter((r) => r.width > 0 && r.height > 0 && r.width >= 150);
+      if (!h1 || cards.length < 2) return null;
+      return cards.some(
+        (c) =>
+          !(c.right <= h1.left || c.left >= h1.right || c.bottom <= h1.top || c.top >= h1.bottom),
+      );
+    });
+    assert.equal(orbitCollision, false, "Expected floating orbit cards not to overlap hero <h1>");
+
+    // Verify Music Loom toyMode Surprise Groove & pebble toggle on Landing Playtable
+    const firstPebble = pageA.locator("button[data-row='0'][data-col='0']");
+    await firstPebble.waitFor({ state: "visible", timeout: 5000 });
+    const pressedBefore = await firstPebble.getAttribute("aria-pressed");
+    await firstPebble.click();
+    assert.notEqual(
+      await firstPebble.getAttribute("aria-pressed"),
+      pressedBefore,
+      "Expected toyMode pebble click to toggle note state",
+    );
+    await pageA.getByRole("button", { name: /Surprise Groove/i }).click();
+    await pageA.getByRole("button", { name: /Pause/i }).click();
+
+    // Test Landing Act III inline bottle draft -> Continue to Bottle -> NotesView prefill + burn-after-reading swap
     await pageA
       .getByLabel("Your anonymous note for a stranger")
       .fill("Hope tomorrow treats you kindly.");
+    await pageA.getByRole("button", { name: /Continue to Bottle/i }).click();
+    assert.equal(
+      await pageA.getByLabel("Your anonymous note for a stranger").inputValue(),
+      "Hope tomorrow treats you kindly.",
+      "Expected Landing inline bottle draft to prefill NotesView",
+    );
     await assertBeforeUnloadGuard(pageA);
-    await pageA.getByRole("button", { name: "Seal & Exchange" }).click();
-    await pageA.getByText(/Your note is sealed in RAM/).waitFor({ state: "visible" });
+    await pageA.getByRole("button", { name: "Seal & Swap Bottle" }).click();
+    await pageA.getByText(/Your bottle is sealed and adrift/).waitFor({ state: "visible" });
 
     await pageB.getByRole("button", { name: /Leave a Message/i }).click();
     await pageB
       .getByLabel("Your anonymous note for a stranger")
       .fill("Reading this at midnight, thank you.");
-    await pageB.getByRole("button", { name: "Seal & Exchange" }).click();
+    await pageB.getByRole("button", { name: "Seal & Swap Bottle" }).click();
     await pageB.getByText("Hope tomorrow treats you kindly.").waitFor({ state: "visible" });
-    await pageB.getByText(/Burned from vault/).waitFor({ state: "visible" });
+    await pageB.getByText(/Opened once · Dissolved/).waitFor({ state: "visible" });
     await assertResponsive(pageB, "mobile:notes", true);
 
     // Share revealed Dead-Drop Note as a local PNG screenshot card on mobile
@@ -253,7 +285,7 @@ async function main() {
     await pageB.getByRole("button", { name: "Close share modal" }).click();
 
     // Tab A draws Tab B's note (and never its own); revealed burned note is guarded against accidental refresh
-    await pageA.getByRole("button", { name: /Read a stranger's note/i }).click();
+    await pageA.getByRole("button", { name: /Open a Stranger's Bottle/i }).click();
     await pageA.getByText("Reading this at midnight, thank you.").waitFor({ state: "visible" });
     await assertBeforeUnloadGuard(pageA);
     await pageA.getByText("Reading this at midnight, thank you.").waitFor({ state: "visible" });
@@ -262,17 +294,17 @@ async function main() {
     await pageA.getByRole("button", { name: /Back/i }).click();
     await pageB.getByRole("button", { name: /Back/i }).click();
 
-    // Test 1-click Homepage Async Ritual spotlight: Dead-Drop mode -> Blind Reveal -> secret pick -> instant reveal!
-    await pageA.getByRole("button", { name: "Dead-Drop", exact: true }).click();
+    // Test 1-click Homepage Async Ritual spotlight: For Later mode -> Blind Reveal -> secret pick -> instant reveal!
+    await pageA.getByRole("button", { name: "For Later", exact: true }).click();
     await pageA.getByRole("tab", { name: "Blind Reveal" }).click();
-    await pageA.getByRole("button", { name: "Blind Reveal · Dead-Drop" }).click();
+    await pageA.getByRole("button", { name: "Blind Reveal · For Later" }).click();
     await pageA.getByRole("button", { name: "A", exact: true }).click();
-    await pageA.getByRole("button", { name: "Seal & Exchange" }).click();
-    await pageA.getByText(/Your note is sealed in RAM/).waitFor({ state: "visible" });
+    await pageA.getByRole("button", { name: "Seal & Swap Bottle" }).click();
+    await pageA.getByText(/Your bottle is sealed and adrift/).waitFor({ state: "visible" });
     await pageA.getByRole("button", { name: /Back/i }).click();
 
     await pageB.getByRole("button", { name: /Leave a Message/i }).click();
-    await pageB.getByRole("button", { name: /Read a stranger's note/i }).click();
+    await pageB.getByRole("button", { name: /Open a Stranger's Bottle/i }).click();
     await pageB.getByText("Stranger locked in").waitFor({ state: "visible" });
     await pageB.getByText("Know the exact date you will die").click();
     await pageB.getByText("Same wavelength").waitFor({ state: "visible" });
@@ -285,28 +317,28 @@ async function main() {
       `Expected 0 WebSockets after Notes & Async Rituals flow, saw ${landingWebSockets}`,
     );
 
-    // Verify Waiting Lounge has a direct "Leave a Message" CTA that transitions cleanly to Dead-Drop
-    await pageA.getByRole("button", { name: "Live P2P", exact: true }).click();
+    // Verify Waiting Lounge has a direct "Leave a Message" CTA that transitions cleanly to Bottle Post
+    await pageA.getByRole("button", { name: "Live Room", exact: true }).click();
     await pageA.getByRole("tab", { name: "Question Deck" }).click();
     await pageA.getByRole("button", { name: "Starting with Question Deck" }).click();
-    await pageA.getByText("Finding a stranger…").waitFor({ state: "visible" });
+    await pageA.getByText("Finding someone awake right now…").waitFor({ state: "visible" });
     await pageA.getByText("Starting with Question Deck").waitFor({ state: "visible" });
     await assertResponsive(pageA, "desktop:searching", false);
     await pageA.getByRole("button", { name: /Leave a Message/i }).click();
-    await pageA.getByRole("button", { name: "Seal & Exchange" }).waitFor({ state: "visible" });
+    await pageA.getByRole("button", { name: "Seal & Swap Bottle" }).waitFor({ state: "visible" });
     await pageA.getByRole("button", { name: /Back/i }).click();
 
-    // Now start matching on Tab A directly from Homepage with Live P2P Question Deck ritual queued!
-    await pageA.getByRole("button", { name: "Live P2P", exact: true }).click();
+    // Now start matching on Tab A directly from Homepage with Live Room Question Deck ritual queued!
+    await pageA.getByRole("button", { name: "Live Room", exact: true }).click();
     await pageA.getByRole("tab", { name: "Question Deck" }).click();
     await pageA.getByRole("button", { name: "Starting with Question Deck" }).click();
-    await pageA.getByText("Finding a stranger…").waitFor({ state: "visible" });
+    await pageA.getByText("Finding someone awake right now…").waitFor({ state: "visible" });
     await pageA.getByText("Starting with Question Deck").waitFor({ state: "visible" });
     await pageB.getByRole("button", { name: /Meet a Stranger/i }).click();
 
     // Wait for real WebRTC DataChannel + ECDH P-256 + AES-256-GCM handshake on both tabs
-    const composerA = pageA.getByPlaceholder("Write a message…");
-    const composerB = pageB.getByPlaceholder("Write a message…");
+    const composerA = pageA.getByPlaceholder("Say hi, or drop a toy…");
+    const composerB = pageB.getByPlaceholder("Say hi, or drop a toy…");
     await Promise.all([
       composerA.waitFor({ state: "visible", timeout: 15_000 }),
       composerB.waitFor({ state: "visible", timeout: 15_000 }),
@@ -483,10 +515,10 @@ async function main() {
       undefined,
       { timeout: 5000 },
     );
-    // Verify Paper Edition swatches in Keepsake Atelier (Obsidian <-> Paper <-> Indigo)
-    await pageA.getByRole("button", { name: "Paper" }).click();
+    // Verify Paper Edition swatches in Keepsake Atelier (Velvet <-> Linen <-> Indigo)
+    await pageA.getByRole("button", { name: "Linen" }).click();
     await pageA.getByRole("button", { name: "Indigo" }).click();
-    await pageA.getByRole("button", { name: "Obsidian" }).click();
+    await pageA.getByRole("button", { name: "Velvet" }).click();
     await assertResponsive(pageA, "desktop:share-chat-modal", false);
     const [download] = await Promise.all([
       pageA.waitForEvent("download"),
@@ -595,6 +627,22 @@ async function main() {
       { timeout: 5000 },
     );
     await assertResponsive(pageI18n, "mobile:ar-rtl", true);
+    // Verify RTL sliding switch thumb stays inside its pill track
+    const rtlSwitchContained = await pageI18n.evaluate(() => {
+      const sw = document.querySelector("button[role='switch']");
+      if (!sw) return false;
+      const track = sw.querySelector("span[aria-hidden='true']");
+      const thumb = track?.firstElementChild;
+      if (!track || !thumb) return false;
+      const tr = track.getBoundingClientRect();
+      const th = thumb.getBoundingClientRect();
+      return th.left >= tr.left - 1 && th.right <= tr.right + 1;
+    });
+    assert.equal(
+      rtlSwitchContained,
+      true,
+      "Expected RTL sliding switch thumb to stay inside track",
+    );
     const i18nStorageCount = await pageI18n.evaluate(
       () => localStorage.length + sessionStorage.length + document.cookie.length,
     );

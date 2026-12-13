@@ -1092,6 +1092,9 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
         wsRef.current = null;
       }
       if (unmountedRef.current || suppressReconnectRef.current) return;
+      if (phaseRef.current === "waiting") {
+        pendingJoinRef.current = true;
+      }
       setPoolReachable(false);
       const delay = Math.min(8000, 600 * 1.6 ** reconnectAttemptRef.current++);
       reconnectTimerRef.current = window.setTimeout(() => {

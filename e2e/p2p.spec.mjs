@@ -444,12 +444,15 @@ async function main() {
     await pageB.getByRole("button", { name: "Close share modal" }).click();
 
     // Verify accidental refresh triggers native beforeunload guard and canceling keeps the live P2P session intact
-    const dialogPromise = pageA.waitForEvent("dialog", { timeout: 5000 });
-    const reloadPromise = pageA.evaluate(() => window.location.reload());
-    const beforeUnloadDialog = await dialogPromise;
-    assert.equal(beforeUnloadDialog.type(), "beforeunload");
-    await beforeUnloadDialog.dismiss();
-    await reloadPromise;
+    const [beforeUnloadType] = await Promise.all([
+      pageA.waitForEvent("dialog", { timeout: 5000 }).then(async (dialog) => {
+        const type = dialog.type();
+        await dialog.dismiss();
+        return type;
+      }),
+      pageA.evaluate(() => window.location.reload()),
+    ]);
+    assert.equal(beforeUnloadType, "beforeunload");
     await composerA.fill("Still here after canceling refresh.");
     await composerA.press("Enter");
     await pageB

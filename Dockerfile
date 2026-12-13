@@ -1,16 +1,19 @@
 ARG PNPM_STORE=/root/.local/share/pnpm/store
 
+FROM --platform=$BUILDPLATFORM ghcr.io/pnpm/pnpm:12.29.0@sha256:c1e1c5314d3d41c540c138073b33094f482ebbff3e8b6f80e3ad62157664377c AS pnpm
+
 FROM --platform=$BUILDPLATFORM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS deps
 ARG PNPM_STORE
-ENV CI=true
+# Keep pnpm pinned to the digest-verified binary above rather than auto-fetching packageManager.
+ENV CI=true \
+    PATH="/opt/pnpm:${PATH}" \
+    pnpm_config_manage_package_manager_versions=false
+COPY --from=pnpm /opt/pnpm /opt/pnpm
 WORKDIR /app
 # Manifests only, so source edits don't invalidate dependency install.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY server/package.json ./server/package.json
 COPY client/package.json ./client/package.json
-# Node 26 no longer bundles corepack.
-RUN --mount=type=cache,target=/root/.npm \
-    npm install -g --ignore-scripts "$(node -p "require('./package.json').packageManager")"
 RUN --mount=type=cache,target=${PNPM_STORE} \
     pnpm install --frozen-lockfile
 

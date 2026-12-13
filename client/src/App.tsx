@@ -21,6 +21,7 @@ function VesperChatApp() {
   const [securityOpen, setSecurityOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const [notesPreset, setNotesPreset] = useState<RitualPreset | null>(null);
+  const [notesInitialDraft, setNotesInitialDraft] = useState<string | undefined>(undefined);
   const [noteReceiptIds, setNoteReceiptIds] = useState<string[]>([]);
   const [pendingRitual, setPendingRitual] = useState<RitualPreset | null>(null);
 
@@ -71,8 +72,9 @@ function VesperChatApp() {
               session.findStranger();
             }
           }}
-          onOpenNotes={() => {
+          onOpenNotes={(draftText) => {
             setNotesPreset(null);
+            setNotesInitialDraft(draftText);
             setNotesOpen(true);
           }}
         />
@@ -83,16 +85,19 @@ function VesperChatApp() {
           soundEnabled={soundEnabled}
           shareAtmosphere={shareAtmosphere}
           initialPreset={notesPreset}
+          initialDraft={notesInitialDraft}
           receiptIds={noteReceiptIds}
           onRecordReceiptId={(id) => setNoteReceiptIds((prev) => [...prev.slice(-15), id])}
           onToggleShareAtmosphere={() => setShareAtmosphere((v) => !v)}
           onBack={() => {
             setNotesOpen(false);
             setNotesPreset(null);
+            setNotesInitialDraft(undefined);
           }}
           onStartChat={() => {
             setNotesOpen(false);
             setNotesPreset(null);
+            setNotesInitialDraft(undefined);
             setPendingRitual(null);
             session.findStranger();
           }}

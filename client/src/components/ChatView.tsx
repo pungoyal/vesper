@@ -1,6 +1,5 @@
 import {
   ArrowDown,
-  ArrowRight,
   ArrowUp,
   AudioLines,
   BookOpen,
@@ -576,21 +575,23 @@ export function ChatView({
         burningOut ? "animate-burn-out" : "animate-fade-in"
       }`}
     >
-      {/* Floating Archival Header */}
+      {/* Floating Velvet Hearth Header */}
       <header className="w-full shrink-0 z-20 px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pt-4 pb-1">
-        <div className="max-w-6xl mx-auto flex items-center justify-between gap-1.5 sm:gap-2 bg-linen/92 backdrop-blur-md border border-hairline rounded-full px-3 sm:px-5 py-2 sm:py-2.5 shadow-[var(--v-card-shadow)]">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-1.5 sm:gap-2 vesper-card rounded-full px-3 sm:px-5 py-2 sm:py-2.5">
           {/* Left: Brand & Live Status */}
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 shrink-0">
             <button
               type="button"
               onClick={handleBurnSmooth}
               title={t("burnHomeTitle")}
-              className="flex items-center gap-1.5 cursor-pointer hover:opacity-80 transition-opacity shrink-0"
+              className="flex items-center gap-2 cursor-pointer hover:opacity-85 transition-opacity shrink-0"
             >
+              <span className="w-7 h-7 rounded-full bg-wax-soft border border-wax/25 flex items-center justify-center shrink-0">
+                <VesperStar className="w-2.5 h-2.5" />
+              </span>
               <span className="font-serif text-[20px] sm:text-[21px] leading-none tracking-[-0.02em] text-ink lowercase font-medium">
                 vesper
               </span>
-              <VesperStar className="w-2.5 h-2.5" />
             </button>
 
             <span className="hidden md:block h-3.5 w-px bg-hairline-strong" />
@@ -601,7 +602,7 @@ export function ChatView({
                   isConnected ? "bg-verdigris vesper-verdigris-glow" : "bg-muted"
                 }`}
               />
-              <span className="hidden md:inline font-mono text-[11px] text-slate tabular-nums">
+              <span className="hidden md:inline text-[12px] text-slate tabular-nums">
                 {isConnected ? t("connectedElapsed", { elapsed }) : t("sessionEnded")}
               </span>
             </div>
@@ -800,8 +801,8 @@ export function ChatView({
           </div>
         )}
 
-      {/* Split-Table Workspace: Conversational Manuscript + Permanent Desktop Table Studio */}
-      <div className="flex-1 min-h-0 max-w-6xl w-full mx-auto flex overflow-hidden">
+      {/* Split-Table Workspace: Warm Candlelit Conversation + Velvet Hearth Playtable */}
+      <div className="flex-1 min-h-0 max-w-6xl w-full mx-auto flex overflow-hidden vesper-salon-halo">
         {/* Main Conversational Column */}
         <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
           <main className="relative flex-1 min-h-0 overflow-hidden">
@@ -818,15 +819,15 @@ export function ChatView({
                 aria-relevant="additions"
                 className="max-w-[680px] mx-auto flex flex-col"
               >
-                {/* Ephemeral Session Banner */}
+                {/* Quiet Ephemeral Banner */}
                 <div className="flex flex-col items-center gap-2 mb-6">
-                  <div className="px-4 py-1.5 rounded-full bg-linen border border-hairline font-mono text-[11px] text-slate text-center">
+                  <div className="px-4 py-1.5 rounded-full vesper-card text-[12px] text-slate text-center">
                     <span className="hidden sm:inline">{t("bannerFull")}</span>
                     <span className="sm:hidden">{t("bannerShort")}</span>
                   </div>
 
                   {atmoLabel && (
-                    <div className="px-3 py-1 rounded-full bg-wax-soft border border-wax/25 font-mono text-[11px] text-wax">
+                    <div className="px-3.5 py-1 rounded-full bg-wax-soft border border-wax/25 text-[11.5px] text-wax">
                       {t("strangerBanner", { atmo: atmoLabel })}
                     </div>
                   )}
@@ -940,9 +941,7 @@ export function ChatView({
                       <div
                         dir="auto"
                         className={`max-w-full px-4 sm:px-5 py-3 sm:py-3.5 text-[15px] sm:text-[16px] leading-[1.6] text-ink whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${bubbleRounding} ${
-                          isMe
-                            ? "bg-tint border border-twilight/20"
-                            : "bg-linen border border-hairline shadow-[var(--v-card-shadow)]"
+                          isMe ? "bg-tint border border-wax/25" : "vesper-card"
                         }`}
                       >
                         {item.text}
@@ -1042,7 +1041,7 @@ export function ChatView({
 
                 <form
                   onSubmit={handleSubmit}
-                  className="flex items-end gap-2 sm:gap-3 bg-linen border border-hairline-strong focus-within:border-wax rounded-[26px] ps-2 pe-2 sm:pe-2.5 py-2 shadow-[var(--v-card-shadow)] transition-colors duration-200"
+                  className="flex items-end gap-2 sm:gap-3 vesper-card focus-within:border-wax/60 rounded-[28px] ps-2 pe-2 sm:pe-2.5 py-2 transition-colors duration-200"
                 >
                   <button
                     type="button"
@@ -1054,13 +1053,14 @@ export function ChatView({
                     aria-expanded={ritualsOpen}
                     aria-label={t("ritualsOpenAria")}
                     title={t("ritualsOpenAria")}
-                    className={`relative w-10 h-10 sm:w-9 sm:h-9 rounded-full border flex items-center justify-center transition-all duration-150 active:scale-95 shrink-0 cursor-pointer ${
+                    className={`relative h-10 sm:h-9 px-3 sm:px-3.5 rounded-full border flex items-center justify-center gap-1.5 text-[12.5px] font-medium transition-all duration-150 active:scale-95 shrink-0 cursor-pointer ${
                       ritualsOpen
                         ? "bg-wax border-wax text-wax-ink"
                         : "bg-wax-soft border-wax/30 text-wax hover:bg-wax hover:text-wax-ink"
                     }`}
                   >
-                    <Sparkles className="w-4 h-4" />
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                    <span className="hidden sm:inline">Play</span>
                     {((peerCanvasActive && !canvasOpen) || (peerMusicActive && !musicOpen)) && (
                       <span className="absolute -top-0.5 -end-0.5 w-2.5 h-2.5 rounded-full bg-verdigris ring-2 ring-linen" />
                     )}
@@ -1134,133 +1134,163 @@ export function ChatView({
           </footer>
         </div>
 
-        {/* Permanent Desktop "Table Studio" Right Dock (Stays mounted for zero layout shift; blurred under Privacy Veil) */}
+        {/* Permanent Desktop Velvet Hearth "Playtable" Dock */}
         {isDesktop && isConnected && (
           <section
             aria-label="Table Studio"
             inert={ritualsOpen || undefined}
-            className={`flex w-[340px] xl:w-[370px] shrink-0 border-s border-hairline ps-5 pe-6 py-5 flex-col justify-between gap-4 overflow-y-auto vesper-scroll transition-[filter] duration-300 ${
+            className={`flex w-[348px] xl:w-[376px] shrink-0 ps-3 pe-5 py-4 flex-col overflow-y-auto vesper-scroll transition-[filter] duration-300 ${
               privacyVeil ? "blur-md select-none pointer-events-none" : ""
             }`}
           >
-            {/* Live Starlight Canvas Portal */}
-            <div className="flex flex-col gap-2.5">
+            <div className="rounded-3xl vesper-card p-5 flex flex-col gap-5">
+              {/* Playtable Header */}
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[12px] text-ink font-medium truncate">
-                  {studioPromptText}
-                </span>
-                <span className="font-mono text-[10px] uppercase tracking-[0.09em] text-muted shrink-0">
-                  live canvas
-                </span>
+                <div>
+                  <h2 className="font-serif text-[21px] leading-tight text-ink">Playtable</h2>
+                  <p className="text-[11.5px] text-slate">Shared toys · Live on both screens</p>
+                </div>
+                <span className="w-2.5 h-2.5 rounded-full bg-wax vesper-wax-glow shrink-0" />
               </div>
 
-              <button
-                type="button"
-                onClick={handleOpenCanvas}
-                aria-label={`${t("ritualSharedCanvas")} — ${studioPromptText}`}
-                className="group text-start flex flex-col gap-2 cursor-pointer focus:outline-none"
-              >
-                <StudioCanvasMirror strokes={canvasStrokes} remoteCursor={remoteCursor} />
-                <div className="flex items-center justify-between px-0.5 font-mono text-[11px] text-slate group-hover:text-wax transition-colors">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Palette className="w-3.5 h-3.5 text-wax" />
-                    <span>{t("ritualSharedCanvas")}</span>
+              {/* Music Loom Tactile Mini-Card */}
+              <div className="rounded-2xl bg-paper/55 border border-hairline p-3.5 flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink">
+                    <Music2 className="w-3.5 h-3.5 text-wax" />
+                    <span>{t("ritualMusicLoom")}</span>
                   </span>
-                  <span className="inline-flex items-center gap-1">
-                    <span>{peerCanvasActive ? "● live" : "open"}</span>
-                    {!peerCanvasActive && <ArrowRight className="w-3 h-3 rtl:rotate-180" />}
-                  </span>
+                  <div className="flex items-center gap-2 text-[10.5px] text-slate">
+                    <span className="inline-flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-wax" />
+                      <span>{t("shareCardYou")}</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-verdigris" />
+                      <span>{t("shareCardStranger")}</span>
+                    </span>
+                  </div>
                 </div>
-              </button>
-            </div>
 
-            {/* Ritual Deck Quick Launchers */}
-            <div className="flex flex-col gap-2.5 pt-4 border-t border-hairline">
-              <span className="font-mono text-[10px] uppercase tracking-[0.11em] text-muted">
-                ritual deck
-              </span>
-              <div className="grid grid-cols-1 gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleDealQuestion("deeper")}
-                  className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-night-inlay text-night-ink border border-white/10 hover:border-wax/60 text-[12.5px] transition-all cursor-pointer active:scale-[0.98]"
-                >
-                  <span className="inline-flex items-center gap-2">
-                    <Sparkles className="w-3.5 h-3.5 text-wax" />
-                    <span>{t("ritualEmptyQuestion")}</span>
-                  </span>
-                  <ArrowRight className="w-3.5 h-3.5 text-night-muted rtl:rotate-180 shrink-0" />
-                </button>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleDealDilemma()}
-                    className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-linen border border-hairline hover:border-verdigris/50 text-[12px] text-ink transition-all cursor-pointer active:scale-[0.98]"
-                  >
-                    <EyeOff className="w-3.5 h-3.5 text-verdigris shrink-0" />
-                    <span className="truncate">{t("ritualBlindReveal")}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleStartStory}
-                    className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-linen border border-hairline hover:border-twilight/50 text-[12px] text-ink transition-all cursor-pointer active:scale-[0.98]"
-                  >
-                    <BookOpen className="w-3.5 h-3.5 text-twilight shrink-0" />
-                    <span className="truncate">{t("ritualThreeWordStory")}</span>
-                  </button>
+                {/* 6 glowing tactile preview pebbles */}
+                <div className="grid grid-cols-6 gap-1.5" aria-hidden="true">
+                  {[0, 1, 2, 3, 4, 5].map((i) => (
+                    <span
+                      key={i}
+                      className={`h-6 rounded-lg ${
+                        i === 0 || i === 4
+                          ? "bg-[#F5B769] shadow-[0_0_10px_rgba(245,183,105,0.4)]"
+                          : i === 2 || i === 5
+                            ? "bg-[#5EEAD4] shadow-[0_0_10px_rgba(94,234,212,0.4)]"
+                            : "bg-white/[0.06]"
+                      }`}
+                    />
+                  ))}
                 </div>
 
                 <button
                   type="button"
                   onClick={handleOpenMusic}
-                  className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-linen border border-hairline hover:border-wax/55 text-[12.5px] text-ink transition-all cursor-pointer active:scale-[0.98]"
+                  className="w-full py-2 px-3 rounded-full bg-wax-soft hover:bg-wax text-wax hover:text-wax-ink border border-wax/35 text-[12px] font-medium transition-colors cursor-pointer active:scale-[0.98]"
                 >
-                  <span className="inline-flex items-center gap-2">
-                    <Music2 className="w-3.5 h-3.5 text-wax shrink-0" />
-                    <span>{t("ritualMusicLoom")}</span>
-                  </span>
-                  <span className="font-mono text-[10.5px] text-slate">
-                    {peerMusicActive ? "● live" : "duet"}
-                  </span>
+                  {peerMusicActive ? "● Join Duet" : "Open Duet"}
                 </button>
               </div>
-            </div>
 
-            {/* Synchronized Ambient Room & Harmonic Chimes */}
-            <div className="flex flex-col gap-2.5 pt-4 border-t border-hairline">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[10px] uppercase tracking-[0.11em] text-muted">
-                  {t("ritualAmbientRoom")}
-                </span>
+              {/* Live Starlight Canvas Portal */}
+              <div className="rounded-2xl bg-paper/55 border border-hairline p-3.5 flex flex-col gap-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink">
+                    <Palette className="w-3.5 h-3.5 text-verdigris" />
+                    <span>{t("ritualSharedCanvas")}</span>
+                  </span>
+                  <span className="text-[11px] text-verdigris shrink-0">
+                    {peerCanvasActive ? "● live" : "draw together"}
+                  </span>
+                </div>
+
                 <button
                   type="button"
-                  onClick={() => {
-                    const idx = AMBIENT_SCENES.indexOf(ambientScene);
-                    const next = AMBIENT_SCENES[(idx + 1) % AMBIENT_SCENES.length] ?? "off";
-                    void onSendRitual({ op: "ambient", scene: next });
-                  }}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-mono text-[10.5px] border transition-colors cursor-pointer ${
-                    ambientScene !== "off"
-                      ? "bg-twilight text-twilight-ink border-twilight font-medium"
-                      : "bg-linen border-hairline text-slate hover:text-ink"
-                  }`}
+                  onClick={handleOpenCanvas}
+                  aria-label={`${t("ritualSharedCanvas")} — ${studioPromptText}`}
+                  className="group text-start flex flex-col gap-2 cursor-pointer focus:outline-none"
                 >
-                  <AudioLines className="w-3 h-3" />
-                  <span>{sceneLabel(ambientScene)}</span>
+                  <StudioCanvasMirror strokes={canvasStrokes} remoteCursor={remoteCursor} />
+                  <span className="w-full py-1.5 rounded-full bg-paper/70 border border-hairline group-hover:border-wax/45 text-center text-[12px] text-slate group-hover:text-ink transition-colors">
+                    Open Canvas
+                  </span>
                 </button>
               </div>
 
-              <div className="rounded-xl bg-linen border border-hairline p-3 flex flex-col gap-2">
-                <span className="font-mono text-[10px] text-muted">{t("ritualSendChime")}</span>
-                <div className="flex items-center justify-between gap-1.5" dir="ltr">
+              {/* Conversation Prompts */}
+              <div className="flex flex-col gap-2">
+                <span className="text-[11.5px] font-medium text-slate">Conversation toys</span>
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleDealQuestion("deeper")}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-paper/65 border border-hairline hover:border-wax/50 text-[12px] text-ink transition-colors cursor-pointer"
+                  >
+                    <Sparkles className="w-3 h-3 text-wax" />
+                    <span>{t("ritualEmptyQuestion")}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleDealDilemma()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-twilight-soft border border-twilight/30 hover:border-twilight text-[12px] text-ink transition-colors cursor-pointer"
+                  >
+                    <EyeOff className="w-3 h-3 text-twilight" />
+                    <span>{t("ritualBlindReveal")}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleStartStory}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-paper/65 border border-hairline hover:border-verdigris/50 text-[12px] text-ink transition-colors cursor-pointer"
+                  >
+                    <BookOpen className="w-3 h-3 text-verdigris" />
+                    <span>{t("ritualThreeWordStory")}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Room Sound & Glowing Chime Pebbles */}
+              <div className="rounded-2xl bg-paper/55 border border-hairline p-3.5 flex flex-col gap-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-ink">
+                    <span className="w-1.5 h-1.5 rounded-full bg-wax" />
+                    <span>{t("ritualAmbientRoom")}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const idx = AMBIENT_SCENES.indexOf(ambientScene);
+                      const next = AMBIENT_SCENES[(idx + 1) % AMBIENT_SCENES.length] ?? "off";
+                      void onSendRitual({ op: "ambient", scene: next });
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] border transition-colors cursor-pointer ${
+                      ambientScene !== "off"
+                        ? "bg-verdigris-soft text-verdigris border-verdigris/40 font-medium"
+                        : "bg-paper/60 border-hairline text-slate hover:text-ink"
+                    }`}
+                  >
+                    <AudioLines className="w-3 h-3" />
+                    <span>{sceneLabel(ambientScene)}</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-5 gap-1.5" dir="ltr">
                   {CHIME_KEYS.map((label, idx) => (
                     <button
                       key={label}
                       type="button"
                       onClick={() => void onSendRitual({ op: "chime", note: idx })}
-                      className="flex-1 h-8 rounded-full bg-paper border border-hairline-strong hover:bg-wax hover:border-wax hover:text-wax-ink font-mono text-[11px] text-ink transition-all active:scale-90 cursor-pointer"
+                      className={`h-8 rounded-full border text-[11px] font-medium transition-all active:scale-90 cursor-pointer ${
+                        idx % 2 === 0
+                          ? "bg-wax-soft border-wax/30 text-wax hover:border-wax"
+                          : "bg-verdigris-soft border-verdigris/30 text-verdigris hover:border-verdigris"
+                      }`}
                     >
                       {label}
                     </button>

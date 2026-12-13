@@ -42,30 +42,34 @@ export function TopBar({
 
   return (
     <header className="w-full shrink-0 z-20 px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pt-5 pb-1">
-      <nav className="max-w-6xl mx-auto flex items-center justify-between gap-1.5 sm:gap-3 bg-linen/90 backdrop-blur-md border border-hairline rounded-full px-2.5 sm:px-5 py-2 sm:py-2.5 shadow-[var(--v-card-shadow)]">
+      <nav className="max-w-6xl mx-auto flex items-center justify-between gap-1.5 sm:gap-3 vesper-card rounded-full px-3 sm:px-5 py-2 sm:py-2.5">
         <button
           type="button"
           onClick={onLogoClick}
-          className="flex items-center gap-1.5 sm:gap-2 shrink-0 group focus:outline-none cursor-pointer"
+          className="flex items-center gap-2 shrink-0 group focus:outline-none cursor-pointer"
           aria-label={t("homeAria")}
         >
-          <span className="font-serif text-[19px] sm:text-[23px] leading-none tracking-[-0.02em] text-ink lowercase font-medium">
+          <span className="w-7 h-7 rounded-full bg-wax-soft border border-wax/25 flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105">
+            <VesperStar className="w-3 h-3 transition-transform duration-300 group-hover:rotate-45" />
+          </span>
+          <span className="font-serif text-[20px] sm:text-[22px] leading-none tracking-[-0.02em] text-ink lowercase font-medium">
             vesper
           </span>
-          <VesperStar className="w-2.5 h-2.5 sm:w-3 sm:h-3 transition-transform duration-300 group-hover:rotate-45 group-hover:scale-110" />
         </button>
 
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <div
-            className="flex items-center gap-1.5 sm:gap-2 px-1.5 sm:px-3 py-1 rounded-full bg-linen-subtle/80 border border-hairline whitespace-nowrap"
+            className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1 rounded-full bg-paper/45 border border-hairline whitespace-nowrap"
             title={`${statusLabel} — ${t("poolTooltip")}`}
           >
             <span
               className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                poolReachable ? "bg-twilight animate-pulse" : "bg-wax animate-pulse"
+                poolReachable
+                  ? "bg-verdigris vesper-verdigris-glow animate-pulse"
+                  : "bg-wax animate-pulse"
               }`}
             />
-            <span className="sr-only sm:not-sr-only font-mono text-[11px] tracking-[0.02em] text-slate tabular-nums">
+            <span className="sr-only sm:not-sr-only text-[11.5px] text-slate tabular-nums">
               {statusLabel}
             </span>
           </div>
@@ -90,9 +94,9 @@ export function TopBar({
           <button
             type="button"
             onClick={onOpenSecurity}
-            className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full bg-verdigris-soft border border-verdigris/25 hover:border-verdigris/50 text-verdigris text-[11px] sm:text-[12px] font-mono transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-wax-soft border border-wax/25 hover:border-wax/55 text-ink text-[11.5px] sm:text-[12px] font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0"
           >
-            <ShieldCheck className="hidden sm:block w-3.5 h-3.5 shrink-0" />
+            <ShieldCheck className="hidden sm:block w-3.5 h-3.5 text-wax shrink-0" />
             <span className="max-w-[68px] sm:max-w-none truncate">{t("securityButton")}</span>
           </button>
 

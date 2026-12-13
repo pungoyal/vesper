@@ -19,10 +19,10 @@ export interface ThemeMeta {
 }
 
 export const THEMES: readonly ThemeMeta[] = [
-  { id: "obsidian", label: "Obsidian Ember", isDark: true, bgHex: "#090A0D", accentHex: "#E6A960" },
-  { id: "paper", label: "Twilight Paper", isDark: false, bgHex: "#F5F0E6", accentHex: "#B94027" },
-  { id: "indigo", label: "Celestial Indigo", isDark: true, bgHex: "#0E1426", accentHex: "#E67358" },
-  { id: "moss", label: "Midnight Moss", isDark: true, bgHex: "#0A110E", accentHex: "#DFB062" },
+  { id: "obsidian", label: "Velvet Hearth", isDark: true, bgHex: "#131117", accentHex: "#F5B769" },
+  { id: "paper", label: "Sunlit Linen", isDark: false, bgHex: "#F7F2E9", accentHex: "#C44A2F" },
+  { id: "indigo", label: "Twilight Indigo", isDark: true, bgHex: "#0F1529", accentHex: "#F4978E" },
+  { id: "moss", label: "Midnight Moss", isDark: true, bgHex: "#0D1411", accentHex: "#EBBA6C" },
 ] as const;
 
 export function getThemeMeta(id: ThemeId): ThemeMeta {

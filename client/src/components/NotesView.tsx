@@ -111,6 +111,7 @@ interface NotesViewProps {
   soundEnabled: boolean;
   shareAtmosphere: boolean;
   initialPreset?: RitualPreset | null;
+  initialDraft?: string;
   receiptIds?: string[];
   onRecordReceiptId?: (id: string) => void;
   onToggleShareAtmosphere: () => void;
@@ -166,6 +167,7 @@ export function NotesView({
   soundEnabled,
   shareAtmosphere,
   initialPreset,
+  initialDraft,
   receiptIds,
   onRecordReceiptId,
   onToggleShareAtmosphere,
@@ -179,7 +181,7 @@ export function NotesView({
   );
 
   // Plain / Question draft
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(() => initialDraft ?? "");
   const [questionTier, setQuestionTier] = useState<QuestionTier>("deeper");
   const [questionPrompt, setQuestionPrompt] = useState<string>(() =>
     pickNextItem(QUESTION_DECK.deeper),
@@ -772,9 +774,9 @@ export function NotesView({
 
   return (
     <div className="min-h-dvh flex flex-col justify-between bg-paper text-ink animate-fade-in">
-      {/* Floating Archival Poste Restante Header */}
+      {/* Floating Velvet Hearth Bottle Post Header */}
       <header className="w-full shrink-0 z-20 px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pt-5 pb-1">
-        <div className="max-w-6xl mx-auto flex items-center justify-between gap-2 sm:gap-3 bg-linen/92 backdrop-blur-md border border-hairline rounded-full px-3 sm:px-5 py-2 sm:py-2.5 shadow-[var(--v-card-shadow)]">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-2 sm:gap-3 vesper-card rounded-full px-3 sm:px-5 py-2 sm:py-2.5">
           <button
             type="button"
             onClick={onBack}
@@ -818,7 +820,7 @@ export function NotesView({
       <main className="flex-1 flex items-center justify-center px-3 sm:px-6 py-6 sm:py-10 vesper-salon-halo">
         <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 items-stretch">
           {/* Folio I: Compose & Seal */}
-          <section className="min-w-0 rounded-2xl vesper-card p-5 sm:p-8 flex flex-col justify-between gap-6">
+          <section className="min-w-0 rounded-3xl vesper-card p-5 sm:p-8 flex flex-col justify-between gap-6">
             <div className="flex flex-col gap-5">
               <div className="flex flex-col gap-2">
                 <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
@@ -1334,7 +1336,7 @@ export function NotesView({
                 type="submit"
                 form="dead-drop-form"
                 disabled={!canSubmit}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 sm:py-2.5 rounded-full bg-wax hover:bg-wax-hover disabled:bg-linen-subtle disabled:text-muted text-wax-ink text-[14px] font-medium transition-all active:scale-[0.98] cursor-pointer disabled:cursor-default shadow-[0_8px_22px_-10px_rgba(200,75,49,0.5)]"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 sm:py-2.5 rounded-full bg-wax hover:bg-wax-hover disabled:bg-linen-subtle disabled:text-muted disabled:shadow-none text-wax-ink text-[14px] font-medium transition-all active:scale-[0.98] cursor-pointer disabled:cursor-default vesper-amber-cta"
               >
                 <Feather className="w-3.5 h-3.5 shrink-0" />
                 <span>{submitting ? t("notesSealing") : t("notesSealExchange")}</span>
@@ -1354,7 +1356,7 @@ export function NotesView({
           {/* Folio II: Unwrapped Stranger Correspondence or Waiting Envelope */}
           {revealed ? (
             <section
-              className={`min-w-0 rounded-2xl vesper-envelope-card p-5 sm:p-8 flex flex-col justify-between gap-6 ${
+              className={`min-w-0 rounded-3xl vesper-envelope-card p-5 sm:p-8 flex flex-col justify-between gap-6 ${
                 burning ? "animate-burn-out" : "animate-panel-in"
               }`}
             >
@@ -1646,7 +1648,7 @@ export function NotesView({
               </div>
             </section>
           ) : (
-            <section className="min-w-0 rounded-2xl bg-linen-subtle/75 border border-dashed border-hairline-strong p-5 sm:p-8 flex flex-col items-center justify-center text-center gap-4 min-h-[260px] sm:min-h-[320px]">
+            <section className="min-w-0 rounded-3xl vesper-card border-dashed p-5 sm:p-8 flex flex-col items-center justify-center text-center gap-4 min-h-[260px] sm:min-h-[320px]">
               <div className="w-12 h-12 rounded-full bg-wax text-wax-ink flex items-center justify-center shadow-[0_8px_22px_-8px_rgba(200,75,49,0.55)]">
                 <Sparkles className="w-5 h-5" />
               </div>

@@ -163,7 +163,7 @@ async function main() {
     const beforeTheme = await pageA.evaluate(() => document.documentElement.dataset.theme);
     await pageA.getByRole("button", { name: "Choose theme" }).click();
     await assertResponsive(pageA, "desktop:theme-picker", false);
-    const targetLabel = beforeTheme === "obsidian" ? "Twilight Paper" : "Obsidian Ember";
+    const targetLabel = beforeTheme === "obsidian" ? "Sunlit Linen" : "Velvet Hearth";
     const expectedAfter = beforeTheme === "obsidian" ? "paper" : "obsidian";
     await pageA.getByRole("button", { name: targetLabel }).click();
     assert.equal(
@@ -179,7 +179,7 @@ async function main() {
     await pageA.getByRole("button", { name: "Choose theme" }).click();
     await pageA
       .getByRole("button", {
-        name: beforeTheme === "obsidian" ? "Obsidian Ember" : "Twilight Paper",
+        name: beforeTheme === "obsidian" ? "Velvet Hearth" : "Sunlit Linen",
       })
       .click();
     assert.equal(
@@ -289,7 +289,7 @@ async function main() {
     await pageA.getByRole("button", { name: "Live P2P", exact: true }).click();
     await pageA.getByRole("tab", { name: "Question Deck" }).click();
     await pageA.getByRole("button", { name: "Starting with Question Deck" }).click();
-    await pageA.getByText("Finding a stranger…").waitFor({ state: "visible" });
+    await pageA.getByText("Finding someone awake right now…").waitFor({ state: "visible" });
     await pageA.getByText("Starting with Question Deck").waitFor({ state: "visible" });
     await assertResponsive(pageA, "desktop:searching", false);
     await pageA.getByRole("button", { name: /Leave a Message/i }).click();
@@ -300,13 +300,13 @@ async function main() {
     await pageA.getByRole("button", { name: "Live P2P", exact: true }).click();
     await pageA.getByRole("tab", { name: "Question Deck" }).click();
     await pageA.getByRole("button", { name: "Starting with Question Deck" }).click();
-    await pageA.getByText("Finding a stranger…").waitFor({ state: "visible" });
+    await pageA.getByText("Finding someone awake right now…").waitFor({ state: "visible" });
     await pageA.getByText("Starting with Question Deck").waitFor({ state: "visible" });
     await pageB.getByRole("button", { name: /Meet a Stranger/i }).click();
 
     // Wait for real WebRTC DataChannel + ECDH P-256 + AES-256-GCM handshake on both tabs
-    const composerA = pageA.getByPlaceholder("Write a message…");
-    const composerB = pageB.getByPlaceholder("Write a message…");
+    const composerA = pageA.getByPlaceholder("Say hi, or drop a toy…");
+    const composerB = pageB.getByPlaceholder("Say hi, or drop a toy…");
     await Promise.all([
       composerA.waitFor({ state: "visible", timeout: 15_000 }),
       composerB.waitFor({ state: "visible", timeout: 15_000 }),

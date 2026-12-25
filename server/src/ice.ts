@@ -12,7 +12,7 @@ export interface TurnConfig {
 }
 
 /** Clients refetch `/ice` well before this elapses, so a match never starts with an expired one. */
-export const TURN_CREDENTIAL_TTL_SECONDS = 2 * 60 * 60;
+const TURN_CREDENTIAL_TTL_SECONDS = 2 * 60 * 60;
 const MIN_TURN_SECRET_LENGTH = 32;
 const TURN_URL_PATTERN = /^turns?:[^\s/?@]+(\?transport=(udp|tcp))?$/i;
 
@@ -58,7 +58,7 @@ export function mintTurnCredential(
 ): { username: string; credential: string } {
   const expiry = Math.floor(nowMs / 1000) + TURN_CREDENTIAL_TTL_SECONDS;
   const username = `${expiry}:${crypto.randomBytes(8).toString("hex")}`;
-  // coturn's REST scheme fixes the MAC to HMAC-SHA1.
+  // coturn only accepts HMAC-SHA1 here. SHA-1's collision weakness does not affect HMAC.
   const credential = crypto.createHmac("sha1", secret).update(username).digest("base64");
   return { username, credential };
 }

@@ -1,11 +1,6 @@
 import crypto from "node:crypto";
-import { describe, expect, it } from "vitest";
-import {
-  getIceServers,
-  mintTurnCredential,
-  parseTurnConfig,
-  TURN_CREDENTIAL_TTL_SECONDS,
-} from "./ice.js";
+import { describe, expect, it, vi } from "vitest";
+import { getIceServers, mintTurnCredential, parseTurnConfig } from "./ice.js";
 
 const SECRET = "0123456789abcdef0123456789abcdef";
 
@@ -43,12 +38,15 @@ describe("TURN configuration", () => {
 });
 
 describe("TURN credentials", () => {
-  it("expire after the TTL and match coturn's HMAC-SHA1 scheme", () => {
-    const { username, credential } = mintTurnCredential(SECRET, 1_700_000_000_000);
-    const [expiry, id] = username.split(":");
-    expect(Number(expiry)).toBe(1_700_000_000 + TURN_CREDENTIAL_TTL_SECONDS);
-    expect(id).toMatch(/^[0-9a-f]{16}$/);
-    expect(credential).toBe(crypto.createHmac("sha1", SECRET).update(username).digest("base64"));
+  it("expire after the TTL and match a credential computed with OpenSSL", () => {
+    vi.spyOn(crypto, "randomBytes").mockImplementationOnce(() =>
+      Buffer.from("00112233aabbccdd", "hex"),
+    );
+    // printf '1700007200:00112233aabbccdd' | openssl dgst -sha1 -hmac "$SECRET" -binary | base64
+    expect(mintTurnCredential(SECRET, 1_700_000_000_000)).toEqual({
+      username: "1700007200:00112233aabbccdd",
+      credential: "tvFco651UgUkkLCZ5YWNIyVzUxY=",
+    });
   });
 
   it("are unique per request and never expose the shared secret", () => {

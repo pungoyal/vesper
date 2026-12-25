@@ -3,12 +3,7 @@ import type { RitualEvent, RitualItem } from "../rituals/types";
 import type { StrangerAtmosphere } from "./atmosphere";
 
 export type SessionPhase =
-  | "idle"
-  | "waiting"
-  | "connecting"
-  | "handshaking"
-  | "connected"
-  | "disconnected";
+  "idle" | "waiting" | "connecting" | "handshaking" | "connected" | "disconnected";
 
 export type SignalingInbound =
   | { type: "waiting" }
@@ -17,12 +12,10 @@ export type SignalingInbound =
   | { type: "peer_left" };
 
 export type WebRTCSignalPayload =
-  | { description: RTCSessionDescriptionInit }
-  | { candidate: RTCIceCandidateInit };
+  { description: RTCSessionDescriptionInit } | { candidate: RTCIceCandidateInit };
 
 export type DataChannelWireFrame =
-  | { t: "key"; payload: KeyExchangePayload }
-  | { t: "enc"; frame: EncryptedFrame };
+  { t: "key"; payload: KeyExchangePayload } | { t: "enc"; frame: EncryptedFrame };
 
 export type DecryptedPayload =
   | { kind: "hello"; atmosphere?: StrangerAtmosphere }

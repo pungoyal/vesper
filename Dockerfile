@@ -2,7 +2,7 @@ ARG PNPM_STORE=/root/.local/share/pnpm/store
 
 FROM --platform=$BUILDPLATFORM ghcr.io/pnpm/pnpm:12.29.0@sha256:c1e1c5314d3d41c540c138073b33094f482ebbff3e8b6f80e3ad62157664377c AS pnpm
 
-FROM --platform=$BUILDPLATFORM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS deps
+FROM --platform=$BUILDPLATFORM node:26.15.1-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS deps
 ARG PNPM_STORE
 # Keep pnpm pinned to the digest-verified binary above rather than auto-fetching packageManager.
 ENV CI=true \
@@ -29,7 +29,7 @@ ARG PNPM_STORE
 RUN --mount=type=cache,target=${PNPM_STORE} \
     pnpm --filter @vesper/server --prod --legacy deploy /prod
 
-FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS runtime
+FROM node:26.15.1-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS runtime
 LABEL org.opencontainers.image.title="vesper" \
       org.opencontainers.image.source=https://github.com/pungoyal/vesper \
       org.opencontainers.image.description="Vesper: private E2E P2P stranger text chat & burn-after-reading notes" \

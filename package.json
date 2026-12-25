@@ -4,7 +4,7 @@
   "private": true,
   "license": "MIT",
   "author": "Puneet Goyal",
-  "packageManager": "pnpm@12.29.0",
+  "packageManager": "pnpm@12.30.1",
   "description": "Completely private, end-to-end encrypted P2P stranger text chat and burn-after-reading anonymous notes.",
   "homepage": "https://pungoyal.github.io/vesper/",
   "repository": {
@@ -38,6 +38,6 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
-    "playwright": "1.66.0"
+    "playwright": "1.66.1"
   }
 }

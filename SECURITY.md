@@ -23,7 +23,7 @@ Only the latest commit on `main` and the latest tagged release receive security 
 - **Async Dead-Drop notes**: Encrypted in server RAM with an ephemeral per-boot `AES-256-GCM` key, atomically burned on first read, zeroized on read/expiry/shutdown, and auto-expired after 24 hours.
 
 ### Not Protected (Explicit Trade-Offs)
-- **Peer IP visibility in direct WebRTC**: Direct browser-to-browser ICE exposes your public IP address to the matched stranger's browser. Users needing IP-level anonymity from their peer must use a VPN or a deployment configured with `TURN_URL` + *"Hide IP via TURN relay"*.
+- **Peer IP visibility in direct WebRTC**: Direct browser-to-browser ICE exposes your public IP address to the matched stranger's browser. Users needing IP-level anonymity from their peer must use a VPN or a deployment that runs a [TURN relay](deploy/coturn/README.md) with *"Hide IP via TURN relay"* switched on. The relay operator can still see both IP addresses, but not message contents.
 - **Compromised server serving malicious JavaScript**: Like any web application, a compromised host can alter the client bundle served to browsers. Verifying open-source builds, signed container images, and SLSA provenance mitigates supply-chain tampering.
 - **Async Dead-Drop server trust**: Because the future reader is not online yet when a note is dropped, the server briefly holds the RAM-encrypted note until one stranger draws it (or 24h / restart).
 - **Reverse-proxy access logs**: Vesper itself logs zero IPs or requests; operators should also disable or scrub access logs on their reverse proxy (e.g., Caddy/Nginx).

@@ -4,6 +4,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocket, WebSocketServer } from "ws";
+import { getIceServers, parseTurnConfig, type TurnConfig } from "./ice.js";
 import { Matchmaker, type PeerTransport, type ServerMessage } from "./matchmaker.js";
 import { MetricsStore } from "./metrics.js";
 import {
@@ -64,12 +65,6 @@ const ADMIN_HEADERS: Record<string, string> = {
   "X-Robots-Tag": "noindex, nofollow",
 };
 
-const DEFAULT_STUN_SERVERS = [
-  { urls: "stun:stun.l.google.com:19302" },
-  { urls: "stun:stun1.l.google.com:19302" },
-  { urls: "stun:stun.cloudflare.com:3478" },
-];
-
 interface ClientMessage {
   type?: unknown;
   payload?: unknown;
@@ -94,6 +89,8 @@ const ADMIN_FAIL_WINDOW_MS = 60_000;
 const MAX_NOTE_BODY_BYTES = 16 * 1024;
 const NOTES_RATE_BURST = 30;
 const NOTES_RATE_REFILL_PER_SEC = 4;
+const ICE_RATE_BURST = 120;
+const ICE_RATE_REFILL_PER_SEC = 20;
 
 function consumeToken(
   bucket: TokenBucket,
@@ -184,20 +181,6 @@ function parseExcludeIds(raw: unknown): Set<string> | undefined {
   return out.size > 0 ? out : undefined;
 }
 
-function getIceServers() {
-  const servers: Array<{ urls: string; username?: string; credential?: string }> = [
-    ...DEFAULT_STUN_SERVERS,
-  ];
-  const turnUrl = process.env.TURN_URL?.trim();
-  if (turnUrl) {
-    const entry: { urls: string; username?: string; credential?: string } = { urls: turnUrl };
-    if (process.env.TURN_USERNAME) entry.username = process.env.TURN_USERNAME;
-    if (process.env.TURN_CREDENTIAL) entry.credential = process.env.TURN_CREDENTIAL;
-    servers.push(entry);
-  }
-  return servers;
-}
-
 /**
  * Loads the built static SPA (~1-2 MB including self-hosted fonts) into RAM once at
  * startup so HTTP requests perform zero disk I/O under high churn.
@@ -228,14 +211,21 @@ function loadStaticAssets(rootDir: string): Map<string, CachedAsset> {
   return cache;
 }
 
-export function createVesperServer(options?: { maxConnections?: number; adminToken?: string }) {
+export function createVesperServer(options?: {
+  maxConnections?: number;
+  adminToken?: string;
+  turn?: TurnConfig | null;
+}) {
   const maxConnections = options?.maxConnections ?? MAX_CONNECTIONS;
   const adminToken = (options?.adminToken ?? process.env.ADMIN_TOKEN ?? "").trim();
   const adminTokenDigest = adminToken.length > 0 ? sha256(adminToken) : null;
 
+  const turn = options?.turn === undefined ? parseTurnConfig(process.env) : options.turn;
+
   // Global sliding windows & buckets (zero IP storage).
   const adminAuthFailures: number[] = [];
   const notesBucket: TokenBucket = { tokens: NOTES_RATE_BURST, lastRefill: Date.now() };
+  const iceBucket: TokenBucket = { tokens: ICE_RATE_BURST, lastRefill: Date.now() };
 
   const vault = new DeadDropVault();
   const metrics = new MetricsStore();
@@ -390,11 +380,26 @@ export function createVesperServer(options?: { maxConnections?: number; adminTok
     }
 
     if (urlPath === "/ice") {
+      // Only minting TURN credentials is worth limiting; the STUN list is a constant.
+      if (
+        turn &&
+        method === "GET" &&
+        !consumeToken(iceBucket, ICE_RATE_BURST, ICE_RATE_REFILL_PER_SEC)
+      ) {
+        metrics.recordRateLimited();
+        res.writeHead(429, {
+          "Content-Type": "application/json; charset=utf-8",
+          "Retry-After": "1",
+          ...NO_STORE_HEADERS,
+        });
+        res.end(JSON.stringify({ error: "Too many requests" }));
+        return;
+      }
       res.writeHead(200, {
         "Content-Type": "application/json; charset=utf-8",
         ...NO_STORE_HEADERS,
       });
-      res.end(method === "HEAD" ? undefined : JSON.stringify({ iceServers: getIceServers() }));
+      res.end(method === "HEAD" ? undefined : JSON.stringify({ iceServers: getIceServers(turn) }));
       return;
     }
 
@@ -444,7 +449,7 @@ export function createVesperServer(options?: { maxConnections?: number; adminTok
         handshakingPairs: matchmaker.activePairCount,
         notesInVault: vault.size,
         maxConnections,
-        turnConfigured: Boolean(process.env.TURN_URL?.trim()),
+        turnConfigured: turn !== null,
         revision: process.env.BUILD_SHA ?? "dev",
       });
 

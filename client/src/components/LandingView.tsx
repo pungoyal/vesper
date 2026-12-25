@@ -465,7 +465,7 @@ export function LandingView({
               </span>
             </button>
 
-            {turnAvailable && (
+            {(turnAvailable || relayOnly) && (
               <button
                 type="button"
                 role="switch"

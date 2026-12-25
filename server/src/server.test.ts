@@ -127,6 +127,37 @@ describe("Vesper HTTP & WebSocket Server", () => {
     expect(await leftP).toEqual({ type: "peer_left" });
   });
 
+  it("serves short-lived TURN credentials from /ice and rate-limits minting them", async () => {
+    const { server, wss } = createVesperServer({
+      turn: { urls: ["turn:turn.example.com:3478?transport=udp"], secret: "s".repeat(32) },
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    cleanup = async () => {
+      await new Promise<void>((resolve) => wss.close(() => resolve()));
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    };
+
+    const res = await fetch(`${baseUrl}/ice`);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    const { iceServers } = (await res.json()) as {
+      iceServers: Array<{ urls: string | string[]; username?: string }>;
+    };
+    const relay = iceServers.at(-1);
+    expect(relay?.urls).toEqual(["turn:turn.example.com:3478?transport=udp"]);
+    expect(Number(relay?.username?.split(":")[0])).toBeGreaterThan(Date.now() / 1000);
+
+    const statuses = await Promise.all(
+      Array.from({ length: 200 }, async () => {
+        const r = await fetch(`${baseUrl}/ice`);
+        await r.arrayBuffer();
+        return r.status;
+      }),
+    );
+    expect(statuses).toContain(200);
+    expect(statuses).toContain(429);
+  });
+
   it("gates /api/admin/metrics with constant-time Bearer auth, tracks matches/handoffs, and rate-limits failures", async () => {
     const token = "super-secret-admin-token-0123456789";
     const { server, wss } = createVesperServer({ adminToken: token });

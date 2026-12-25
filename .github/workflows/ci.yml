@@ -200,8 +200,7 @@ jobs:
         env:
           DOCKER_NETWORK: ${{ vars.DOCKER_NETWORK }}
           TURN_URL: ${{ vars.TURN_URL }}
-          TURN_USERNAME: ${{ secrets.TURN_USERNAME }}
-          TURN_CREDENTIAL: ${{ secrets.TURN_CREDENTIAL }}
+          TURN_STATIC_AUTH_SECRET: ${{ secrets.TURN_STATIC_AUTH_SECRET }}
           ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
         run: |
           umask 077

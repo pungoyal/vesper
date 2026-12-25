@@ -14,6 +14,7 @@ import {
   sanitizeRitualEvent,
 } from "../rituals/types";
 import { buildLocalAtmosphere, type StrangerAtmosphere, sanitizeAtmosphere } from "./atmosphere";
+import { buildRtcConfig, IceConfig } from "./iceConfig";
 import type {
   ChatMessage,
   ConnectionTelemetry,
@@ -25,12 +26,6 @@ import type {
   TransportKey,
   WebRTCSignalPayload,
 } from "./protocol";
-
-const FALLBACK_ICE_SERVERS: RTCIceServer[] = [
-  { urls: "stun:stun.l.google.com:19302" },
-  { urls: "stun:stun1.l.google.com:19302" },
-  { urls: "stun:stun.cloudflare.com:3478" },
-];
 
 const CIPHER_SUITE = "ECDH P-256 · HKDF-SHA256 · AES-256-GCM (256B pad) over DTLS";
 const NEGOTIATION_TIMEOUT_MS = 18_000;
@@ -146,10 +141,8 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
 
   const localeRef = useRef(locale);
   localeRef.current = locale;
-  const turnAvailableRef = useRef(turnAvailable);
-  turnAvailableRef.current = turnAvailable;
 
-  const iceServersRef = useRef<RTCIceServer[]>(FALLBACK_ICE_SERVERS);
+  const [iceConfig] = useState(() => new IceConfig());
 
   const phaseRef = useRef<SessionPhase>(phase);
   phaseRef.current = phase;
@@ -159,6 +152,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
   const reconnectAttemptRef = useRef<number>(0);
   const suppressReconnectRef = useRef<boolean>(false);
   const pendingJoinRef = useRef<boolean>(false);
+  const joinAttemptRef = useRef<number>(0);
   const unmountedRef = useRef<boolean>(false);
 
   // Per-session WebRTC & Crypto mutable refs (kept strictly in RAM)
@@ -202,29 +196,19 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
     };
   }, [ambientScene, phase, soundEnabled]);
 
-  // Fetch ICE configuration once on mount (enables optional TURN relay when configured on server)
+  const refreshIceConfig = useCallback(async () => {
+    await iceConfig.refresh();
+    if (!unmountedRef.current) setTurnAvailable(iceConfig.hasTurn);
+  }, [iceConfig]);
+
+  // Load ICE servers on mount, then keep TURN credentials fresh through a long wait in the queue.
   useEffect(() => {
-    let active = true;
-    fetch("/ice", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { iceServers?: RTCIceServer[] } | null) => {
-        if (!active || !data || !Array.isArray(data.iceServers) || data.iceServers.length === 0) {
-          return;
-        }
-        iceServersRef.current = data.iceServers;
-        const hasTurn = data.iceServers.some((s) => {
-          const urls = Array.isArray(s.urls) ? s.urls : [s.urls];
-          return urls.some((u) => /^turns?:/i.test(u));
-        });
-        setTurnAvailable(hasTurn);
-      })
-      .catch(() => {
-        // Keep built-in STUN fallback
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+    if (phase !== "idle" && phase !== "waiting") return;
+    void refreshIceConfig();
+    if (phase === "idle") return;
+    const id = window.setInterval(() => void refreshIceConfig(), 60_000);
+    return () => window.clearInterval(id);
+  }, [phase, refreshIceConfig]);
 
   // Poll cached /stats while idle so Landing never opens a persistent WebSocket.
   useEffect(() => {
@@ -271,6 +255,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
    */
   const closeSignalingSocket = useCallback((finalType?: "handoff" | "leave") => {
     suppressReconnectRef.current = true;
+    joinAttemptRef.current += 1; // drop any join still waiting on fresh ICE servers
     if (reconnectTimerRef.current !== null) {
       window.clearTimeout(reconnectTimerRef.current);
       reconnectTimerRef.current = null;
@@ -702,6 +687,23 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
   // Forward ref to connectSignaling so callbacks can re-establish signaling on demand
   const ensureSignalingRef = useRef<() => void>(() => {});
 
+  /** Enters the match queue once ICE servers are fresh, opening the signaling socket if needed. */
+  const requestJoin = useCallback(async () => {
+    joinAttemptRef.current += 1;
+    const attempt = joinAttemptRef.current;
+    await refreshIceConfig();
+    if (joinAttemptRef.current !== attempt || unmountedRef.current) return;
+
+    const ws = wsRef.current;
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      pendingJoinRef.current = false;
+      ws.send(JSON.stringify({ type: "join", lang: localeRef.current }));
+    } else {
+      pendingJoinRef.current = true;
+      ensureSignalingRef.current();
+    }
+  }, [refreshIceConfig]);
+
   const handlePeerDisconnected = useCallback(
     (reason?: TranslationKey) => {
       const current = phaseRef.current;
@@ -717,17 +719,10 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
         // Peer left during handshake/negotiation — smoothly re-queue for another stranger
         setStatusNote("statusFindingAnother");
         setPhase("waiting");
-        const ws = wsRef.current;
-        if (ws && ws.readyState === WebSocket.OPEN) {
-          pendingJoinRef.current = false;
-          ws.send(JSON.stringify({ type: "join", lang: localeRef.current }));
-        } else {
-          pendingJoinRef.current = true;
-          ensureSignalingRef.current();
-        }
+        void requestJoin();
       }
     },
-    [sendSignalWs, teardownPeerOnly],
+    [requestJoin, teardownPeerOnly],
   );
 
   const pollStats = useCallback((pc: RTCPeerConnection, sid: number) => {
@@ -1012,13 +1007,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
       setStatusNote(null);
       setPhase("connecting");
 
-      const config: RTCConfiguration = {
-        iceServers: iceServersRef.current,
-        ...(relayOnlyRef.current && turnAvailableRef.current
-          ? { iceTransportPolicy: "relay" }
-          : {}),
-      };
-      const pc = new RTCPeerConnection(config);
+      const pc = new RTCPeerConnection(buildRtcConfig(iceConfig.servers, relayOnlyRef.current));
       pcRef.current = pc;
 
       watchdogRef.current = window.setTimeout(() => {
@@ -1077,7 +1066,14 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
         };
       }
     },
-    [attachDataChannel, handlePeerDisconnected, resetRitualsState, sendSignalWs, teardownPeerOnly],
+    [
+      attachDataChannel,
+      handlePeerDisconnected,
+      iceConfig,
+      resetRitualsState,
+      sendSignalWs,
+      teardownPeerOnly,
+    ],
   );
 
   const handleIncomingSignal = useCallback(
@@ -1157,7 +1153,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
       setTelemetry((prev) => ({ ...prev, signalingClosed: false }));
       if (pendingJoinRef.current) {
         pendingJoinRef.current = false;
-        ws.send(JSON.stringify({ type: "join", lang: localeRef.current }));
+        void requestJoin();
       }
     };
 
@@ -1204,7 +1200,7 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
     ws.onerror = () => {
       ws.close();
     };
-  }, [handleIncomingSignal, handlePeerDisconnected, startPeerConnection]);
+  }, [handleIncomingSignal, handlePeerDisconnected, requestJoin, startPeerConnection]);
 
   ensureSignalingRef.current = ensureSignalingConnected;
 
@@ -1258,14 +1254,8 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
     setStatusNote(null);
     setPhase("waiting");
 
-    const ws = wsRef.current;
-    if (ws && ws.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify({ type: "join", lang: localeRef.current }));
-    } else {
-      pendingJoinRef.current = true;
-      ensureSignalingConnected();
-    }
-  }, [ensureSignalingConnected, resetRitualsState, teardownPeerOnly]);
+    void requestJoin();
+  }, [requestJoin, resetRitualsState, teardownPeerOnly]);
 
   const cancelSearch = useCallback(() => {
     pendingJoinRef.current = false;
@@ -1317,15 +1307,9 @@ export function useVesperSession(options: VesperSessionOptions): UseVesperSessio
       setStatusNote(null);
       setPhase("waiting");
 
-      const ws = wsRef.current;
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({ type: "join", lang: localeRef.current }));
-      } else {
-        pendingJoinRef.current = true;
-        ensureSignalingConnected();
-      }
+      void requestJoin();
     }, 40);
-  }, [ensureSignalingConnected, resetRitualsState, sendEncrypted, teardownPeerOnly]);
+  }, [requestJoin, resetRitualsState, sendEncrypted, teardownPeerOnly]);
 
   const notifyTyping = useCallback(
     (active: boolean) => {

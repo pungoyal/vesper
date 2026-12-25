@@ -4,6 +4,18 @@ All notable changes to Vesper are documented here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+### Added
+- Ready-to-run hardened [coturn stack](deploy/coturn/README.md) for the optional TURN relay, with blocked private ranges, quotas, and no IP logging.
+- `TURN_URL` accepts several comma-separated `turn:` / `turns:` URLs.
+
+### Changed
+- **Breaking for TURN deployments**: `/ice` now mints 2-hour credentials from `TURN_STATIC_AUTH_SECRET`. The static `TURN_USERNAME` / `TURN_CREDENTIAL` settings, which any visitor could read and reuse, are gone.
+- The server refuses to start on a partial or malformed TURN config instead of silently hiding relay mode.
+
+### Fixed
+- *Hide IP via TURN relay* now fails the match when no relay is usable, instead of connecting directly and exposing the user's IP.
+- Tabs left open for hours refetch ICE servers before matching, so relay credentials are never stale.
+
 ## [0.2.0] - 2026-12-12
 
 ### Added

@@ -20,8 +20,7 @@ services:
         hard: 65536
     environment:
       TURN_URL: ${TURN_URL:-}
-      TURN_USERNAME: ${TURN_USERNAME:-}
-      TURN_CREDENTIAL: ${TURN_CREDENTIAL:-}
+      TURN_STATIC_AUTH_SECRET: ${TURN_STATIC_AUTH_SECRET:-}
       ADMIN_TOKEN: ${ADMIN_TOKEN:-}
     stop_grace_period: 15s
     deploy:

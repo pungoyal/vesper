@@ -17,7 +17,7 @@ Completely private, end-to-end encrypted, peer-to-peer text chat matching two st
 - **Burn-After-Reading Anonymous Notes ("Leave a Message")**: Asynchronous stranger notes are encrypted in server RAM under an ephemeral per-boot **AES-256-GCM** key. Atomic `POST /api/notes/exchange` pops and burns an earlier stranger's note *before* sealing yours, making self-delivery impossible with zero cookies or IPs. Unread notes auto-expire after 24h or restart.
 - **50 Global Languages + Full RTL & Language-Preferred Matching**: Automatically infers the user's language from `navigator.languages` (top 50 global languages, lazy-loaded per locale with full RTL layout for Arabic, Urdu, Persian, and Hebrew), lets users switch anytime via a searchable picker in RAM, and gives matchmaking & Dead-Drop notes a soft preference for same-language strangers with automatic zero-starvation fallback.
 - **Zero Persistence & Zero Third-Party Requests**: Self-hosted Fontsource typography under a strict `Content-Security-Policy` (`font-src 'self'`). Pure text-only — no accounts, cookies, `localStorage`, `sessionStorage`, `IndexedDB`, analytics, camera, or microphone. Optional coarse region & 15m-rounded local time sharing is derived strictly in-browser without IP lookup and can be toggled off anytime.
-- **Honest IP Note & Optional TURN Relay**: Direct WebRTC ICE exposes your public IP to the matched peer. Use a VPN or configure optional `TURN_URL`, `TURN_USERNAME`, and `TURN_CREDENTIAL` to enable relay fallback and an opt-in *"Hide IP via TURN relay"* mode.
+- **Honest IP Note & Optional TURN Relay**: Direct WebRTC ICE exposes your public IP to the matched peer. Use a VPN or run the optional [coturn relay](deploy/coturn/README.md) (`TURN_URL` + `TURN_STATIC_AUTH_SECRET`) to enable relay fallback and an opt-in *"Hide IP via TURN relay"* mode.
 
 ## Local Development
 
@@ -63,6 +63,7 @@ docker compose up -d --wait
    ```
 3. Route a hostname to `vesper:8787` in `pungoyal/edge` (`sites/vesper.caddy`) using `import hardened-app-policy 1MB`.
 4. *(Optional)* Set secret `ADMIN_TOKEN` (`openssl rand -hex 32`) in `oracle-cloud` to enable the read-only, RAM-only `/admin` observability dashboard (returns `404` when unset; tracks only 60-minute aggregate counters with zero PII).
+5. *(Optional)* Follow [deploy/coturn/README.md](deploy/coturn/README.md) to run a TURN relay and offer *"Hide IP via TURN relay"*.
 
 ## Testing
 

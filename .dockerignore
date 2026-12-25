@@ -15,6 +15,7 @@ SECURITY.md
 ARCHITECTURE.md
 biome.json
 docs
+deploy
 coverage
 e2e
 **/*.test.ts

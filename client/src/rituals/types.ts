@@ -30,14 +30,7 @@ export interface MusicPattern {
 export type AmbientScene = "off" | "rain" | "ember" | "space" | "cafe";
 
 export type CanvasInkColor =
-  | "#E6A960"
-  | "#34D399"
-  | "#F3F2EE"
-  | "#93C5FD"
-  | "#FDA4AF"
-  | "#C4B5FD"
-  | "#FDE047"
-  | "#FB923C";
+  "#E6A960" | "#34D399" | "#F3F2EE" | "#93C5FD" | "#FDA4AF" | "#C4B5FD" | "#FDE047" | "#FB923C";
 
 export type CanvasTool = "glow" | "stardust" | "aurora" | "line" | "eraser";
 export type BrushSize = "s" | "m" | "l";

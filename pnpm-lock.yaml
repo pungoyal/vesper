@@ -195,14 +195,14 @@ importers:
   client:
     dependencies:
       '@fontsource/inter':
-        specifier: ^5.3.1
-        version: 5.3.2
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/jetbrains-mono':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/newsreader':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.0
       lucide-react:
         specifier: ^1.91.0
         version: 1.96.0(@types/react@19.3.4)(react@19.3.1)
@@ -487,14 +487,14 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@fontsource/inter@5.3.2':
-    resolution: {integrity: sha512-I+pXQo1WKffhFiryhbijhnUhoTYAy5WXaAXrRWe7VzMFEKUyQEnSrbNB3IogsYpw1rD0RUNm5SzrV5CCuBMQ7w==}
+  '@fontsource/inter@6.0.0':
+    resolution: {integrity: sha512-Czbu4oqh7nsu/uczFIfuTZue8ErqDNBOeIAb88RxiXkmVIEI2SHxWH/aIMO0XXqKx8FNDvLBAoA6pEgJjMILDw==}
 
-  '@fontsource/jetbrains-mono@5.3.1':
-    resolution: {integrity: sha512-3OfoLKmS/+uhTMWUhJRlrzkw/1L0fFQ76nMa6KEa4XooF2vI1h8kFIf2G7LOt9GMiYnXWHBfFKwDjrpjqy/5bQ==}
+  '@fontsource/jetbrains-mono@6.0.0':
+    resolution: {integrity: sha512-S4DbTHiYD4Vt6i84EbC9TJPpk2WdanSxkNYrMvNhV0HW/mR3MWftWpsMNe2/7zwutbDrcsRuOfsl5ZSgnE/Olw==}
 
-  '@fontsource/newsreader@5.3.1':
-    resolution: {integrity: sha512-J5p6/1kMOBRwz09Jg+7S2TI3nIe/zYrIIW9ZK1LA4Xm2onRR2vd5BYMoisQ3/jeu/i9bzbTuf6i8b6BJCrdRdw==}
+  '@fontsource/newsreader@6.0.0':
+    resolution: {integrity: sha512-NeV1yhoH+qUPRRMcrXQFYdVAGx1TEwwHHta2TIjkc+eUm+nBUOSucmcO7NTxRz6q8prZOpH1M1E4L/1mHDZ5QQ==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -1348,11 +1348,11 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@fontsource/inter@5.3.2': {}
+  '@fontsource/inter@6.0.0': {}
 
-  '@fontsource/jetbrains-mono@5.3.1': {}
+  '@fontsource/jetbrains-mono@6.0.0': {}
 
-  '@fontsource/newsreader@5.3.1': {}
+  '@fontsource/newsreader@6.0.0': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:

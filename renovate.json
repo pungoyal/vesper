@@ -10,42 +10,44 @@
   },
   "packageRules": [
     {
+      "description": "A release is a week old before it is proposed.",
       "matchPackageNames": ["*"],
       "minimumReleaseAge": "7 days"
     },
     {
-      "matchDatasources": ["docker"],
+      "description": "Pins and Docker digests carry no release timestamp in Renovate, so an age check leaves stability-days pending forever.",
+      "matchUpdateTypes": ["pin", "pinDigest", "digest"],
       "minimumReleaseAge": null
     },
     {
-      "matchUpdateTypes": ["pin", "pinDigest"],
-      "minimumReleaseAge": null
-    },
-    {
+      "description": "A Node major moves as one PR.",
       "matchDepNames": ["node", "@types/node"],
       "matchUpdateTypes": ["major"],
       "groupName": "node"
     },
     {
+      "description": "A pnpm major moves as one PR.",
       "matchDepNames": ["pnpm", "ghcr.io/pnpm/pnpm"],
       "matchUpdateTypes": ["major"],
       "groupName": "pnpm"
     },
     {
+      "description": "Everything short of a major is one weekly PR that merges itself.",
       "matchUpdateTypes": ["minor", "patch", "pin", "digest", "pinDigest"],
       "groupName": "everything short of a major",
       "automerge": true
     },
     {
+      "description": "A 0.x minor can break: its own PR, for a person.",
       "matchCurrentVersion": "/^0\\./",
       "matchUpdateTypes": ["minor"],
       "groupName": null,
       "automerge": false
     },
     {
+      "description": "A new Biome can reformat the repository and fail verify, so it must not hold the weekly PR back.",
       "matchPackageNames": ["@biomejs/biome"],
-      "groupName": null,
-      "automerge": false
+      "groupName": null
     },
     {
       "matchDepNames": ["ghcr.io/pnpm/pnpm"],
